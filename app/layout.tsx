@@ -8,6 +8,7 @@ import SitePreloader from "@/components/animations/site-preloader";
 import { PRELOADER_BOOTSTRAP } from "@/lib/preloader-bootstrap";
 import { publicSocials, published, repos } from "@/lib/db";
 import SiteAnalytics from "@/components/site-analytics";
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import SeoJsonLd from "@/components/seo-json-ld";
 import { globalGraph } from "@/lib/seo";
 import { publicPages, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -81,6 +82,7 @@ export default async function RootLayout({
             Skip to content
           </a>
           <SiteAnalytics />
+          <SpeedInsights />
           <PageTransition>
             <SiteNav socials={socials} />
             <main id="main">{children}</main>
