@@ -2,6 +2,7 @@
 // Preview/local deployments intentionally keep the production canonical.
 export const SITE_URL = "https://takneekitanmay.tech";
 export const SITE_NAME = "Tanmay Tiwari";
+export const HOME_SOCIAL_IMAGE_PATH = "/social-preview/home-hero.png";
 export const SITE_ALIASES = [
   "takneekitanmay.vercel.app",
   "www.takneekitanmay.tech",

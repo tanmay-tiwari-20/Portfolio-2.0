@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { Profile, Project, SocialLink } from "@/lib/validators/schemas";
 import { resolveContactLinks } from "@/lib/contact-links";
 import {
+  HOME_SOCIAL_IMAGE_PATH,
   publicPages,
   SITE_NAME,
   SITE_URL,
@@ -21,11 +22,16 @@ export function summarize(text: string, limit = 165) {
 }
 
 function socialImage(key: string) {
+  const isHome = key === "home";
   return {
-    url: `${SITE_URL}/social/${encodeURIComponent(key)}`,
+    url: siteUrl(
+      isHome ? HOME_SOCIAL_IMAGE_PATH : `/social/${encodeURIComponent(key)}`,
+    ),
     width: 1200,
     height: 630,
-    alt: `${SITE_NAME} — ${key === "home" ? "Full-stack developer and community builder" : key.replace(/-/g, " ")}`,
+    alt: isHome
+      ? `${SITE_NAME}’s portfolio homepage with a scarlet background and dithered portrait`
+      : `${SITE_NAME} — ${key.replace(/-/g, " ")}`,
   };
 }
 

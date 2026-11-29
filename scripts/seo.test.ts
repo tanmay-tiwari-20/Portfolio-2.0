@@ -12,6 +12,7 @@ import {
   socialSchema,
 } from "../lib/validators/schemas";
 import {
+  HOME_SOCIAL_IMAGE_PATH,
   publicPages,
   SITE_ALIASES,
   SITE_URL,
@@ -51,7 +52,11 @@ test("public metadata has unique descriptive fields and production canonicals", 
         metadata.robots.index === true,
     );
     assert.ok(page.description.length > 70);
-    assert.ok(JSON.stringify(metadata).includes(`${SITE_URL}/social/${key}`));
+    const imageUrl = siteUrl(
+      key === "home" ? HOME_SOCIAL_IMAGE_PATH : `/social/${key}`,
+    );
+    assert.ok(JSON.stringify(metadata.openGraph?.images).includes(imageUrl));
+    assert.ok(JSON.stringify(metadata.twitter?.images).includes(imageUrl));
     assert.ok(!/localhost|vercel\.app/.test(JSON.stringify(metadata)));
     return page;
   });
@@ -262,7 +267,7 @@ test("alternate hosts and legacy paths redirect permanently without target-host 
   assert.ok(!pattern.test("/"));
 });
 
-test("social cards exclude drafts and isolate page keys from project slugs", async () => {
+test("social images redirect the old homepage URL and exclude draft projects", async () => {
   const previous = repos.projects.getAll;
   const draft = {
     ...projects[0],
@@ -273,6 +278,11 @@ test("social cards exclude drafts and isolate page keys from project slugs", asy
   const request = new Request(`${SITE_URL}/social/project-about`);
   try {
     repos.projects.getAll = async () => [draft, sameNamed];
+    const home = await socialCard(new Request(siteUrl("/social/home")), {
+      params: Promise.resolve({ key: "home" }),
+    });
+    assert.equal(home.status, 308);
+    assert.equal(home.headers.get("location"), HOME_SOCIAL_IMAGE_PATH);
     const missing = await socialCard(request, {
       params: Promise.resolve({ key: "project-unpublished-card" }),
     });

@@ -1,6 +1,10 @@
 import { ImageResponse } from "next/og";
 import { published, repos } from "@/lib/db";
-import { publicPages, SITE_NAME, type PublicPage } from "@/lib/site";
+import {
+  HOME_SOCIAL_IMAGE_PATH,
+  publicPages,
+  type PublicPage,
+} from "@/lib/site";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +14,13 @@ export async function GET(
   { params }: { params: Promise<{ key: string }> },
 ) {
   const { key } = await params;
+  if (key === "home") {
+    return new Response(null, {
+      status: 308,
+      headers: { Location: HOME_SOCIAL_IMAGE_PATH },
+    });
+  }
+
   const page = Object.hasOwn(publicPages, key)
     ? publicPages[key as PublicPage]
     : undefined;
@@ -19,12 +30,8 @@ export async function GET(
       )
     : undefined;
   if (!page && !project) return new Response("Not found", { status: 404 });
-  const title = project?.title || (key === "home" ? SITE_NAME : page!.label);
-  const subtitle =
-    project?.category ||
-    (key === "home"
-      ? "Full-stack developer · Community builder"
-      : page!.description);
+  const title = project?.title || page!.label;
+  const subtitle = project?.category || page!.description;
   return new ImageResponse(
     <div
       style={{
