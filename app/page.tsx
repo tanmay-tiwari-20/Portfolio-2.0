@@ -11,6 +11,7 @@ import HomeHackShastraStory from "@/components/home-hackshastra-story";
 import HomeHackathonsJourney from "@/components/home-hackathons-journey";
 import CinematicFooter from "@/components/cinematic-footer";
 import { getPortfolioMetrics } from "@/lib/profile-metrics";
+import { getProjectArtDirection } from "@/lib/work-content";
 import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
@@ -178,7 +179,10 @@ export default async function Home() {
 
       {/* SELECTED WORK SHOWCASE */}
       <HomeProjectShowcase
-        projects={featured}
+        projects={featured.map((project) => ({
+          ...project,
+          tone: getProjectArtDirection(project).tone,
+        }))}
         totalProjectCount={projects.length}
       />
 

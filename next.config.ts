@@ -3,6 +3,7 @@ import { SITE_ALIASES, SITE_URL } from "./lib/site";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: { agentUpgrade: "security" },
   poweredByHeader: false,
   trailingSlash: false,
   // Normalize the host, legacy route and trailing slash in one redirect.

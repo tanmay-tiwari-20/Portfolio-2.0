@@ -1,22 +1,29 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Code2,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  Grid,
-  MonitorPlay,
+  Globe,
+  Grid2X2,
+  ImageOff,
+  PanelTop,
 } from "lucide-react";
-import { getOptimizedUrl } from "@/lib/cloudinary/urls";
-
-type GsapInstance = typeof import("gsap").gsap;
-type ScrollTriggerPlugin = typeof import("gsap/ScrollTrigger").ScrollTrigger;
-type AnimeModule = typeof import("animejs");
+import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
+import { cloudinaryLoader } from "@/lib/cloudinary/urls";
+import type { ProjectTone } from "@/lib/work-content";
+import styles from "./home-project-showcase.module.css";
 
 export type ProjectShowcaseItem = {
   id: string;
@@ -25,6 +32,7 @@ export type ProjectShowcaseItem = {
   category: string;
   description: string;
   year: string;
+  tone: ProjectTone;
   cover: {
     url: string;
     alt?: string;
@@ -37,640 +45,658 @@ export type ProjectShowcaseItem = {
   githubUrl?: string;
 };
 
-function getValidLiveUrl(value?: string) {
-  if (!value || value.trim() === "" || value.trim() === "#") return undefined;
-
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 type Props = {
   projects: ProjectShowcaseItem[];
   totalProjectCount: number;
 };
 
+type Direction = "previous" | "next";
+type CoverStatus = "ready" | "error";
+type Swipe = { id: number; x: number; y: number; captured: boolean };
+type Selection = {
+  active: number;
+  previous: number | null;
+  requested: number;
+  direction: Direction;
+  requestedDirection: Direction;
+  covers: Partial<Record<number, CoverStatus>>;
+};
+
+const theaterSizes =
+  "(max-width: 640px) calc(100vw - 58px), (max-width: 959px) calc(100vw - 100px), (max-width: 1344px) calc(56vw - 44px), 710px";
+const gridSizes =
+  "(max-width: 620px) calc(100vw - 34px), (max-width: 1344px) calc(50vw - 44px), 626px";
+
+function projectNumber(index: number) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function getExternalUrl(value?: string) {
+  if (!value) return undefined;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" || url.protocol === "http:") return url;
+  } catch {
+    return undefined;
+  }
+}
+
+function ProjectCover({
+  project,
+  sizes,
+  loading = "lazy",
+  priority,
+  status,
+  onSettled,
+}: {
+  project: ProjectShowcaseItem;
+  sizes: string;
+  loading?: "lazy" | "eager";
+  priority?: "high" | "low";
+  status: CoverStatus | undefined;
+  onSettled: (status: CoverStatus) => void;
+}) {
+  const { url, alt, fit, position } = project.cover;
+  const coverFit = fit ?? (/screenshot/i.test(url) ? "contain" : "cover");
+  const description =
+    alt && alt !== project.title ? alt : `Screenshot of ${project.title}`;
+
+  return (
+    <>
+      <Image
+        src={url}
+        loader={isCloudinaryImageUrl(url) ? cloudinaryLoader : undefined}
+        alt={description}
+        fill
+        sizes={sizes}
+        loading={loading}
+        fetchPriority={priority}
+        className={styles.cover}
+        style={{
+          objectFit: coverFit,
+          objectPosition: position || "center",
+          visibility: status === "error" ? "hidden" : undefined,
+        }}
+        onLoad={(event) =>
+          onSettled(event.currentTarget.naturalWidth ? "ready" : "error")
+        }
+        onError={() => onSettled("error")}
+      />
+      {status === "error" && (
+        <span className={styles.coverFallback}>
+          <ImageOff size={22} aria-hidden="true" />
+          Preview unavailable
+        </span>
+      )}
+    </>
+  );
+}
+
+function ProjectBrowserFrame({
+  project,
+  children,
+}: {
+  project: ProjectShowcaseItem;
+  children: ReactNode;
+}) {
+  const liveUrl = getExternalUrl(project.liveUrl);
+  const address = liveUrl
+    ? liveUrl.host +
+      (liveUrl.pathname === "/" ? "" : liveUrl.pathname) +
+      liveUrl.search +
+      liveUrl.hash
+    : undefined;
+
+  return (
+    <div className={styles.capture}>
+      <div className={styles.browserBar}>
+        <span className={styles.browserDots} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        {liveUrl ? (
+          <a
+            className={styles.browserAddress}
+            href={liveUrl.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={liveUrl.href}
+            aria-label={`Open live site for ${project.title} at ${address}`}
+            draggable={false}
+          >
+            <Globe size={14} aria-hidden="true" />
+            <span className={styles.addressLabel}>{address}</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        ) : (
+          <span className={styles.browserAddress}>
+            <span className={styles.addressLabel}>Project preview</span>
+          </span>
+        )}
+      </div>
+      <Link
+        href={`/projects/${project.slug}`}
+        className={styles.previewLink}
+        aria-label={`View ${project.title} project`}
+        draggable={false}
+      >
+        <span className={styles.screenshot}>{children}</span>
+      </Link>
+    </div>
+  );
+}
+
+function ProjectLinks({ project }: { project: ProjectShowcaseItem }) {
+  const liveUrl = getExternalUrl(project.liveUrl)?.href;
+  const githubUrl = getExternalUrl(project.githubUrl)?.href;
+
+  return (
+    <div className={styles.projectLinks}>
+      <Link
+        href={`/projects/${project.slug}`}
+        className={styles.caseLink}
+        aria-label={`Case study for ${project.title}`}
+      >
+        Case study <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+      {liveUrl && (
+        <a
+          className={styles.textLink}
+          href={liveUrl}
+          aria-label={`Live site for ${project.title}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Live site <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      )}
+      {githubUrl && (
+        <a
+          className={styles.textLink}
+          href={githubUrl}
+          aria-label={`Source code for ${project.title}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Code2 size={15} aria-hidden="true" /> Source code
+        </a>
+      )}
+    </div>
+  );
+}
+
+function ProjectTags({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return null;
+
+  return (
+    <ul className={styles.tags} aria-label="Technology stack">
+      {tags.map((tag, index) => (
+        <li key={index}>{tag}</li>
+      ))}
+    </ul>
+  );
+}
+
+function ProjectTheater({ projects }: { projects: ProjectShowcaseItem[] }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const swipe = useRef<Swipe | null>(null);
+  const [warmCovers, setWarmCovers] = useState(false);
+  const [selection, setSelection] = useState<Selection>({
+    active: 0,
+    previous: null,
+    requested: 0,
+    direction: "next",
+    requestedDirection: "next",
+    covers: {},
+  });
+  const { active, previous, requested, direction, covers } = selection;
+  const pending = requested !== active;
+  const project = projects[active];
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (typeof IntersectionObserver === "undefined" || !root) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setWarmCovers(true);
+        observer.disconnect();
+      },
+      { rootMargin: "650px 0px" },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  const requestProject = useCallback(
+    (target: number | Direction) => {
+      setWarmCovers(true);
+      setSelection((current) => {
+        const index =
+          typeof target === "number"
+            ? target
+            : (current.requested +
+                (target === "next" ? 1 : -1) +
+                projects.length) %
+              projects.length;
+        if (index === current.requested) return current;
+
+        const requestedDirection =
+          typeof target === "number"
+            ? index > current.active
+              ? "next"
+              : "previous"
+            : target;
+        const request = { ...current, requested: index, requestedDirection };
+        if (index === current.active || !current.covers[index]) return request;
+
+        return {
+          ...request,
+          active: index,
+          previous: current.active,
+          direction: requestedDirection,
+        };
+      });
+    },
+    [projects.length],
+  );
+
+  useEffect(() => {
+    if (projects.length < 2) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+
+      const root = rootRef.current;
+      if (
+        !root ||
+        root.closest("[inert]") ||
+        document.documentElement.matches(
+          ".portfolio-loading, .portfolio-transitioning",
+        )
+      )
+        return;
+
+      const { top, bottom } = root.getBoundingClientRect();
+      const visibleHeight =
+        Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+      if (
+        visibleHeight <= 0 ||
+        document.querySelector(".staggered-menu-overlay.active, dialog[open]")
+      )
+        return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest("input, textarea, select"))
+      )
+        return;
+
+      event.preventDefault();
+      const backwards = event.key === "ArrowLeft";
+      // Keep focus on a control that stays present when the current slide becomes inert.
+      if (
+        target instanceof Element &&
+        target.closest(`.${styles.detailsSlide}, .${styles.mediaSlide}`)
+      ) {
+        (backwards ? previousButton : nextButton).current?.focus({
+          preventScroll: true,
+        });
+      }
+      requestProject(backwards ? "previous" : "next");
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [projects.length, requestProject]);
+
+  function settleCover(index: number, status: CoverStatus) {
+    setSelection((current) => {
+      if (current.covers[index] === status) return current;
+      const next = {
+        ...current,
+        covers: { ...current.covers, [index]: status },
+      };
+      if (index !== current.requested || index === current.active) return next;
+
+      // Release the incoming cover and all of its content in the same render.
+      return {
+        ...next,
+        active: index,
+        previous: current.active,
+        direction: current.requestedDirection,
+      };
+    });
+  }
+
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (
+      projects.length < 2 ||
+      event.pointerType !== "touch" ||
+      !event.isPrimary
+    )
+      return;
+    swipe.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      captured: false,
+    };
+  }
+
+  function moveSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || start.id !== event.pointerId || start.captured) return;
+    const x = Math.abs(event.clientX - start.x);
+    const y = Math.abs(event.clientY - start.y);
+    if (x < 12 || x < y * 1.35) return;
+
+    // A horizontal drag ends on the wrapper, so it cannot click the preview link.
+    event.currentTarget.setPointerCapture(event.pointerId);
+    start.captured = true;
+  }
+
+  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || start.id !== event.pointerId) return;
+    swipe.current = null;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (
+      start.captured &&
+      Math.abs(x) >= 42 &&
+      Math.abs(x) >= Math.abs(y) * 1.35
+    ) {
+      requestProject(x < 0 ? "next" : "previous");
+    }
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className={styles.theater}
+      data-direction={direction}
+      data-animated={previous !== null || undefined}
+    >
+      {projects.length > 1 && (
+        <div
+          className={styles.navigation}
+          role="group"
+          aria-label="Choose a featured project"
+        >
+          <div className={styles.projectIndex}>
+            {projects.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Show ${item.title}`}
+                aria-pressed={index === active}
+                data-pending={(pending && index === requested) || undefined}
+                data-tone={item.tone}
+                className={styles.projectTab}
+                onClick={() => requestProject(index)}
+              >
+                <span className={styles.tabCover} aria-hidden="true">
+                  {warmCovers && covers[index] !== "error" && (
+                    <Image
+                      src={item.cover.url}
+                      loader={
+                        isCloudinaryImageUrl(item.cover.url)
+                          ? cloudinaryLoader
+                          : undefined
+                      }
+                      alt=""
+                      sizes="60px"
+                      fill
+                      loading="lazy"
+                    />
+                  )}
+                </span>
+                <span className={styles.tabLabel}>
+                  <span className={styles.tabNumber}>
+                    {projectNumber(index)}
+                  </span>
+                  <span className={styles.tabTitle}>{item.title}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className={styles.arrows}>
+            <button
+              ref={previousButton}
+              type="button"
+              aria-label="Previous project"
+              aria-keyshortcuts="ArrowLeft"
+              onClick={() => requestProject("previous")}
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+            <button
+              ref={nextButton}
+              type="button"
+              aria-label="Next project"
+              aria-keyshortcuts="ArrowRight"
+              onClick={() => requestProject("next")}
+            >
+              <ArrowRight size={19} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.stage} data-tone={project.tone}>
+        <div
+          className={styles.preview}
+          onPointerDown={startSwipe}
+          onPointerMove={moveSwipe}
+          onPointerUp={finishSwipe}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        >
+          <div className={styles.media}>
+            {projects.map((item, index) => (
+              <div
+                key={item.id}
+                className={styles.mediaSlide}
+                data-tone={item.tone}
+                data-state={
+                  index === active
+                    ? "active"
+                    : index === previous
+                      ? "previous"
+                      : "inactive"
+                }
+                inert={index !== active}
+                aria-hidden={index !== active || undefined}
+              >
+                <ProjectBrowserFrame project={item}>
+                  {(index === 0 || warmCovers) && (
+                    <ProjectCover
+                      project={item}
+                      sizes={theaterSizes}
+                      loading={warmCovers ? "eager" : "lazy"}
+                      priority={
+                        index === requested && pending
+                          ? "high"
+                          : index === active
+                            ? undefined
+                            : "low"
+                      }
+                      status={covers[index]}
+                      onSettled={(status) => settleCover(index, status)}
+                    />
+                  )}
+                </ProjectBrowserFrame>
+              </div>
+            ))}
+            <span className={styles.previewCaption} aria-hidden="true">
+              <span>
+                <strong>{projectNumber(active)}</strong> /{" "}
+                {projectNumber(projects.length - 1)}
+              </span>
+              {projects.length > 1 && (
+                <span className={styles.swipeHint}>Swipe to browse</span>
+              )}
+              <span className={styles.previewArrow}>
+                <ArrowUpRight size={22} />
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className={styles.details}>
+          {projects.map((item, index) => (
+            <article
+              key={item.id}
+              className={styles.detailsSlide}
+              data-active={index === active || undefined}
+              data-previous={index === previous || undefined}
+              data-tone={item.tone}
+              inert={index !== active}
+              aria-hidden={index !== active || undefined}
+            >
+              <p className={styles.projectMeta}>
+                <span>{item.category}</span>
+                <span>{item.year}</span>
+              </p>
+              <h3>{item.title}</h3>
+              <p className={styles.description}>{item.description}</p>
+              <ProjectTags tags={item.tags} />
+              <ProjectLinks project={item} />
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <p className={styles.visuallyHidden} role="status" aria-atomic="true">
+        {pending
+          ? `Loading ${projects[requested].title}`
+          : `${project.title}, project ${active + 1} of ${projects.length}`}
+      </p>
+    </div>
+  );
+}
+
+function ProjectGridCard({ project }: { project: ProjectShowcaseItem }) {
+  const [status, setStatus] = useState<CoverStatus>();
+
+  return (
+    <article className={styles.gridCard} data-tone={project.tone}>
+      <div className={styles.gridMedia}>
+        <ProjectBrowserFrame project={project}>
+          <ProjectCover
+            project={project}
+            sizes={gridSizes}
+            status={status}
+            onSettled={setStatus}
+          />
+        </ProjectBrowserFrame>
+        <span className={styles.previewArrow} aria-hidden="true">
+          <ArrowUpRight size={22} />
+        </span>
+      </div>
+      <div className={styles.gridBody}>
+        <p className={styles.projectMeta}>
+          <span>{project.category}</span>
+          <span>{project.year}</span>
+        </p>
+        <h3>{project.title}</h3>
+        <p className={styles.description}>{project.description}</p>
+        <ProjectTags tags={project.tags.slice(0, 4)} />
+        <ProjectLinks project={project} />
+      </div>
+    </article>
+  );
+}
+
 export default function HomeProjectShowcase({
   projects,
   totalProjectCount,
 }: Props) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<"theater" | "grid">("theater");
-  const [isReducedMotion, setIsReducedMotion] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-
-  // References for DOM and animation engines
-  const stageRef = useRef<HTMLDivElement>(null);
-  const card3dRef = useRef<HTMLDivElement>(null);
-  const glareRef = useRef<HTMLDivElement>(null);
-  const contentPanelRef = useRef<HTMLDivElement>(null);
-  const tagsWrapRef = useRef<HTMLDivElement>(null);
-  const imageBoxRef = useRef<HTMLAnchorElement>(null);
-
-  // Engine references
-  const gsapRef = useRef<GsapInstance | null>(null);
-  const animeRef = useRef<AnimeModule | null>(null);
-  const scrollTriggerRef = useRef<ScrollTriggerPlugin | null>(null);
-
-  const activeProject = projects[activeIndex] || projects[0];
-  const activeLiveUrl = getValidLiveUrl(activeProject?.liveUrl);
-  const activeCoverFit = activeProject?.cover.fit ||
-    (activeProject?.cover.url.toLowerCase().includes("screenshot") ? "contain" : "cover");
-
-  // 1. Initialize Motion Libraries (GSAP + ScrollTrigger + Anime.js)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotionPreference = (event: MediaQueryListEvent) => setIsReducedMotion(event.matches);
-    mq.addEventListener("change", updateMotionPreference);
-
-    let isDisposed = false;
-
-    (async () => {
-      try {
-        const [{ gsap }, { ScrollTrigger }, anime] = await Promise.all([
-          import("gsap"),
-          import("gsap/ScrollTrigger"),
-          import("animejs"),
-        ]);
-
-        if (isDisposed) return;
-
-        gsap.registerPlugin(ScrollTrigger);
-        gsapRef.current = gsap;
-        scrollTriggerRef.current = ScrollTrigger;
-        animeRef.current = anime;
-
-        // Reveal the showcase stage on scroll
-        if (stageRef.current && !mq.matches) {
-          gsap.fromTo(
-            stageRef.current,
-            { opacity: 0, y: 36 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.85,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: stageRef.current,
-                start: "top 85%",
-                once: true,
-              },
-            },
-          );
-        }
-      } catch (err) {
-        console.warn("Failed to initialize project showcase animations:", err);
-      }
-    })();
-
-    return () => {
-      isDisposed = true;
-      mq.removeEventListener("change", updateMotionPreference);
-    };
-  }, []);
-
-  // 2. Animate Project Changes using Anime.js
-  useEffect(() => {
-    if (!animeRef.current || isReducedMotion || viewMode !== "theater") return;
-    const { createTimeline, stagger } = animeRef.current;
-
-    const tl = createTimeline({
-      defaults: { ease: "out(3)" },
-    });
-
-    // Image crossfade & punch
-    if (imageBoxRef.current) {
-      tl.add(
-        imageBoxRef.current,
-        {
-          opacity: [0.35, 1],
-          scale: [0.97, 1],
-          duration: 440,
-        },
-        0,
-      );
-    }
-
-    // Text elements emergence
-    if (contentPanelRef.current) {
-      const kicker = contentPanelRef.current.querySelector(
-        ".showcase-meta-kicker",
-      );
-      const title = contentPanelRef.current.querySelector(".showcase-title");
-      const desc = contentPanelRef.current.querySelector(".showcase-desc");
-      const actions = contentPanelRef.current.querySelector(".showcase-actions");
-
-      if (kicker)
-        tl.add(kicker, { opacity: [0, 1], y: [8, 0], duration: 300 }, 40);
-      if (title)
-        tl.add(title, { opacity: [0, 1], y: [16, 0], duration: 380 }, 80);
-      if (desc)
-        tl.add(desc, { opacity: [0, 1], y: [14, 0], duration: 420 }, 140);
-      if (actions)
-        tl.add(actions, { opacity: [0, 1], y: [12, 0], duration: 360 }, 220);
-    }
-
-    // Staggered tech pills
-    if (tagsWrapRef.current) {
-      const pills = tagsWrapRef.current.querySelectorAll(
-        ".showcase-tag-pill",
-      );
-      if (pills.length) {
-        tl.add(
-          pills,
-          {
-            opacity: [0, 1],
-            y: [8, 0],
-            duration: 280,
-            delay: stagger(25),
-          },
-          180,
-        );
-      }
-    }
-  }, [activeIndex, isReducedMotion, viewMode]);
-
-  // 3. 3D Mouse Tilt with Cursor Light Glare
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType !== "mouse" || isReducedMotion || !card3dRef.current || !gsapRef.current) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      // Normalization from -1 to 1
-      const normX = (x - centerX) / centerX;
-      const normY = (y - centerY) / centerY;
-
-      const maxTilt = 6.5; // degrees
-      const rotateY = normX * maxTilt;
-      const rotateX = -normY * maxTilt;
-
-      gsapRef.current.to(card3dRef.current, {
-        rotateX,
-        rotateY,
-        transformPerspective: 1200,
-        duration: 0.35,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-
-      if (glareRef.current) {
-        const glareX = (x / rect.width) * 100;
-        const glareY = (y / rect.height) * 100;
-        glareRef.current.style.background = `radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.16) 0%, transparent 60%)`;
-      }
-    },
-    [isReducedMotion],
-  );
-
-  const handlePointerLeave = useCallback(() => {
-    if (!card3dRef.current || !gsapRef.current) return;
-    gsapRef.current.to(card3dRef.current, {
-      rotateX: 0,
-      rotateY: 0,
-      duration: 0.7,
-      ease: "elastic.out(1, 0.45)",
-      overwrite: "auto",
-    });
-
-    if (glareRef.current) {
-      glareRef.current.style.background = "none";
-    }
-  }, []);
-
-  const handlePrev = () => {
-    setActiveIndex((prev) => (prev > 0 ? prev - 1 : projects.length - 1));
-  };
-
-  const handleNext = () => {
-    setActiveIndex((prev) => (prev < projects.length - 1 ? prev + 1 : 0));
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      handlePrev();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      handleNext();
-    }
-  };
+  const [view, setView] = useState<"theater" | "grid">("theater");
 
   return (
     <section
       id="selected-work"
-      className="home-work-section section-shell"
-      ref={stageRef}
-      onKeyDown={handleKeyDown}
-      tabIndex={0}
-      aria-label="Selected Projects Showcase"
+      className={`section-shell ${styles.section}`}
+      aria-labelledby="selected-work-title"
     >
-      {/* SECTION HEADER: Echoing the Hero Design System */}
-      <div className="home-work-heading">
-        <div className="section-label">
-          <span className="hero-kicker-dot" />
-          <span>02 // SELECTED WORKS</span>
-          <span className="rule" />
-          <span className="showcase-counter-chip">
-            CURATED BUILDS [{String(projects.length).padStart(2, "0")}]
-          </span>
-        </div>
-
-        <div className="section-heading-row">
-          <div>
-            <h2 className="display">
-              Built to <em>matter.</em>
-            </h2>
-            <p className="showcase-lede">
-              A curated selection of real-time multiplayer systems, interactive
-              platforms, and modular web architectures.
-            </p>
-          </div>
-
-          {/* Action & View Switcher Bar */}
-          <div className="showcase-top-actions">
-            <div className="showcase-view-pills" role="group" aria-label="Project display mode">
-              <button
-                type="button"
-                aria-pressed={viewMode === "theater"}
-                onClick={() => setViewMode("theater")}
-                className={`showcase-view-btn ${
-                  viewMode === "theater" ? "is-active" : ""
-                }`}
-                title="Cinematic Theater Mode"
+      <div className={styles.sectionLabel}>
+        <span aria-hidden="true" />
+        Selected work
+      </div>
+      <div className={styles.heading}>
+        <h2 id="selected-work-title" className="display">
+          Built to <em>matter.</em>
+        </h2>
+        <div className={styles.headingAside}>
+          <p>
+            Real-time multiplayer, interactive platforms, and modular web
+            architecture.
+          </p>
+          <div className={styles.headingActions}>
+            {projects.length > 0 && (
+              <div
+                className={styles.viewSwitcher}
+                role="group"
+                aria-label="Project display mode"
               >
-                <MonitorPlay size={14} />
-                <span>Theater</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-                className={`showcase-view-btn ${
-                  viewMode === "grid" ? "is-active" : ""
-                }`}
-                title="Overview Grid Mode"
-              >
-                <Grid size={14} />
-                <span>Grid</span>
-              </button>
-            </div>
-
-            <Link href="/projects" className="button button-secondary">
-              All Projects ({totalProjectCount}) <ArrowUpRight size={18} />
+                <button
+                  type="button"
+                  aria-pressed={view === "theater"}
+                  onClick={() => setView("theater")}
+                >
+                  <PanelTop size={15} aria-hidden="true" /> Theater
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === "grid"}
+                  onClick={() => setView("grid")}
+                >
+                  <Grid2X2 size={14} aria-hidden="true" /> Grid
+                </button>
+              </div>
+            )}
+            <Link href="/projects" className={styles.allProjects}>
+              All projects <span>({totalProjectCount})</span>{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>
       </div>
 
-      {/* VIEW MODE 1: CINEMATIC THEATER STAGE */}
-      {viewMode === "theater" && activeProject && (
-        <div className="showcase-theater-stage">
-          <div className="showcase-theater-grid">
-            {/* Visual Deck (3D Tilt & Dither Shader Overlay) */}
-            <div
-              className="showcase-visual-column"
-              onPointerMove={handlePointerMove}
-              onPointerLeave={handlePointerLeave}
-            >
-              {/* Playful Hand-Drawn Annotation in empty space pointing dynamically to the project card */}
-              <div className="showcase-hand-annotation" aria-hidden="true">
-                <span className="annotation-label">production build</span>
-                <svg
-                  className="annotation-arrow-svg"
-                  viewBox="0 0 110 70"
-                  fill="none"
-                >
-                  <path
-                    d="M95 10 C 72 4, 38 14, 24 38 C 18 48, 22 56, 32 58 C 42 60, 48 50, 42 42 C 34 32, 16 38, 8 58"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M18 52 L 7 59 L 4 45"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-
-              <div className="showcase-card-3d" ref={card3dRef}>
-                {/* Architectural Corner Reticles */}
-                <div className="reticle-corner reticle-top-left" aria-hidden="true" />
-                <div className="reticle-corner reticle-top-right" aria-hidden="true" />
-                <div className="reticle-corner reticle-bottom-left" aria-hidden="true" />
-                <div className="reticle-corner reticle-bottom-right" aria-hidden="true" />
-
-                {/* Creative Studio Window Chrome */}
-                <div className="showcase-studio-header">
-                  {/* Subtle Studio Window Controls */}
-                  <div className="studio-window-controls" aria-hidden="true">
-                    <span className="studio-dot" />
-                    <span className="studio-dot" />
-                    <span className="studio-dot" />
-                  </div>
-
-                  {/* Frosted Production URL Capsule */}
-                  {activeLiveUrl ? (
-                    <a
-                      className="studio-url-capsule"
-                      href={activeLiveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Visit ${activeProject.title} live website (opens in a new tab)`}
-                      title={`Visit ${activeProject.title}`}
-                    >
-                      <svg
-                        className="studio-lock-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                      <span className="studio-url-text">
-                        {activeLiveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                      </span>
-                      <ExternalLink className="studio-url-external" size={12} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <div className="studio-url-capsule is-unavailable" aria-label="Live preview unavailable">
-                      <svg
-                        className="studio-lock-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                      <span className="studio-url-text">Live preview unavailable</span>
-                    </div>
-                  )}
-
-                  {/* Editorial Architectural Meta */}
-                  <div className="studio-meta-tag">
-                    <span className="studio-tech-label">
-                      {activeProject.category.toUpperCase()} · {activeProject.year}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Main Viewport */}
-                <Link
-                  href={`/projects/${activeProject.slug}`}
-                  className={`showcase-image-viewport ${activeCoverFit === "contain" ? "is-contained" : ""}`}
-                  ref={imageBoxRef}
-                  tabIndex={-1}
-                >
-                  <Image
-                    src={getOptimizedUrl(
-                      activeProject.cover.url,
-                      1440,
-                      activeCoverFit === "cover" ? 920 : undefined,
-                    )}
-                    alt={activeProject.cover.alt && activeProject.cover.alt !== activeProject.title ? activeProject.cover.alt : `Screenshot of ${activeProject.title}`}
-                    fill
-                    loading="lazy"
-                    sizes="(max-width: 900px) 96vw, 55vw"
-                    className={`showcase-image ${activeCoverFit === "contain" ? "showcase-image-contained" : ""}`}
-                    style={{
-                      objectFit: activeCoverFit,
-                      objectPosition: activeProject.cover.position || "center",
-                    }}
-                  />
-
-                  {/* Scanline / Dither Veil Texture */}
-                  <div className="showcase-scanline-veil" aria-hidden="true" />
-
-                  {/* Dynamic Glare Reflection */}
-                  <div className="showcase-glare" ref={glareRef} aria-hidden="true" />
-
-                  {/* Quick-Open Corner Floating Button */}
-                  <div className="showcase-float-open">
-                    <span>EXPLORE PROJECT</span>
-                    <ArrowUpRight size={18} />
-                  </div>
-                </Link>
-
-                {/* Ambient Backlight Glow */}
-                <div className="showcase-ambient-glow" aria-hidden="true" />
-              </div>
-            </div>
-
-            {/* Project Details Panel (The Narrative) */}
-            <div className="showcase-info-column" ref={contentPanelRef}>
-              <div className="showcase-meta-kicker">
-                <span className="showcase-kicker-num">0{activeIndex + 1}</span>
-                <span className="showcase-kicker-slash">/</span>
-                <span className="showcase-kicker-cat">
-                  {activeProject.category.toUpperCase()}
-                </span>
-              </div>
-
-              <h3 className="showcase-title">{activeProject.title}</h3>
-
-              <p className="showcase-desc">{activeProject.description}</p>
-
-              {/* Tech Stack Badges */}
-              <div className="showcase-tags-container" ref={tagsWrapRef}>
-                <span className="showcase-tags-label">ARCHITECTURE & STACK:</span>
-                <div className="showcase-tags-row">
-                  {activeProject.tags.map((tag) => (
-                    <span className="showcase-tag-pill" key={tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Direct Action Suite */}
-              <div className="showcase-actions">
-                {activeLiveUrl ? (
-                  <a
-                    href={activeLiveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="button button-primary showcase-live-btn"
-                  >
-                    <span>Launch Live Experience</span>
-                    <ExternalLink size={17} />
-                  </a>
-                ) : null}
-
-                {activeProject.githubUrl && activeProject.githubUrl !== "#" ? (
-                  <a
-                    href={activeProject.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="button button-secondary"
-                  >
-                    <Code2 size={18} />
-                    <span>Source Code</span>
-                  </a>
-                ) : null}
-
-                <Link
-                  href={`/projects/${activeProject.slug}`}
-                  className="showcase-details-link"
-                >
-                  <span>Project Specs & Architecture</span>
-                  <ArrowUpRight size={16} />
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Project Switcher Dock (Bottom Navigation) */}
-          <div className="showcase-dock" role="group" aria-label="Choose a featured project">
-            <div className="showcase-dock-controls">
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="showcase-nav-arrow"
-                aria-label="Previous project"
-              >
-                <ChevronLeft size={20} />
-              </button>
-
-              <div className="showcase-dock-items">
-                {projects.map((p, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setActiveIndex(idx)}
-                      className={`showcase-dock-item ${
-                        isActive ? "is-active" : ""
-                      }`}
-                    >
-                      <div className="dock-item-header">
-                        <span className="dock-item-index">
-                          0{idx + 1}
-                        </span>
-                        <span className="dock-item-dot" />
-                        <span className="dock-item-title">{p.title}</span>
-                      </div>
-                      <span className="dock-item-category">{p.category}</span>
-                      <div className="dock-item-track">
-                        <div
-                          className="dock-item-fill"
-                          style={{ width: isActive ? "100%" : "0%" }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                className="showcase-nav-arrow"
-                aria-label="Next project"
-              >
-                <ChevronRight size={20} />
-              </button>
-            </div>
-          </div>
+      {projects.length > 0 && (
+        <div hidden={view !== "theater"}>
+          <ProjectTheater
+            key={projects
+              .map(({ id, cover }) => `${id}:${cover.url}`)
+              .join("|")}
+            projects={projects}
+          />
         </div>
       )}
 
-      {/* VIEW MODE 2: MAGAZINE GRID */}
-      {viewMode === "grid" && (
-        <div className="showcase-grid-view">
-          {projects.map((p, i) => {
-            const coverFit = p.cover.fit ||
-              (p.cover.url.toLowerCase().includes("screenshot") ? "contain" : "cover");
-            const liveUrl = getValidLiveUrl(p.liveUrl);
-            return (
-            <div key={p.id} className="showcase-grid-card">
-              <Link
-                href={`/projects/${p.slug}`}
-                className={`grid-card-media ${coverFit === "contain" ? "is-contained" : ""}`}
-                tabIndex={-1}
-              >
-                <Image
-                  src={getOptimizedUrl(
-                    p.cover.url,
-                    960,
-                    coverFit === "cover" ? 600 : undefined,
-                  )}
-                  alt={p.cover.alt && p.cover.alt !== p.title ? p.cover.alt : `Screenshot of ${p.title}`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className={`grid-card-img ${coverFit === "contain" ? "grid-card-img-contained" : ""}`}
-                  loading="lazy"
-                  style={{
-                    objectFit: coverFit,
-                    objectPosition: p.cover.position || "center",
-                  }}
-                />
-                <span className="grid-card-index">0{i + 1}</span>
-                <span className="grid-card-arrow">
-                  <ArrowUpRight size={18} />
-                </span>
-              </Link>
-
-              <div className="grid-card-body">
-                <div className="grid-card-cat">
-                  {p.category} · {p.year}
-                </div>
-                <h3 className="grid-card-title">
-                  <Link href={`/projects/${p.slug}`}>{p.title}</Link>
-                </h3>
-                <p className="grid-card-desc">{p.description}</p>
-
-                <div className="grid-card-tags">
-                  {p.tags.slice(0, 4).map((t) => (
-                    <span key={t} className="grid-tag-pill">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="grid-card-actions">
-                  <Link
-                    href={`/projects/${p.slug}`}
-                    className="grid-action-link"
-                  >
-                    <span>Explore {p.title}</span>
-                    <ArrowUpRight size={14} />
-                  </Link>
-
-                  {liveUrl ? (
-                    <a
-                      href={liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="grid-live-badge"
-                    >
-                      <span className="live-pulse-dot" />
-                      Live Demo
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          );})}
+      {view === "grid" && (
+        <div className={styles.projectGrid}>
+          {projects.map((project) => (
+            <ProjectGridCard key={project.id} project={project} />
+          ))}
         </div>
       )}
     </section>
