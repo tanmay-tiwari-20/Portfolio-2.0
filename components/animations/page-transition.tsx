@@ -40,7 +40,6 @@ type Flight = {
   timeout: number;
   sawPending: boolean;
   focusBefore: HTMLElement | null;
-  viewTransition?: ViewTransition;
   intro?: PreloaderExitDetail & { covered: boolean };
 };
 
@@ -141,7 +140,6 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
       if (!flight) return;
       active = undefined;
       flight.controller.abort();
-      flight.viewTransition?.skipTransition();
       cancelAnimationFrame(flight.frame);
       cancelAnimationFrame(flight.readinessFrame);
       clearTimeout(flight.timeout);
@@ -150,7 +148,6 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
       screen.style.visibility = "hidden";
       frozen.replaceChildren();
       delete root.dataset.spiderTransition;
-      delete root.dataset.footerTransition;
       scene?.clear();
       if (flight.intro) {
         root.dataset.preloaderTransitionResult = reason;
@@ -349,9 +346,8 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
       }
       if (flight && key !== flight.from) {
         flight.committed = true;
-        // Native snapshots suppress painting until their update callback returns.
-        if (flight.viewTransition) flight.markReady();
-        else void readyAfterCommit(flight);
+        // A committed redirect (e.g. /experience -> /about) is equally ready.
+        void readyAfterCommit(flight);
       } else if (!flight) {
         window.dispatchEvent(new Event("portfolio:transition-end"));
         focusDestination();
@@ -371,7 +367,7 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
       surface.setAttribute("aria-busy", "true");
     }
 
-    async function navigate(to: URL, pop: boolean, keepViewport = false) {
+    async function navigate(to: URL, pop: boolean) {
       // The existing /experience route is a permanent alias of /about.
       if (to.pathname === "/experience") {
         to = new URL(to);
@@ -387,7 +383,7 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
           );
         return;
       }
-      if (reduced.matches || (!keepViewport && failed)) {
+      if (reduced.matches || failed) {
         if (!pop) router.push(to.pathname + to.search + to.hash);
         return;
       }
@@ -417,24 +413,6 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         once: true,
       });
       active = flight;
-      if (keepViewport) {
-        root.dataset.footerTransition = "";
-        flight.timeout = window.setTimeout(() => finish(), 12000);
-        // The browser captures the composited cylinder before the route changes.
-        const view = document.startViewTransition(async () => {
-          if (active !== flight) return;
-          lockSurface();
-          startRouteTransition(() =>
-            router.push(to.pathname + to.search + to.hash),
-          );
-          await flight.ready;
-        });
-        flight.viewTransition = view;
-        void view.ready.catch(() => {});
-        await view.finished.catch(() => {});
-        if (active === flight) finish();
-        return;
-      }
 
       root.dataset.spiderTransition = "capturing";
       let navigationSent = pop;
@@ -502,17 +480,10 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         { download: anchor.hasAttribute("download"), target: anchor.target },
         event,
       );
-      if (!target || reduced.matches) return;
-      const keepViewport = anchor.hasAttribute("data-cinematic-footer-link");
-      if (
-        keepViewport
-          ? typeof document.startViewTransition !== "function"
-          : failed
-      )
-        return;
+      if (!target || reduced.matches || failed) return;
       event.preventDefault();
-      if (!keepViewport) sound.unlock();
-      void navigate(target, false, keepViewport);
+      sound.unlock();
+      void navigate(target, false);
     };
     const pop = () => {
       const to = new URL(location.href);
@@ -546,7 +517,7 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         (!anchor.target || anchor.target === "_self")
       ) {
         router.prefetch(anchor.pathname + anchor.search);
-        if (!anchor.hasAttribute("data-cinematic-footer-link")) warmOnIntent();
+        warmOnIntent();
       }
     };
     const interrupt = () => {

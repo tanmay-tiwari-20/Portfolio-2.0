@@ -5,6 +5,11 @@ import {
   projectSchema,
   settingsSchema,
 } from "../lib/validators/schemas";
+import {
+  DEFAULT_HOME_FOOTER_BACKGROUNDS,
+  isLightHexColor,
+  resolveHomeFooterBackground,
+} from "../lib/home-footer";
 import projects from "../data/projects.json";
 import settings from "../data/site-settings.json";
 
@@ -123,4 +128,52 @@ test("home footer images reject unsupported URLs and more than four slides", () 
     "invalid URL",
   ])
     assert.equal(parse([url]).success, false, url);
+});
+
+test("home footer background colors are normalized, optional, and validated", () => {
+  const image = {
+    url: "https://images.unsplash.com/photo-4?w=900",
+    alt: "Slide",
+  };
+  const { homeFooterImages } = settingsSchema.partial().parse({
+    homeFooterImages: [
+      { ...image, backgroundColor: " #1B2A4A " },
+      { ...image, backgroundColor: "#abc" },
+      { ...image, backgroundColor: "   " },
+      image,
+    ],
+  });
+  assert.equal(homeFooterImages?.[0].backgroundColor, "#1b2a4a");
+  assert.equal(homeFooterImages?.[1].backgroundColor, "#aabbcc");
+  assert.equal(homeFooterImages?.[2].backgroundColor, "");
+  assert.equal(homeFooterImages?.[3].backgroundColor, undefined);
+
+  for (const invalid of ["red", "#12345", "#gggggg", "rgb(0,0,0)", "131d32"]) {
+    assert.equal(
+      settingsSchema.partial().safeParse({
+        homeFooterImages: [{ ...image, backgroundColor: invalid }],
+      }).success,
+      false,
+      invalid,
+    );
+  }
+});
+
+test("home footer background helper falls back to slide defaults and detects light colors", () => {
+  assert.equal(
+    resolveHomeFooterBackground(undefined, 0),
+    DEFAULT_HOME_FOOTER_BACKGROUNDS[0],
+  );
+  assert.equal(
+    resolveHomeFooterBackground("", 2),
+    DEFAULT_HOME_FOOTER_BACKGROUNDS[2],
+  );
+  assert.equal(resolveHomeFooterBackground("#2A4D69", 1), "#2a4d69");
+  assert.equal(resolveHomeFooterBackground("#fff", 3), "#ffffff");
+
+  for (const darkBg of DEFAULT_HOME_FOOTER_BACKGROUNDS) {
+    assert.equal(isLightHexColor(darkBg), false, darkBg);
+  }
+  assert.equal(isLightHexColor("#f5efed"), true);
+  assert.equal(isLightHexColor("#0c0b0e"), false);
 });

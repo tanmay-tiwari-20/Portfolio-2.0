@@ -11,6 +11,10 @@ import {
   type PointerEvent,
 } from "react";
 import { cloudinaryLoader, getOptimizedUrl } from "@/lib/cloudinary/urls";
+import {
+  isLightHexColor,
+  resolveHomeFooterBackground,
+} from "@/lib/home-footer";
 import { getSocialDisplayLabel } from "@/lib/social-label";
 import type { HomeFooterImage, SocialLink } from "@/lib/validators/schemas";
 import styles from "./cinematic-footer.module.css";
@@ -24,7 +28,6 @@ const defaultRows = [
 const facesPerPhrase = 16;
 const faceCount = facesPerPhrase * 3;
 const sliceWidth = 80;
-const backgrounds = ["#131d32", "#502633", "#4e3824", "#382b52"];
 
 function portraitLoader({ src, width }: ImageLoaderProps) {
   return getOptimizedUrl(src, width, Math.round(width * 1.25));
@@ -53,13 +56,24 @@ export default function CinematicFooter({
   const lettering = useRef<HTMLDivElement>(null);
   const textTransition = useRef<Animation | null>(null);
   const hasGallery = images.length > 1;
-  const portrait = images[active];
-  const defaults = defaultRows[active];
+  const portrait = images[active] ?? images[0];
+  const defaults = defaultRows[active % defaultRows.length];
   const rows = [
-    portrait.topText || defaults[0],
-    portrait.bottomText || defaults[1],
+    portrait?.topText || defaults[0],
+    portrait?.bottomText || defaults[1],
   ];
-  const hasDistinctText = active > 0 || portrait.topText || portrait.bottomText;
+  const hasDistinctText =
+    active > 0 || Boolean(portrait?.topText || portrait?.bottomText);
+  const slideBackgrounds = images.map((image, index) =>
+    resolveHomeFooterBackground(image.backgroundColor, index),
+  );
+  const activeBackground =
+    slideBackgrounds[active] ?? resolveHomeFooterBackground(undefined, active);
+  const previousBackground =
+    previous >= 0
+      ? (slideBackgrounds[previous] ??
+        resolveHomeFooterBackground(undefined, previous))
+      : activeBackground;
 
   useEffect(() => {
     const element = stage.current;
@@ -202,10 +216,11 @@ export default function CinematicFooter({
     >
       <div
         className={styles.panel}
+        data-light-bg={isLightHexColor(activeBackground) ? "true" : undefined}
         style={
           {
             "--footer-background":
-              backgrounds[previous < 0 ? active : previous],
+              previous < 0 ? activeBackground : previousBackground,
           } as CSSProperties
         }
         data-footer-plane
@@ -218,7 +233,7 @@ export default function CinematicFooter({
             data-footer-background
             key={active}
             ref={colorReveal}
-            style={{ backgroundColor: backgrounds[active] }}
+            style={{ backgroundColor: activeBackground }}
           />
         )}
         <h2 id="home-footer-title" className="sr-only">
@@ -230,7 +245,12 @@ export default function CinematicFooter({
           data-paused={paused}
           ref={stage}
         >
-          <div className={styles.bands} aria-hidden="true" ref={lettering}>
+          <div
+            className={styles.bands}
+            data-footer-bands
+            aria-hidden="true"
+            ref={lettering}
+          >
             <svg className={styles.definitions} width="0" height="0">
               <defs>
                 {rows.map((phrase, row) => (

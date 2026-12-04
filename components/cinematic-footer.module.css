@@ -19,12 +19,39 @@
 
 .panel {
   --slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --footer-ink: #f5efed;
+  --footer-ink-muted: #f5efedbd;
+  --footer-border: #f5efed3b;
+  --footer-border-hover: #f5efed70;
+  --footer-bar-border: #f5efed33;
+  --footer-pill-bg: #f5efed08;
+  --footer-pill-hover: #f5efed1f;
+  --footer-cta-bg: #f5efed;
+  --footer-cta-bg-hover: #fff;
+  --footer-cta-ink: #1e1720;
+  --footer-focus: #fff;
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-rows: 1fr auto;
   min-block-size: 100svh;
   background: var(--footer-background, #0c0b0e);
+  color: var(--footer-ink);
+  transition: color 320ms ease;
+}
+
+.panel[data-light-bg="true"] {
+  --footer-ink: #141218;
+  --footer-ink-muted: #141218b8;
+  --footer-border: #14121833;
+  --footer-border-hover: #14121866;
+  --footer-bar-border: #14121829;
+  --footer-pill-bg: #14121808;
+  --footer-pill-hover: #14121817;
+  --footer-cta-bg: #141218;
+  --footer-cta-bg-hover: #000;
+  --footer-cta-ink: #f5efed;
+  --footer-focus: #141218;
 }
 
 .colorReveal {
@@ -280,7 +307,7 @@
   gap: 0.65rem clamp(0.75rem, 2vw, 2rem);
   margin-inline: clamp(1.25rem, 4.4vw, 5rem);
   padding-block: 1.1rem;
-  border-top: 1px solid #f5efed33;
+  border-top: 1px solid var(--footer-bar-border, #f5efed33);
   font-size: 0.8rem;
 }
 
@@ -299,16 +326,16 @@
   gap: 0.75rem;
   padding-inline: 1.05rem 0.85rem;
   border-radius: 100vw;
-  background: #f5efed;
-  color: #1e1720;
+  background: var(--footer-cta-bg, #f5efed);
+  color: var(--footer-cta-ink, #1e1720);
   font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 200ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .contact:hover {
-  background: #fff;
+  background: var(--footer-cta-bg-hover, #fff);
 }
 
 .socials {
@@ -338,7 +365,7 @@
 
 .credit {
   margin-inline-end: 0.35rem;
-  color: #f5efedbd;
+  color: var(--footer-ink-muted, #f5efedbd);
   font-size: 0.72rem;
   white-space: nowrap;
 }
@@ -353,9 +380,9 @@
 .socials a,
 .motion,
 .top {
-  border: 1px solid #f5efed3b;
+  border: 1px solid var(--footer-border, #f5efed3b);
   border-radius: 100vw;
-  background: #f5efed08;
+  background: var(--footer-pill-bg, #f5efed08);
   color: inherit;
   transition:
     border-color 200ms ease,
@@ -365,12 +392,12 @@
 .socials a:hover,
 .motion:hover,
 .top:hover {
-  border-color: #f5efed70;
-  background: #f5efed1f;
+  border-color: var(--footer-border-hover, #f5efed70);
+  background: var(--footer-pill-hover, #f5efed1f);
 }
 
 .bar :is(a, button):focus-visible {
-  outline-color: #fff;
+  outline-color: var(--footer-focus, #fff);
   border-radius: 100vw;
 }
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
+import { HOME_FOOTER_HEX_COLOR_REGEX, toSixDigitHex } from "@/lib/home-footer";
 const safeUrl = z.string().refine((value) => { if (!value) return true; try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } }, "Enter a valid HTTP or HTTPS URL.");
 const imageUrl = z.string().url().refine((value) => { try { const host = new URL(value).hostname; return host === "res.cloudinary.com" || host === "images.unsplash.com" || host.endsWith(".cloudinary.com"); } catch { return false; } }, "Use a supported image host.");
 export const imageSchema = z.object({ url: imageUrl, publicId: z.string().optional(), width: z.number().optional(), height: z.number().optional(), alt: z.string().default(""), fit: z.enum(["contain", "cover"]).optional(), position: z.string().optional() });
@@ -113,6 +114,15 @@ const homeFooterImageSchema = imageSchema.extend({
   alt: z.string().max(300).default(""),
   topText: z.string().trim().max(HOME_FOOTER_TEXT_LIMIT).optional(),
   bottomText: z.string().trim().max(HOME_FOOTER_TEXT_LIMIT).optional(),
+  backgroundColor: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || HOME_FOOTER_HEX_COLOR_REGEX.test(value),
+      "Use a valid hex color such as #131d32.",
+    )
+    .transform((value) => (value ? (toSixDigitHex(value) ?? value.toLowerCase()) : ""))
+    .optional(),
 }).refine(
   ({ url }) => isCloudinaryImageUrl(url) || /^https:\/\/images\.unsplash\.com\/.+/.test(url),
   { path: ["url"], message: "Use an HTTPS Cloudinary or Unsplash image URL." },

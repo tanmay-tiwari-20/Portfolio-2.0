@@ -201,6 +201,354 @@ export interface FrozenViewport {
   render(signal: AbortSignal): Promise<HTMLCanvasElement>;
 }
 
+interface FooterTextDef {
+  text: string;
+  x: string;
+  y: string;
+  fontSize: string;
+  textLength: string;
+  lengthAdjust: string;
+  fontFamily: string;
+  fontWeight: string;
+  fontStyle: string;
+  letterSpacing: string;
+  fill: string;
+  maxW: number;
+  maxH: number;
+}
+
+interface FooterFaceSnapshot {
+  fx: number;
+  fy: number;
+  fw: number;
+  fh: number;
+  fMat: DOMMatrix;
+  fox: number;
+  foy: number;
+  vb: [number, number, number, number];
+  href: string;
+}
+
+interface FooterRingSnapshot {
+  rOffX: number;
+  rOffY: number;
+  rMat: DOMMatrix;
+  rox: number;
+  roy: number;
+  faces: FooterFaceSnapshot[];
+}
+
+interface FooterBandsSnapshot {
+  captureId: string;
+  width: number;
+  height: number;
+  perspective: number;
+  ox: number;
+  oy: number;
+  defs: Map<string, FooterTextDef>;
+  rings: FooterRingSnapshot[];
+}
+
+function parseCssOrigin(raw: string, width: number, height: number): [number, number] {
+  const parts = raw.trim().split(/\s+/);
+  const parseCoord = (value: string | undefined, size: number) =>
+    value?.endsWith("%")
+      ? (Number.parseFloat(value) / 100) * size
+      : Number.parseFloat(value || "0") || 0;
+  return [parseCoord(parts[0], width), parseCoord(parts[1], height)];
+}
+
+function transformPoint3d(matrix: DOMMatrix, x: number, y: number, z: number) {
+  const point = matrix.transformPoint(new DOMPoint(x, y, z, 1));
+  return { x: point.x, y: point.y, z: point.z };
+}
+
+function captureFooterBandsSnapshot(
+  bands: HTMLElement,
+  captureId: string,
+): FooterBandsSnapshot | null {
+  const width = bands.offsetWidth;
+  const height = bands.offsetHeight;
+  if (width <= 0 || height <= 0) return null;
+  const bandsStyle = getComputedStyle(bands);
+  const perspective = Number.parseFloat(bandsStyle.perspective);
+  if (!Number.isFinite(perspective) || perspective <= 0) return null;
+  const [ox, oy] = parseCssOrigin(bandsStyle.perspectiveOrigin, width, height);
+
+  const defs = new Map<string, FooterTextDef>();
+  for (const textEl of Array.from(bands.querySelectorAll("[data-footer-text]"))) {
+    if (!textEl.id) continue;
+    const textStyle = getComputedStyle(textEl);
+    defs.set(textEl.id, {
+      text: textEl.textContent || "",
+      x: textEl.getAttribute("x") || "12",
+      y: textEl.getAttribute("y") || "96",
+      fontSize: textEl.getAttribute("font-size") || textStyle.fontSize,
+      textLength: textEl.getAttribute("textLength") || "",
+      lengthAdjust: textEl.getAttribute("lengthAdjust") || "spacingAndGlyphs",
+      fontFamily: textStyle.fontFamily,
+      fontWeight: textStyle.fontWeight,
+      fontStyle: textStyle.fontStyle,
+      letterSpacing: textStyle.letterSpacing,
+      fill: textStyle.color || bandsStyle.color,
+      maxW: 0,
+      maxH: 100,
+    });
+  }
+
+  const rings: FooterRingSnapshot[] = [];
+  for (const ring of Array.from(
+    bands.querySelectorAll<HTMLElement>("[data-footer-ring]"),
+  )) {
+    const ringStyle = getComputedStyle(ring);
+    if (ringStyle.visibility === "hidden" || ringStyle.display === "none") continue;
+    const rMat = new DOMMatrix(
+      ringStyle.transform === "none" ? undefined : ringStyle.transform,
+    );
+    const [rox, roy] = parseCssOrigin(
+      ringStyle.transformOrigin,
+      ring.offsetWidth,
+      ring.offsetHeight,
+    );
+    const faces: FooterFaceSnapshot[] = [];
+    for (const child of Array.from(ring.children)) {
+      if (!(child instanceof HTMLElement)) continue;
+      const faceStyle = getComputedStyle(child);
+      if (faceStyle.display === "none") continue;
+      const fw = child.offsetWidth;
+      const fh = child.offsetHeight;
+      if (fw <= 0 || fh <= 0) continue;
+      const svg = child.querySelector("svg");
+      const use = svg?.querySelector("use");
+      const rawVb = (svg?.getAttribute("viewBox") || "0 0 80 100")
+        .trim()
+        .split(/\s+/)
+        .map(Number);
+      const vb: [number, number, number, number] = [
+        rawVb[0] || 0,
+        rawVb[1] || 0,
+        rawVb[2] || 80,
+        rawVb[3] || 100,
+      ];
+      const href = (
+        use?.getAttribute("href") ||
+        use?.getAttribute("xlink:href") ||
+        ""
+      ).replace(/^#/, "");
+      const def = defs.get(href);
+      if (def) {
+        def.maxW = Math.max(def.maxW, vb[0] + vb[2]);
+        def.maxH = Math.max(def.maxH, vb[1] + vb[3]);
+      }
+      const [fox, foy] = parseCssOrigin(faceStyle.transformOrigin, fw, fh);
+      faces.push({
+        fx: child.offsetLeft,
+        fy: child.offsetTop,
+        fw,
+        fh,
+        fMat: new DOMMatrix(
+          faceStyle.transform === "none" ? undefined : faceStyle.transform,
+        ),
+        fox,
+        foy,
+        vb,
+        href,
+      });
+    }
+    rings.push({
+      rOffX: ring.offsetLeft,
+      rOffY: ring.offsetTop,
+      rMat,
+      rox,
+      roy,
+      faces,
+    });
+  }
+
+  return rings.length
+    ? { captureId, width, height, perspective, ox, oy, defs, rings }
+    : null;
+}
+
+async function rasterizeFooterBands(
+  snapshot: FooterBandsSnapshot,
+  fontCss: string,
+  pixelRatio: number,
+  signal: AbortSignal,
+): Promise<string> {
+  const texScale = Math.min(4, Math.max(2, Math.ceil(pixelRatio * 2)));
+  const phraseCanvases = new Map<string, HTMLCanvasElement>();
+
+  for (const [id, def] of snapshot.defs) {
+    signal.throwIfAborted();
+    const phraseWidth = Math.max(1, def.maxW || 1280);
+    const phraseHeight = Math.max(1, def.maxH || 100);
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(phraseWidth));
+    svg.setAttribute("height", String(phraseHeight));
+    svg.setAttribute("viewBox", `0 0 ${phraseWidth} ${phraseHeight}`);
+    if (fontCss) {
+      const style = document.createElementNS(SVG_NS, "style");
+      style.textContent = fontCss;
+      svg.append(style);
+    }
+    const text = document.createElementNS(SVG_NS, "text");
+    text.setAttribute("x", def.x);
+    text.setAttribute("y", def.y);
+    text.setAttribute("font-size", def.fontSize);
+    if (def.textLength) text.setAttribute("textLength", def.textLength);
+    if (def.lengthAdjust) text.setAttribute("lengthAdjust", def.lengthAdjust);
+    text.setAttribute("fill", def.fill);
+    text.style.fontFamily = def.fontFamily;
+    text.style.fontWeight = def.fontWeight;
+    text.style.fontStyle = def.fontStyle;
+    text.style.letterSpacing = def.letterSpacing;
+    text.textContent = def.text;
+    svg.append(text);
+    const url = await dataUrl(
+      new Blob([new XMLSerializer().serializeToString(svg)], {
+        type: "image/svg+xml;charset=utf-8",
+      }),
+      signal,
+    );
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    signal.throwIfAborted();
+    const phraseCanvas = document.createElement("canvas");
+    phraseCanvas.width = Math.round(phraseWidth * texScale);
+    phraseCanvas.height = Math.round(phraseHeight * texScale);
+    phraseCanvas
+      .getContext("2d")
+      ?.drawImage(img, 0, 0, phraseCanvas.width, phraseCanvas.height);
+    phraseCanvases.set(id, phraseCanvas);
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(snapshot.width * pixelRatio));
+  canvas.height = Math.max(1, Math.round(snapshot.height * pixelRatio));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Footer cylinder canvas unavailable");
+
+  const { perspective: P, ox, oy } = snapshot;
+  const zLimit = P - 4;
+  const lerp3 = (
+    a: { x: number; y: number; z: number },
+    b: { x: number; y: number; z: number },
+    t: number,
+  ) => ({
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+    z: a.z + (b.z - a.z) * t,
+  });
+  const project = (p: { x: number; y: number; z: number }) => {
+    const scale = P / (P - p.z);
+    return { x: ox + (p.x - ox) * scale, y: oy + (p.y - oy) * scale };
+  };
+
+  for (const ring of snapshot.rings) {
+    for (const face of ring.faces) {
+      const phraseCanvas = phraseCanvases.get(face.href);
+      if (!phraseCanvas) continue;
+      const toBands = (lx: number, ly: number) => {
+        const p1 = transformPoint3d(face.fMat, lx - face.fox, ly - face.foy, 0);
+        const rx = p1.x + face.fox + face.fx;
+        const ry = p1.y + face.foy + face.fy;
+        const p2 = transformPoint3d(ring.rMat, rx - ring.rox, ry - ring.roy, p1.z);
+        return {
+          x: p2.x + ring.rox + ring.rOffX,
+          y: p2.y + ring.roy + ring.rOffY,
+          z: p2.z,
+        };
+      };
+      const tl3 = toBands(0, 0);
+      const tr3 = toBands(face.fw, 0);
+      const bl3 = toBands(0, face.fh);
+      const br3 = toBands(face.fw, face.fh);
+
+      let u0 = 0;
+      let u1 = 1;
+      if (tl3.z >= zLimit && tr3.z >= zLimit) continue;
+      if (tl3.z >= zLimit) u0 = (zLimit - tl3.z) / (tr3.z - tl3.z);
+      else if (tr3.z >= zLimit) u1 = (zLimit - tl3.z) / (tr3.z - tl3.z);
+      if (u1 - u0 <= 0.001) continue;
+
+      const pTL = project(lerp3(tl3, tr3, u0));
+      const pTR = project(lerp3(tl3, tr3, u1));
+      const pBL = project(lerp3(bl3, br3, u0));
+      const pBR = project(lerp3(bl3, br3, u1));
+
+      // Mirror CSS backface-visibility: hidden using projected screen winding.
+      const cross =
+        (pTR.x - pTL.x) * (pBL.y - pTL.y) - (pTR.y - pTL.y) * (pBL.x - pTL.x);
+      if (cross <= 0) continue;
+
+      if (
+        Math.max(pTL.x, pTR.x, pBL.x, pBR.x) < -4 ||
+        Math.min(pTL.x, pTR.x, pBL.x, pBR.x) > snapshot.width + 4
+      ) {
+        continue;
+      }
+
+      const [vx, vy, vw, vh] = face.vb;
+      const faceScreenW = Math.max(1, pTR.x - pTL.x);
+      const strips = Math.min(24, Math.max(4, Math.ceil(faceScreenW / 3)));
+      for (let k = 0; k < strips; k++) {
+        const s0 = u0 + ((u1 - u0) * k) / strips;
+        const s1 = u0 + ((u1 - u0) * (k + 1)) / strips;
+        const qTL = project(lerp3(tl3, tr3, s0));
+        const qTR = project(lerp3(tl3, tr3, s1));
+        const qBL = project(lerp3(bl3, br3, s0));
+        const qBR = project(lerp3(bl3, br3, s1));
+
+        const dx = qTR.x - qTL.x;
+        if (dx <= 0.05) continue;
+        const sx = (vx + s0 * vw) * texScale;
+        const sw = Math.max(0.1, (s1 - s0) * vw * texScale);
+        const sy = vy * texScale;
+        const sh = vh * texScale;
+
+        const padL = k > 0 ? 0.3 : 0.2;
+        const padR = k < strips - 1 ? 0.3 : 0.2;
+        const srcPadL = Math.min(sx, (padL / dx) * sw);
+        const srcPadR = Math.min(phraseCanvas.width - (sx + sw), (padR / dx) * sw);
+        const drawSx = sx - srcPadL;
+        const drawSw = sw + srcPadL + srcPadR;
+        const dstPadL = (srcPadL / sw) * dx;
+        const dstPadR = (srcPadR / sw) * dx;
+
+        const h0 = qBL.y - qTL.y;
+        const h1 = qBR.y - qTR.y;
+        const slopeY = (qTR.y - qTL.y) / dx;
+        const scaleX = (dx + dstPadL + dstPadR) / drawSw;
+        const skewY = slopeY * scaleX;
+        const scaleY = ((h0 + h1) * 0.5) / sh;
+
+        ctx.setTransform(
+          scaleX * pixelRatio,
+          skewY * pixelRatio,
+          0,
+          scaleY * pixelRatio,
+          (qTL.x - dstPadL) * pixelRatio,
+          (qTL.y - slopeY * dstPadL) * pixelRatio,
+        );
+        ctx.drawImage(phraseCanvas, drawSx, sy, drawSw, sh, 0, 0, drawSw, sh);
+      }
+    }
+  }
+
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (result) =>
+        result
+          ? resolve(result)
+          : reject(new Error("Footer cylinder raster unavailable")),
+      "image/png",
+    ),
+  );
+  return dataUrl(blob, signal);
+}
+
 export function freezeViewport(
   root: HTMLElement,
   pixelRatio: number,
@@ -211,6 +559,7 @@ export function freezeViewport(
   const pending: Promise<unknown>[] = [];
   const idPrefix = `spider-capture-${++captureCount}-`;
   const ids = new Map<string, string>();
+  const footerBands: FooterBandsSnapshot[] = [];
   const viewport = document.createElement("div");
   viewport.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
   viewport.style.cssText = `position:relative;width:${width}px;height:${height}px;overflow:hidden;background:${getComputedStyle(document.body).backgroundColor};`;
@@ -407,12 +756,34 @@ export function freezeViewport(
       }
     } else if (source instanceof HTMLImageElement) {
       const src = source.currentSrc || source.src;
-      if (!offscreen && src && source.complete && source.naturalWidth) {
+      if (
+        !offscreen &&
+        style.visibility !== "hidden" &&
+        src &&
+        source.complete &&
+        source.naturalWidth
+      ) {
         pending.push(
           inlineAsset(src).then((value) => {
             (target as HTMLImageElement).src = value;
           }),
         );
+      }
+    } else if (
+      source instanceof HTMLElement &&
+      source.hasAttribute("data-footer-bands") &&
+      !offscreen &&
+      source.closest("[data-footer-stage][data-3d-bands]")
+    ) {
+      const bandCaptureId = `${idPrefix}bands-${footerBands.length}`;
+      const bandSnapshot = captureFooterBandsSnapshot(source, bandCaptureId);
+      if (bandSnapshot) {
+        footerBands.push(bandSnapshot);
+        target.setAttribute("data-footer-capture-id", bandCaptureId);
+      }
+      for (const child of Array.from(source.childNodes)) {
+        const copy = clone(child);
+        if (copy) target.appendChild(copy);
       }
     } else {
       for (const child of Array.from(source.childNodes)) {
@@ -558,6 +929,25 @@ export function freezeViewport(
       const style = document.createElement("style");
       style.textContent = fontCss;
       const embedded = viewport.cloneNode(true) as HTMLElement;
+      for (const band of footerBands) {
+        const clonedBand = embedded.querySelector<HTMLElement>(
+          `[data-footer-capture-id="${band.captureId}"]`,
+        );
+        if (!clonedBand) continue;
+        const rasterUrl = await rasterizeFooterBands(
+          band,
+          fontCss,
+          pixelRatio,
+          signal,
+        );
+        const rasterImg = document.createElement("img");
+        rasterImg.src = rasterUrl;
+        rasterImg.alt = "";
+        rasterImg.style.cssText =
+          "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;";
+        clonedBand.style.perspective = "none";
+        clonedBand.replaceChildren(rasterImg);
+      }
       embedded.prepend(style);
       foreign.append(embedded);
       svg.append(foreign);
