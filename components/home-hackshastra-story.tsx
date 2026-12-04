@@ -5,12 +5,14 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { cloudinaryLoader } from "@/lib/cloudinary/urls";
+import type { HackShastraStoryPhoto } from "@/lib/validators/schemas";
 
 type Props = {
   founderName?: string;
+  storyPhotos?: HackShastraStoryPhoto[];
 };
 
-const communityPhotos = [
+const defaultCommunityPhotos = [
   {
     src: "https://res.cloudinary.com/dunacoujw/image/upload/f_auto,q_auto,w_1200/v1772402430/12_ubduyk.webp",
     alt: "HackShastra builders gathered together at a community event",
@@ -25,7 +27,15 @@ const communityPhotos = [
 
 export default function HomeHackShastraStory({
   founderName = "Tanmay Tiwari",
+  storyPhotos,
 }: Props) {
+  const communityPhotos = storyPhotos?.length
+    ? storyPhotos.map((photo, index) => ({
+        src: photo.url,
+        alt: photo.alt || "HackShastra community moment",
+        label: photo.label || (index === 0 ? "BUILT TOGETHER" : "MILESTONES, TOGETHER"),
+      }))
+    : defaultCommunityPhotos;
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const revealRef = useRef<HTMLSpanElement>(null);
@@ -60,7 +70,7 @@ export default function HomeHackShastraStory({
     }, 5200);
 
     return () => window.clearInterval(interval);
-  }, [galleryPaused]);
+  }, [galleryPaused, communityPhotos.length]);
 
   useEffect(() => {
     const section = sectionRef.current;

@@ -11,29 +11,13 @@ import {
   UsersRound,
 } from "lucide-react";
 import { hackshastra } from "@/data/hackshastra";
+import {
+  resolveHackShastraImages,
+  type ResolvedHackShastraImages,
+} from "@/lib/hackshastra-images";
 import BrandImage from "./brand-image";
 import BrandLink from "./brand-link";
 import styles from "./hackshastra-hero.module.css";
-
-const moments = [
-  {
-    src: hackshastra.arena,
-    alt: "HackShastra builders gathered at a community event",
-    title: "Strangers to teammates.",
-    label: "The builder collective",
-  },
-  {
-    src: hackshastra.celebration,
-    alt: "HackShastra community celebrating together on stage",
-    title: "Small starts. Big moments.",
-    label: "Made of people",
-  },
-  {
-    ...hackshastra.moments[0],
-    title: "Good company. Great ideas.",
-    label: "Better together",
-  },
-];
 
 const sections = [
   ["hs-story", "The idea"],
@@ -43,7 +27,34 @@ const sections = [
   ["hs-connect", "Your next step"],
 ];
 
-export default function HackShastraHero() {
+export default function HackShastraHero({
+  images,
+}: {
+  images?: ResolvedHackShastraImages;
+}) {
+  const resolved = images ?? resolveHackShastraImages();
+  const moments = [
+    ...resolved.storyPhotos.map((photo, index) => ({
+      src: photo.url,
+      alt: photo.alt,
+      title:
+        photo.title ||
+        (index === 0 ? "Strangers to teammates." : "Small starts. Big moments."),
+      label:
+        photo.label ||
+        (index === 0 ? "The builder collective" : "Made of people"),
+    })),
+    ...(resolved.boardMoments[0]
+      ? [
+          {
+            src: resolved.boardMoments[0].url,
+            alt: resolved.boardMoments[0].alt,
+            title: "Good company. Great ideas.",
+            label: "Better together",
+          },
+        ]
+      : []),
+  ];
   const [active, setActive] = useState(0);
   const visual = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -94,7 +105,7 @@ export default function HackShastraHero() {
       <div className={styles.topline} data-hackshastra-intro>
         <div className={styles.brand}>
           <Image
-            src={hackshastra.logo}
+            src={resolved.logo}
             alt=""
             width={38}
             height={38}

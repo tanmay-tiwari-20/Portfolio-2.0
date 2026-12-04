@@ -127,6 +127,42 @@ const homeFooterImageSchema = imageSchema.extend({
   ({ url }) => isCloudinaryImageUrl(url) || /^https:\/\/images\.unsplash\.com\/.+/.test(url),
   { path: ["url"], message: "Use an HTTPS Cloudinary or Unsplash image URL." },
 );
+export const hackathonMomentSchema = z.object({
+  id: z.string().min(1).max(160),
+  url: z.string().url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
+  alt: z.string().max(300).default(""),
+  title: z.string().trim().min(1).max(140),
+  caption: z.string().trim().max(600).default(""),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+export const hackshastraStoryPhotoSchema = z.object({
+  id: z.string().min(1).max(160),
+  url: z.string().url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
+  alt: z.string().max(300).default(""),
+  label: z.string().trim().max(80).optional(),
+  title: z.string().trim().max(140).optional(),
+});
+export const hackshastraBoardMomentSchema = z.object({
+  id: z.string().min(1).max(160),
+  url: z.string().url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
+  alt: z.string().max(300).default(""),
+});
+export const hackshastraFounderImageSchema = z.object({
+  id: z.string().min(1).max(160),
+  name: z.string().trim().min(1).max(100),
+  firstName: z.string().trim().min(1).max(60),
+  lastName: z.string().trim().max(60).default(""),
+  initial: z.string().trim().min(1).max(4),
+  url: z.string().url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
+  isTanmay: z.boolean().optional(),
+});
+export const hackshastraImagesSchema = z.object({
+  logo: z.string().url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL.").optional(),
+  storyPhotos: z.array(hackshastraStoryPhotoSchema).min(1).max(12).optional(),
+  boardMoments: z.array(hackshastraBoardMomentSchema).min(1).max(8).optional(),
+  founders: z.array(hackshastraFounderImageSchema).min(1).max(12).optional(),
+});
 export const settingsSchema = baseRecord.extend({
   title: z.string(),
   description: z.string(),
@@ -138,6 +174,8 @@ export const settingsSchema = baseRecord.extend({
   aboutPracticeImage: imageSchema.nullable().optional(),
   aboutPracticeImage2: imageSchema.nullable().optional(),
   aboutPage: aboutPageSchema.optional(),
+  hackathonMoments: z.array(hackathonMomentSchema).min(1).max(20).optional(),
+  hackshastraImages: hackshastraImagesSchema.optional(),
 });
 // Partial Zod schemas can still materialize defaults. A settings patch should
 // update only supplied fields while keeping unknown fields stripped by parsing.
@@ -163,3 +201,8 @@ export type AboutPopOutConfig = z.infer<typeof aboutPopOutSchema>;
 export type AboutMoment = z.infer<typeof aboutMomentSchema>;
 export type AboutPageContent = z.infer<typeof aboutPageSchema>;
 export type AboutPracticeChapter = z.infer<typeof aboutPracticeChapterSchema>;
+export type HackathonMomentConfig = z.infer<typeof hackathonMomentSchema>;
+export type HackShastraStoryPhoto = z.infer<typeof hackshastraStoryPhotoSchema>;
+export type HackShastraBoardMoment = z.infer<typeof hackshastraBoardMomentSchema>;
+export type HackShastraFounderImage = z.infer<typeof hackshastraFounderImageSchema>;
+export type HackShastraImagesConfig = z.infer<typeof hackshastraImagesSchema>;

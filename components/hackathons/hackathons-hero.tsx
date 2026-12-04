@@ -1,5 +1,8 @@
 import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
-import { hackathonMoments } from "@/data/hackathon-moments";
+import {
+  resolveHackathonMoments,
+  type ResolvedHackathonMoment,
+} from "@/lib/hackathon-moments";
 import HackathonsImage from "./hackathons-image";
 
 function Spark({ className = "" }: { className?: string }) {
@@ -24,12 +27,17 @@ export default function HackathonsHero({
   location,
   hasMentors,
   hasJudges,
+  moments,
 }: {
   name: string;
   location?: string;
   hasMentors: boolean;
   hasJudges: boolean;
+  moments?: ResolvedHackathonMoment[];
 }) {
+  const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
+  const primaryPhoto = hackathonMoments[1] ?? hackathonMoments[0];
+  const secondaryPhoto = hackathonMoments[4] ?? hackathonMoments[1] ?? hackathonMoments[0];
   const journeyHref = hasMentors ? "#hk-journey" : "#hk-archive";
 
   return (
@@ -110,8 +118,8 @@ export default function HackathonsHero({
             <div className="hk-hero-photo" data-hk-parallax>
               <div className="hk-parallax-inner" data-hk-parallax-inner>
                 <HackathonsImage
-                  src={hackathonMoments[1].src}
-                  alt={hackathonMoments[1].alt}
+                  src={primaryPhoto.src}
+                  alt={primaryPhoto.alt}
                   priority
                   sizes="(max-width: 767px) 52vw, 40vw"
                 />
@@ -127,8 +135,8 @@ export default function HackathonsHero({
             </div>
             <div className="hk-hero-small">
               <HackathonsImage
-                src={hackathonMoments[4].src}
-                alt={hackathonMoments[4].alt}
+                src={secondaryPhoto.src}
+                alt={secondaryPhoto.alt}
                 sizes="(max-width: 767px) 18vw, 14vw"
               />
             </div>

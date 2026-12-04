@@ -1,9 +1,20 @@
-import { hackshastra, hackshastraFounders } from "@/data/hackshastra";
+import { hackshastra } from "@/data/hackshastra";
+import {
+  resolveHackShastraImages,
+  type ResolvedHackShastraImages,
+} from "@/lib/hackshastra-images";
 import BrandImage from "./brand-image";
 import BrandLink from "./brand-link";
 import styles from "./founders-lineup.module.css";
 
-export default function FoundersLineup() {
+export default function FoundersLineup({
+  founders,
+}: {
+  founders?: ResolvedHackShastraImages["founders"];
+}) {
+  const lineup = founders?.length
+    ? founders
+    : resolveHackShastraImages().founders;
   return (
     <div className={styles.lineup}>
       <div className={styles.topline}>
@@ -26,7 +37,7 @@ export default function FoundersLineup() {
 
       <div className={styles.stage} data-hackshastra-image>
         <div className={styles.portraits}>
-          {hackshastraFounders.map((founder, index) => (
+          {lineup.map((founder, index) => (
             <figure
               key={founder.name}
               className={styles.founder}
@@ -59,7 +70,7 @@ export default function FoundersLineup() {
                 )}
                 <div className={styles.imagePlane}>
                   <BrandImage
-                    src={founder.image}
+                    src={founder.url}
                     alt={founder.name}
                     sizes="(max-width: 767px) 24vw, (max-width: 1552px) 20vw, 300px"
                     className="object-contain object-bottom"

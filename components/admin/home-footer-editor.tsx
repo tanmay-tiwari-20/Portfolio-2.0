@@ -110,7 +110,7 @@ export default function HomeFooterEditor({
             allowUrl
             maxItems={HOME_FOOTER_IMAGE_LIMIT}
             itemLabel="image"
-            uploadLabel="Upload images"
+            uploadLabel="Add image"
             initialAssets={images}
             onChange={updateImages}
             renderImageFields={(index) => {

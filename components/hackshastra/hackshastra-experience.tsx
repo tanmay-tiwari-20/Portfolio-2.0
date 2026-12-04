@@ -1,6 +1,10 @@
 import HackShastraHero from "./hackshastra-hero";
 import { Asterisk } from "lucide-react";
 import { hackshastra } from "@/data/hackshastra";
+import {
+  resolveHackShastraImages,
+  type ResolvedHackShastraImages,
+} from "@/lib/hackshastra-images";
 import HackShastraMotion from "./hackshastra-motion";
 import BrandImage from "./brand-image";
 import BrandLink from "./brand-link";
@@ -27,12 +31,18 @@ function SectionLabel({
 
 export default function HackShastraExperience({
   events,
+  images,
 }: {
   events: HackShastraEvent[];
+  images?: ResolvedHackShastraImages;
 }) {
+  const resolvedImages = images ?? resolveHackShastraImages();
+  const boardMoment1 = resolvedImages.boardMoments[0];
+  const boardMoment2 = resolvedImages.boardMoments[1] ?? resolvedImages.boardMoments[0];
+  const celebrationPhoto = resolvedImages.storyPhotos[1] ?? resolvedImages.storyPhotos[0];
   return (
     <HackShastraMotion className="hs-page relative isolate min-w-0 bg-[var(--hs-ink)] text-[var(--hs-paper)]">
-      <HackShastraHero />
+      <HackShastraHero images={resolvedImages} />
 
       <section
         id="hs-story"
@@ -102,8 +112,8 @@ export default function HackShastraExperience({
               <figure className="hs-story-photo hs-story-photo-main">
                 <div className="hs-story-photo-image" data-hackshastra-image>
                   <BrandImage
-                    src={hackshastra.moments[0].src}
-                    alt={hackshastra.moments[0].alt}
+                    src={boardMoment1.url}
+                    alt={boardMoment1.alt}
                     sizes="(max-width: 767px) 70vw, (min-width: 1600px) 460px, 32vw"
                   />
                 </div>
@@ -111,8 +121,8 @@ export default function HackShastraExperience({
               <figure className="hs-story-photo hs-story-photo-small">
                 <div className="hs-story-photo-image" data-hackshastra-image>
                   <BrandImage
-                    src={hackshastra.moments[1].src}
-                    alt={hackshastra.moments[1].alt}
+                    src={boardMoment2.url}
+                    alt={boardMoment2.alt}
                     sizes="(max-width: 767px) 36vw, (min-width: 1600px) 240px, 17vw"
                   />
                 </div>
@@ -275,8 +285,8 @@ export default function HackShastraExperience({
               data-hackshastra-image
             >
               <BrandImage
-                src={hackshastra.celebration}
-                alt="HackShastra community members celebrating together on stage"
+                src={celebrationPhoto.url}
+                alt={celebrationPhoto.alt || "HackShastra community members celebrating together on stage"}
                 sizes="(max-width: 639px) 92vw, (min-width: 1600px) 960px, 62vw"
               />
             </div>
@@ -286,14 +296,14 @@ export default function HackShastraExperience({
             </figcaption>
           </figure>
           <div className="hs-gallery-side col-span-12 grid grid-cols-2 gap-4 sm:col-span-4 sm:grid-cols-1">
-            {hackshastra.moments.map((moment, index) => (
-              <figure key={moment.src}>
+            {resolvedImages.boardMoments.map((moment, index) => (
+              <figure key={moment.id || moment.url}>
                 <div
                   className="hs-gallery-secondary relative overflow-hidden"
                   data-hackshastra-image
                 >
                   <BrandImage
-                    src={moment.src}
+                    src={moment.url}
                     alt={moment.alt}
                     sizes="(max-width: 639px) 44vw, (min-width: 1600px) 460px, 30vw"
                   />
@@ -313,11 +323,11 @@ export default function HackShastraExperience({
         aria-labelledby="hs-founders-title"
       >
         <div className="hs-shell">
-          <FoundersLineup />
+          <FoundersLineup founders={resolvedImages.founders} />
         </div>
       </section>
 
-      <HackShastraFooter />
+      <HackShastraFooter logoUrl={resolvedImages.logo} />
     </HackShastraMotion>
   );
 }

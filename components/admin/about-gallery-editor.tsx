@@ -6,12 +6,10 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
-  RefreshCw,
   Star,
 } from "lucide-react";
 import styles from "./about-gallery-editor.module.css";
 import RadialPopOut from "@/components/about/radial-pop-out";
-import CloudinaryUpload from "./cloudinary-upload";
 import {
   resolveAboutMoments,
   resolveAboutPopOut,
@@ -28,7 +26,6 @@ import {
   type Project,
 } from "@/lib/validators/schemas";
 
-type MediaAsset = ImageAsset & { format?: string };
 type Props = {
   value?: AboutPopOutConfig;
   moments?: AboutMoment[];
@@ -47,10 +44,6 @@ type Props = {
     aboutPage: AboutPageContent,
   ) => Promise<boolean>;
 };
-
-function imageKey(image: Pick<ImageAsset, "url" | "publicId">) {
-  return image.publicId || image.url;
-}
 
 function newImageId() {
   return `about-${crypto.randomUUID()}`;
@@ -77,21 +70,16 @@ export default function AboutGalleryEditor({
   const [aboutPage, setAboutPage] = useState<AboutPageContent>(() =>
     resolveAboutPageContent(initialAboutPage),
   );
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
   const [cloudinaryUrl, setCloudinaryUrl] = useState("");
   const [urlError, setUrlError] = useState("");
-  const [library, setLibrary] = useState<MediaAsset[]>([]);
-  const [libraryLoading, setLibraryLoading] = useState(false);
-  const [libraryError, setLibraryError] = useState("");
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [dirty, setDirty] = useState(false);
   const saveInProgress = useRef(false);
-  const libraryInProgress = useRef(false);
   const savedDraft = useRef({ gallery, moments, aboutPage });
   const [draftRevision, setDraftRevision] = useState(0);
   const [statusIsError, setStatusIsError] = useState(false);
-  const hasUpload = Object.values(uploading).some(Boolean);
+  const hasUpload = false;
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -214,31 +202,6 @@ export default function AboutGalleryEditor({
     [],
   );
 
-  const loadLibrary = useCallback(async () => {
-    if (libraryInProgress.current) return;
-    libraryInProgress.current = true;
-    setLibraryLoading(true);
-    setLibraryError("");
-    try {
-      const response = await fetch("/api/admin/media", { cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Could not load the media library.");
-      setLibrary(Array.isArray(result.assets) ? result.assets : []);
-      if (result.configured === false)
-        setLibraryError("Cloudinary media library is not configured.");
-    } catch (error) {
-      setLibraryError(
-        error instanceof Error
-          ? error.message
-          : "Could not load the media library.",
-      );
-    } finally {
-      libraryInProgress.current = false;
-      setLibraryLoading(false);
-    }
-  }, []);
-
   function addCloudinaryImage() {
     const url = cloudinaryUrl.trim();
     if (!isCloudinaryImageUrl(url)) {
@@ -255,29 +218,6 @@ export default function AboutGalleryEditor({
     }));
     setCloudinaryUrl("");
     setUrlError("");
-    setStatus("");
-  }
-
-  function addLibraryAsset(asset: MediaAsset) {
-    const key = imageKey(asset);
-    updateGallery((current) =>
-      current.images.some((image) => imageKey(image) === key)
-        ? current
-        : {
-            ...current,
-            images: [
-              ...current.images,
-              {
-                ...asset,
-                id: newImageId(),
-                alt:
-                  asset.alt ||
-                  asset.publicId?.split("/").pop() ||
-                  "Portfolio photo",
-              },
-            ],
-          },
-    );
     setStatus("");
   }
 
@@ -539,71 +479,6 @@ export default function AboutGalleryEditor({
               </p>
             )}
 
-            <details
-              className={`about-media-library ${styles.mediaLibrary}`}
-              onToggle={(event) => {
-                if (
-                  event.currentTarget.open &&
-                  library.length === 0 &&
-                  !libraryLoading
-                )
-                  void loadLibrary();
-              }}
-            >
-              <summary>Choose an existing Cloudinary image</summary>
-              <div className={styles.libraryHeader}>
-                <span className="form-note">
-                  Use an image already in the portfolio library.
-                </span>
-                <button
-                  className="filter-chip"
-                  type="button"
-                  onClick={() => void loadLibrary()}
-                  disabled={libraryLoading}
-                  aria-label="Refresh media library"
-                >
-                  <RefreshCw
-                    size={14}
-                    className={libraryLoading ? "animate-spin" : ""}
-                  />{" "}
-                  Refresh
-                </button>
-              </div>
-              {libraryError && (
-                <p className="form-note" role="alert">
-                  {libraryError}
-                </p>
-              )}
-              {!libraryError && library.length === 0 && !libraryLoading && (
-                <p className="form-note">No existing media assets found.</p>
-              )}
-              <div className={styles.libraryGrid}>
-                {library.map((asset) => {
-                  const exists = gallery.images.some(
-                    (image) => imageKey(image) === imageKey(asset),
-                  );
-                  return (
-                    <button
-                      type="button"
-                      key={asset.publicId || asset.url}
-                      onClick={() => addLibraryAsset(asset)}
-                      disabled={exists}
-                      aria-label={`${exists ? "Already in collection" : "Add to collection"}: ${asset.alt || asset.publicId || "Portfolio image"}`}
-                      className={styles.libraryAsset}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={asset.url} alt="" loading="lazy" />
-                      <span>
-                        {exists
-                          ? "Added"
-                          : asset.publicId?.split("/").pop() || "Add image"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </details>
-
             <div className={styles.collectionHeader}>
               <h4>Gallery order</h4>
               <span>
@@ -848,12 +723,6 @@ export default function AboutGalleryEditor({
                       fallback={chapterFallbacks[index].image}
                       fallbackLabel={chapterFallbacks[index].label}
                       onChange={(image) => updateChapter(index, { image })}
-                      onUploadingChange={(active) =>
-                        setUploading((current) => ({
-                          ...current,
-                          [`chapter-${index}`]: active,
-                        }))
-                      }
                     />
                   </div>
                 </details>
@@ -938,12 +807,6 @@ export default function AboutGalleryEditor({
                       allowAutomatic={false}
                       allowFit={false}
                       showPreview={false}
-                      onUploadingChange={(active) =>
-                        setUploading((current) => ({
-                          ...current,
-                          [`moment-${index}`]: active,
-                        }))
-                      }
                       onChange={(image) =>
                         updateMoment(index, {
                           url: image?.url ?? "",
@@ -1140,7 +1003,6 @@ function ImageField({
   allowFit = true,
   showPreview = true,
   onChange,
-  onUploadingChange,
 }: {
   label: string;
   value?: ImageAsset | null;
@@ -1150,54 +1012,12 @@ function ImageField({
   allowFit?: boolean;
   showPreview?: boolean;
   onChange: (value: ImageAsset | null) => void;
-  onUploadingChange: (active: boolean) => void;
+  onUploadingChange?: (active: boolean) => void;
 }) {
   const validOverride = value && isCloudinaryImageUrl(value.url) ? value : null;
   const errorId = useId();
   const invalidUrl = Boolean(value?.url && !isCloudinaryImageUrl(value.url));
   const preview = validOverride ?? fallback;
-  const [uploadSession, setUploadSession] = useState(() => ({
-    version: 0,
-    initialAssets: validOverride ? [validOverride] : [],
-  }));
-  const [freshUpload, setFreshUpload] = useState<ImageAsset | null>(null);
-  const [uploadActive, setUploadActive] = useState(false);
-  const uploadActiveRef = useRef(false);
-  const [cleanupError, setCleanupError] = useState("");
-
-  function selectManually(next: ImageAsset | null, discardFreshUpload = false) {
-    if (uploadActiveRef.current) return;
-    // A delivery URL can change without changing the underlying image.
-    // Input edits never delete media; cleanup requires the explicit reset.
-    const abandoned = discardFreshUpload ? freshUpload : null;
-    if (discardFreshUpload) setFreshUpload(null);
-    setCleanupError("");
-    onChange(next);
-    // A manual source selection starts a new uploader session. Upload callbacks
-    // themselves never change this key, so fresh uploads retain saved:false.
-    setUploadSession((current) => ({
-      version: current.version + 1,
-      initialAssets: next && isCloudinaryImageUrl(next.url) ? [next] : [],
-    }));
-    if (abandoned?.publicId) {
-      // This image was uploaded by this draft, not loaded from saved content.
-      // The ordinary uploader handles its own Remove action. This path is
-      // reserved for the explicit reset button, never input keystrokes.
-      void fetch("/api/admin/media", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicId: abandoned.publicId }),
-      })
-        .then((response) => {
-          if (!response.ok) throw new Error("Cleanup failed");
-        })
-        .catch(() =>
-          setCleanupError(
-            "The draft was updated, but the unused upload could not be removed from the media library.",
-          ),
-        );
-    }
-  }
 
   return (
     <div className={styles.imageEditor}>
@@ -1234,10 +1054,9 @@ function ImageField({
               value={value?.url ?? ""}
               aria-invalid={invalidUrl}
               aria-describedby={invalidUrl ? errorId : undefined}
-              disabled={uploadActive}
               onChange={(event) => {
                 const url = event.target.value;
-                selectManually(
+                onChange(
                   url.trim()
                     ? { url, alt: value?.alt ?? "", fit: value?.fit }
                     : null,
@@ -1261,7 +1080,7 @@ function ImageField({
               className="form-input"
               value={value?.alt ?? ""}
               maxLength={300}
-              disabled={!value?.url.trim() || uploadActive}
+              disabled={!value?.url.trim()}
               onChange={(event) => {
                 if (value) onChange({ ...value, alt: event.target.value });
               }}
@@ -1274,7 +1093,7 @@ function ImageField({
               <select
                 className="form-input"
                 value={value?.fit ?? "cover"}
-                disabled={!value?.url.trim() || uploadActive}
+                disabled={!value?.url.trim()}
                 onChange={(event) => {
                   if (value)
                     onChange({
@@ -1298,60 +1117,16 @@ function ImageField({
               ? "Remove this override to return to that image."
               : "No custom image has been selected."}
           </p>
-          {(value || freshUpload) && (
+          {value && (
             <button
               className="filter-chip"
               type="button"
-              disabled={uploadActive}
-              onClick={() => selectManually(null, true)}
+              onClick={() => onChange(null)}
             >
-              {value ? "Use automatic image" : "Remove unused upload"}
+              Use automatic image
             </button>
           )}
         </>
-      )}
-      <details className={styles.uploadDisclosure}>
-        <summary>
-          {allowAutomatic
-            ? "Upload a custom image"
-            : "Upload a replacement photo"}
-        </summary>
-        <CloudinaryUpload
-          key={uploadSession.version}
-          section="about"
-          initialAssets={uploadSession.initialAssets}
-          onUploadingChange={(active) => {
-            uploadActiveRef.current = active;
-            setUploadActive(active);
-            onUploadingChange(active);
-          }}
-          onChange={(assets) => {
-            const asset = assets[0];
-            if (
-              asset?.publicId &&
-              asset.url !== uploadSession.initialAssets[0]?.url
-            )
-              setFreshUpload(asset);
-            else if (!asset && !uploadActiveRef.current) setFreshUpload(null);
-            onChange(
-              asset
-                ? {
-                    ...asset,
-                    fit: value?.fit ?? asset.fit,
-                    alt:
-                      uploadActiveRef.current && asset.url === value?.url
-                        ? value.alt
-                        : asset.alt,
-                  }
-                : null,
-            );
-          }}
-        />
-      </details>
-      {cleanupError && (
-        <p className={styles.helperNote} role="alert">
-          {cleanupError}
-        </p>
       )}
     </div>
   );

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import type { Hackathon, Profile } from "@/lib/validators/schemas";
-import { hackathonMoments } from "@/data/hackathon-moments";
+import {
+  resolveHackathonMoments,
+  type ResolvedHackathonMoment,
+} from "@/lib/hackathon-moments";
 import {
   hackathonDisplayDate,
   getHackathonSource,
@@ -61,10 +64,13 @@ function EventLink({ event }: { event: Hackathon }) {
 export default function HackathonsExperience({
   events,
   profile,
+  moments,
 }: {
   events: Hackathon[];
   profile?: Profile;
+  moments?: ResolvedHackathonMoment[];
 }) {
+  const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
   const mentors = events.filter((event) => event.role === "Mentor");
   const mentorNames = ["HackCBS 8.0", "Hack4Delhi", "SRM Builds 7.0"];
   const featuredMentors = mentorNames
@@ -87,6 +93,7 @@ export default function HackathonsExperience({
         location={profile?.location}
         hasMentors={mentors.length > 0}
         hasJudges={judges.length > 0}
+        moments={hackathonMoments}
       />
 
       {mentors.length > 0 && (
@@ -114,7 +121,7 @@ export default function HackathonsExperience({
                   </div>
                   <figcaption>
                     <span className="hk-meta">Notes from the floor</span>
-                    <span>Different minds. Different routes.</span>
+                    <span>{hackathonMoments[0].title}</span>
                   </figcaption>
                 </figure>
               </div>

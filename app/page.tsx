@@ -11,7 +11,8 @@ import HomeHackShastraStory from "@/components/home-hackshastra-story";
 import HomeHackathonsJourney from "@/components/home-hackathons-journey";
 import CinematicFooter from "@/components/cinematic-footer";
 import footerStyles from "@/components/cinematic-footer.module.css";
-import { hackathonMoments } from "@/data/hackathon-moments";
+import { resolveHackathonMoments } from "@/lib/hackathon-moments";
+import { resolveHackShastraImages } from "@/lib/hackshastra-images";
 import { getPortfolioMetrics } from "@/lib/profile-metrics";
 import { getProjectArtDirection } from "@/lib/work-content";
 import { pageMetadata, pageGraph } from "@/lib/seo";
@@ -46,6 +47,12 @@ export default async function Home() {
     alt: `Portrait of ${fullName}`,
   };
   const footerImages = settings[0]?.homeFooterImages;
+  const hackathonMoments = resolveHackathonMoments(
+    settings[0]?.hackathonMoments,
+  );
+  const hackshastraImages = resolveHackShastraImages(
+    settings[0]?.hackshastraImages,
+  );
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts.shift() || "Tanmay";
   const lastName = nameParts.join(" ");
@@ -194,12 +201,16 @@ export default async function Home() {
       {/* THE JOURNEY / EXPERIENCE PEEK */}
       <HomeExperienceJourney experiences={experience} />
 
-      <HomeHackShastraStory founderName={person?.name || "Tanmay Tiwari"} />
+      <HomeHackShastraStory
+        founderName={person?.name || "Tanmay Tiwari"}
+        storyPhotos={hackshastraImages.storyPhotos}
+      />
 
       <div className={footerStyles.handoff}>
         <HomeHackathonsJourney
           events={hackathonStoryEvents}
           email={person?.email || "workwithtakneekitanmay@gmail.com"}
+          moments={hackathonMoments}
         />
         <CinematicFooter
           name={fullName}
@@ -210,10 +221,13 @@ export default async function Home() {
               ? footerImages
               : [
                   portrait,
-                  ...[0, 2, 5].map((index) => ({
-                    url: hackathonMoments[index].src,
-                    alt: hackathonMoments[index].alt,
-                  })),
+                  ...[0, 2, 5]
+                    .map((index) => hackathonMoments[index] ?? hackathonMoments[0])
+                    .filter(Boolean)
+                    .map((moment) => ({
+                      url: moment.src,
+                      alt: moment.alt,
+                    })),
                 ]
           }
         />

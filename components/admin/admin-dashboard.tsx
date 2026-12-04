@@ -27,12 +27,21 @@ import {
   Menu,
   LogOut,
   ArrowUpRight,
+  User,
+  Camera,
+  Sparkles,
+  PanelBottom,
+  Search,
 } from "lucide-react";
 import SortableList from "@/components/admin/sortable-list";
 import AboutGalleryEditor from "@/components/admin/about-gallery-editor";
 import EventEditor from "@/components/admin/event-editor";
 import HomeFooterEditor from "@/components/admin/home-footer-editor";
 import ProjectScreenshotsEditor from "@/components/admin/project-screenshots-editor";
+import ProfileEditor from "@/components/admin/profile-editor";
+import HackathonMomentsEditor from "@/components/admin/hackathon-moments-editor";
+import HackShastraMediaEditor from "@/components/admin/hackshastra-media-editor";
+import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { prepareEventPatch } from "@/lib/event-admin";
 import { publicPages } from "@/lib/site";
 import type {
@@ -46,7 +55,16 @@ import type {
 } from "@/lib/validators/schemas";
 
 type Tab =
-  "projects" | "experience" | "hackathons" | "events" | "socials" | "about" | "footer";
+  | "projects"
+  | "experience"
+  | "hackathons"
+  | "events"
+  | "socials"
+  | "profile"
+  | "about"
+  | "hackathon-photos"
+  | "hackshastra-media"
+  | "footer";
 
 interface MongoStatus {
   success: boolean;
@@ -77,6 +95,7 @@ export default function AdminDashboard() {
     resolve: (answer: boolean) => void;
   } | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("projects");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
@@ -367,6 +386,7 @@ export default function AdminDashboard() {
       if (collection === "hackathons") setHackathons(merge);
       if (collection === "events") setEvents(merge);
       if (collection === "socials") setSocials(merge);
+      if (collection === "profile") setProfile(saved);
       if (collection === "settings") setSettings(saved);
       showToast("Saved. Your portfolio is up to date.");
       return true;
@@ -434,41 +454,60 @@ export default function AdminDashboard() {
   const sections: {
     id: Tab;
     label: string;
+    group: "content" | "media";
     icon: typeof FolderKanban;
     count?: number;
   }[] = [
     {
       id: "projects",
       label: "Projects",
+      group: "content",
       icon: FolderKanban,
       count: projects.length,
     },
     {
       id: "experience",
       label: "Experience",
+      group: "content",
       icon: Briefcase,
       count: experiences.length,
     },
     {
       id: "hackathons",
       label: "Hackathons",
+      group: "content",
       icon: Trophy,
       count: hackathons.length,
     },
     {
       id: "events",
       label: "Community events",
+      group: "content",
       icon: Users,
       count: events.length,
     },
     {
       id: "socials",
       label: "Social links",
+      group: "content",
       icon: Share2,
       count: socials.length,
     },
-    { id: "about", label: "About & images", icon: ImageIcon },
-    { id: "footer", label: "Home footer", icon: ImageIcon },
+    { id: "profile", label: "Hero & portrait", group: "media", icon: User },
+    { id: "about", label: "About & gallery", group: "media", icon: ImageIcon },
+    {
+      id: "hackathon-photos",
+      label: "Hackathon photos",
+      group: "media",
+      icon: Camera,
+    },
+    {
+      id: "hackshastra-media",
+      label: "HackShastra media",
+      group: "media",
+      icon: Sparkles,
+    },
+    { id: "footer", label: "Home footer", group: "media", icon: PanelBottom },
   ];
   async function canLeave() {
     if (mutation.current || settingsBusy) return false;
@@ -492,6 +531,7 @@ export default function AdminDashboard() {
     }
     if (!(await canLeave())) return;
     setActiveTab(tab);
+    setSearchQuery("");
     setDrawerOpen(false);
     window.history.pushState(null, "", "#" + tab);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -503,7 +543,10 @@ export default function AdminDashboard() {
       "hackathons",
       "events",
       "socials",
+      "profile",
       "about",
+      "hackathon-photos",
+      "hackshastra-media",
       "footer",
     ];
     const initial = window.location.hash.slice(1);
@@ -522,7 +565,10 @@ export default function AdminDashboard() {
         "hackathons",
         "events",
         "socials",
+        "profile",
         "about",
+        "hackathon-photos",
+        "hackshastra-media",
         "footer",
       ].includes(requested)
         ? (requested as Tab)
@@ -616,23 +662,40 @@ export default function AdminDashboard() {
             <X size={20} />
           </button>
         </div>
-        <p className="admin-nav-label">Workspace</p>
         <nav aria-label="Content sections">
-          {sections.map(({ id, label, icon: Icon, count }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => void navigate(id)}
-              className={"admin-nav-link " + (activeTab === id ? "active" : "")}
-              aria-current={activeTab === id ? "page" : undefined}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-              {count !== undefined && (
-                <span className="admin-nav-count">{loaded ? count : "—"}</span>
-              )}
-            </button>
-          ))}
+          <p className="admin-nav-label">Content</p>
+          {sections
+            .filter((section) => section.group === "content")
+            .map(({ id, label, icon: Icon, count }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => void navigate(id)}
+                className={"admin-nav-link " + (activeTab === id ? "active" : "")}
+                aria-current={activeTab === id ? "page" : undefined}
+              >
+                <Icon size={18} />
+                <span>{label}</span>
+                {count !== undefined && (
+                  <span className="admin-nav-count">{loaded ? count : "—"}</span>
+                )}
+              </button>
+            ))}
+          <p className="admin-nav-label">Pages &amp; Media</p>
+          {sections
+            .filter((section) => section.group === "media")
+            .map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => void navigate(id)}
+                className={"admin-nav-link " + (activeTab === id ? "active" : "")}
+                aria-current={activeTab === id ? "page" : undefined}
+              >
+                <Icon size={18} />
+                <span>{label}</span>
+              </button>
+            ))}
         </nav>
         <div className="admin-sidebar-footer">
           <a href="/api/admin/export" className="admin-nav-link">
@@ -778,8 +841,8 @@ export default function AdminDashboard() {
                           description: "",
                           year: String(new Date().getFullYear()),
                           cover: {
-                            url: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1600&q=85",
-                            alt: "Project cover",
+                            url: "",
+                            alt: "",
                           },
                           gallery: [],
                           tags: ["Next.js", "TypeScript"],
@@ -795,10 +858,52 @@ export default function AdminDashboard() {
                     </button>
                   </div>
 
+                  <div className="admin-toolbar">
+                    <div className="admin-search-wrap">
+                      <Search size={15} className="admin-search-icon" aria-hidden="true" />
+                      <input
+                        type="search"
+                        className="form-input admin-search-input"
+                        placeholder="Search projects by title, category, or tag…"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        aria-label="Search projects"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          className="admin-search-clear"
+                          aria-label="Clear search"
+                          onClick={() => setSearchQuery("")}
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="admin-stat-pills">
+                      <span className="admin-stat-pill">{projects.length} total</span>
+                      <span className="admin-stat-pill">
+                        {projects.filter((p) => p.isPublished).length} published
+                      </span>
+                      <span className="admin-stat-pill admin-stat-pill-accent">
+                        {projects.filter((p) => p.featured).length} featured
+                      </span>
+                    </div>
+                  </div>
+
                   <SortableList
-                    disabled={loading}
+                    disabled={loading || Boolean(searchQuery.trim())}
                     collection="projects"
-                    items={projects}
+                    items={
+                      searchQuery.trim()
+                        ? projects.filter((p) =>
+                            [p.title, p.category, p.slug, ...p.tags]
+                              .join(" ")
+                              .toLowerCase()
+                              .includes(searchQuery.trim().toLowerCase()),
+                          )
+                        : projects
+                    }
                     onChange={setProjects}
                     onNotify={showToast}
                     renderItem={(p) => (
@@ -1359,10 +1464,52 @@ export default function AdminDashboard() {
                     </button>
                   </div>
 
+                  <div className="admin-toolbar">
+                    <div className="admin-search-wrap">
+                      <Search size={15} className="admin-search-icon" aria-hidden="true" />
+                      <input
+                        type="search"
+                        className="form-input admin-search-input"
+                        placeholder="Search events by title, venue, or category…"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        aria-label="Search community events"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          className="admin-search-clear"
+                          aria-label="Clear search"
+                          onClick={() => setSearchQuery("")}
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="admin-stat-pills">
+                      <span className="admin-stat-pill">{events.length} total</span>
+                      <span className="admin-stat-pill">
+                        {events.filter((e) => e.isPublished).length} published
+                      </span>
+                      <span className="admin-stat-pill admin-stat-pill-accent">
+                        {events.filter((e) => e.status === "upcoming").length} upcoming
+                      </span>
+                    </div>
+                  </div>
+
                   <SortableList
-                    disabled={loading}
+                    disabled={loading || Boolean(searchQuery.trim())}
                     collection="events"
-                    items={events}
+                    items={
+                      searchQuery.trim()
+                        ? events.filter((e) =>
+                            [e.title, e.venue, e.category ?? "", e.role ?? ""]
+                              .join(" ")
+                              .toLowerCase()
+                              .includes(searchQuery.trim().toLowerCase()),
+                          )
+                        : events
+                    }
                     onChange={setEvents}
                     onNotify={showToast}
                     renderItem={(e) => (
@@ -1635,6 +1782,22 @@ export default function AdminDashboard() {
                 </section>
               )}
 
+              {/* ==================== HERO & PROFILE ==================== */}
+              {activeTab === "profile" && (
+                <ProfileEditor
+                  key={`${profile?.updatedAt ?? "init"}-${editorRevision}`}
+                  profile={profile}
+                  saving={loading}
+                  error={formError}
+                  onDirtyChange={setSettingsDirty}
+                  onSave={(patch) =>
+                    profile
+                      ? saveItem("profile", { id: profile.id, ...patch }, false)
+                      : saveItem("profile", patch, true)
+                  }
+                />
+              )}
+
               {/* ==================== ABOUT PAGE ==================== */}
               {activeTab === "about" && settings && (
                 <AboutGalleryEditor
@@ -1666,6 +1829,54 @@ export default function AdminDashboard() {
                         aboutPage,
                       },
                       false,
+                    )
+                  }
+                />
+              )}
+
+              {activeTab === "hackathon-photos" && (
+                <HackathonMomentsEditor
+                  key={`${settings?.updatedAt}-${editorRevision}`}
+                  moments={settings?.hackathonMoments}
+                  saving={loading}
+                  error={formError}
+                  onDirtyChange={setSettingsDirty}
+                  onSave={(hackathonMoments) =>
+                    saveItem(
+                      "settings",
+                      settings
+                        ? { id: settings.id, hackathonMoments }
+                        : {
+                            id: undefined,
+                            title: publicPages.home.title,
+                            description: publicPages.home.description,
+                            hackathonMoments,
+                          },
+                      !settings,
+                    )
+                  }
+                />
+              )}
+
+              {activeTab === "hackshastra-media" && (
+                <HackShastraMediaEditor
+                  key={`${settings?.updatedAt}-${editorRevision}`}
+                  images={settings?.hackshastraImages}
+                  saving={loading}
+                  error={formError}
+                  onDirtyChange={setSettingsDirty}
+                  onSave={(hackshastraImages) =>
+                    saveItem(
+                      "settings",
+                      settings
+                        ? { id: settings.id, hackshastraImages }
+                        : {
+                            id: undefined,
+                            title: publicPages.home.title,
+                            description: publicPages.home.description,
+                            hackshastraImages,
+                          },
+                      !settings,
                     )
                   }
                 />
@@ -1841,25 +2052,61 @@ export default function AdminDashboard() {
                         />
                       </div>
 
-                      <div>
+                      <div className="space-y-3">
                         <label className="form-label" htmlFor="editor-field-6">
-                          Cover Image URL
+                          Cover Image Cloudinary Link
                         </label>
                         <input
                           id="editor-field-6"
+                          type="url"
                           value={editingProject.cover?.url || ""}
                           onChange={(e) =>
                             setEditingProject({
                               ...editingProject,
                               cover: {
+                                ...editingProject.cover,
                                 url: e.target.value,
-                                alt: editingProject.title || "Cover",
+                                alt:
+                                  editingProject.cover?.alt ||
+                                  editingProject.title ||
+                                  "Cover",
                               },
                             })
                           }
                           className="form-input"
-                          placeholder="https://images.unsplash.com/..."
+                          placeholder="https://res.cloudinary.com/your-cloud/image/upload/..."
                           required
+                        />
+                        {editingProject.cover?.url &&
+                          !isCloudinaryImageUrl(
+                            editingProject.cover.url.trim(),
+                          ) && (
+                            <p className="form-help-text">
+                              Tip: Use a public HTTPS Cloudinary link
+                              (res.cloudinary.com).
+                            </p>
+                          )}
+                        <label
+                          className="form-label"
+                          htmlFor="editor-field-6-alt"
+                        >
+                          Cover Alt Text
+                        </label>
+                        <input
+                          id="editor-field-6-alt"
+                          value={editingProject.cover?.alt || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject,
+                              cover: {
+                                url: editingProject.cover?.url || "",
+                                alt: e.target.value,
+                              },
+                            })
+                          }
+                          className="form-input"
+                          placeholder="Describe the cover image"
+                          maxLength={300}
                         />
                         {editingProject.cover?.url && (
                           <div
@@ -1870,6 +2117,7 @@ export default function AdminDashboard() {
                               borderRadius: "var(--radius-md)",
                               overflow: "hidden",
                               position: "relative",
+                              border: "1px solid var(--admin-border)",
                             }}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1877,7 +2125,7 @@ export default function AdminDashboard() {
                               loading="lazy"
                               decoding="async"
                               src={editingProject.cover.url}
-                              alt="Cover Preview"
+                              alt={editingProject.cover.alt || "Cover Preview"}
                               style={{
                                 width: "100%",
                                 height: "100%",

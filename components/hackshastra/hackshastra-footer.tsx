@@ -4,7 +4,11 @@ import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { hackshastra } from "@/data/hackshastra";
 import BrandLink from "./brand-link";
 
-export default function HackShastraFooter() {
+export default function HackShastraFooter({
+  logoUrl,
+}: {
+  logoUrl?: string;
+}) {
   return (
     <footer
       id="hs-connect"
@@ -91,7 +95,7 @@ export default function HackShastraFooter() {
                 className="hs-footer-brand inline-flex min-h-12 items-center gap-3"
               >
                 <Image
-                  src={hackshastra.logo}
+                  src={logoUrl || hackshastra.logo}
                   alt=""
                   width={44}
                   height={44}

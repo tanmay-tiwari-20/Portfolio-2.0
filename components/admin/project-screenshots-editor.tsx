@@ -32,8 +32,7 @@ export default function ProjectScreenshotsEditor({
         section="projects"
         multiple
         reorder
-        allowUrl
-        uploadLabel="Add screenshots"
+        uploadLabel="Add screenshot"
         initialAssets={assets}
         onUploadingChange={onUploadingChange}
         onChange={onChange}

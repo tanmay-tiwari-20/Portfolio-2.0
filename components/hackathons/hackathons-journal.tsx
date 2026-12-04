@@ -2,13 +2,20 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, X } from "lucide-react";
-import { hackathonMoments } from "@/data/hackathon-moments";
+import {
+  resolveHackathonMoments,
+  type ResolvedHackathonMoment,
+} from "@/lib/hackathon-moments";
 import HackathonsImage from "./hackathons-image";
 
-const photoCount = hackathonMoments.length;
-
 /** A general photo journal: no photograph is attributed to an individual event. */
-export default function HackathonsJournal() {
+export default function HackathonsJournal({
+  moments,
+}: {
+  moments?: ResolvedHackathonMoment[];
+}) {
+  const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
+  const photoCount = hackathonMoments.length;
   const id = useId();
   const [photo, setPhoto] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
