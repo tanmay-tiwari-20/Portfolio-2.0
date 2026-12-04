@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { getOptimizedUrl } from "@/lib/cloudinary/urls";
 import type { ImageAsset } from "@/lib/validators/schemas";
 
 type UploadItem = ImageAsset & {
@@ -23,7 +24,11 @@ export default function CloudinaryUpload({
   initialAssets = [],
   reorder = false,
   allowUrl = false,
+  allowLibrary = false,
+  maxItems = Infinity,
+  itemLabel = "screenshot",
   uploadLabel,
+  renderImageFields,
   onUploadingChange,
   onChange,
 }: {
@@ -32,7 +37,11 @@ export default function CloudinaryUpload({
   initialAssets?: ImageAsset[];
   reorder?: boolean;
   allowUrl?: boolean;
+  allowLibrary?: boolean;
+  maxItems?: number;
+  itemLabel?: "image" | "screenshot";
   uploadLabel?: string;
+  renderImageFields?: (index: number) => ReactNode;
   onUploadingChange?: (uploading: boolean) => void;
   onChange: (assets: ImageAsset[]) => void;
 }) {
@@ -56,6 +65,10 @@ export default function CloudinaryUpload({
   const [imageUrl, setImageUrl] = useState("");
   const [imageAlt, setImageAlt] = useState("");
   const [urlError, setUrlError] = useState("");
+  const [library, setLibrary] = useState<ImageAsset[]>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
+  const full = multiple && items.length >= maxItems;
 
   useEffect(() => {
     mounted.current = true;
@@ -102,6 +115,10 @@ export default function CloudinaryUpload({
         ? Array.from(files)
         : Array.from(files).slice(0, 1)) {
         if (!mounted.current) break;
+        if (multiple && current.current.length >= maxItems) {
+          setError(`You can add up to ${maxItems} images.`);
+          break;
+        }
         if (
           ![
             "image/jpeg",
@@ -307,7 +324,7 @@ export default function CloudinaryUpload({
   }
 
   function addImageUrl() {
-    if (busy.current) return;
+    if (busy.current || full) return;
     let url: URL;
     try {
       url = new URL(imageUrl.trim());
@@ -323,22 +340,66 @@ export default function CloudinaryUpload({
       return;
     }
     if (current.current.some((item) => item.url === url.href)) {
-      setUrlError("This image is already in the screenshots.");
+      setUrlError(`This image is already in the ${itemLabel}s.`);
       return;
     }
+    addExistingImage({ url: url.href, alt: imageAlt.trim() });
+    setImageUrl("");
+    setImageAlt("");
+    setUrlError("");
+  }
+
+  function hasImage(asset: ImageAsset) {
+    return items.some(
+      (item) =>
+        item.url === asset.url ||
+        Boolean(asset.publicId && item.publicId === asset.publicId),
+    );
+  }
+
+  function addExistingImage(asset: ImageAsset) {
+    if (busy.current || full || hasImage(asset)) return;
     update([
       ...current.current,
       {
-        url: url.href,
-        alt: imageAlt.trim(),
+        ...asset,
         localId: crypto.randomUUID(),
         progress: 100,
         saved: true,
       },
     ]);
-    setImageUrl("");
-    setImageAlt("");
-    setUrlError("");
+  }
+
+  async function loadLibrary() {
+    if (libraryLoading) return;
+    setLibraryLoading(true);
+    setLibraryError("");
+    try {
+      const response = await fetch("/api/admin/media", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok)
+        throw new Error(result.error || "Could not load the media library.");
+      if (!mounted.current) return;
+      setLibrary(
+        Array.isArray(result.assets)
+          ? result.assets.map((asset: Omit<ImageAsset, "alt">) => ({
+              ...asset,
+              alt: "",
+            }))
+          : [],
+      );
+      if (result.configured === false)
+        setLibraryError("The Cloudinary media library is unavailable.");
+    } catch (cause) {
+      if (mounted.current)
+        setLibraryError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not load the media library.",
+        );
+    } finally {
+      if (mounted.current) setLibraryLoading(false);
+    }
   }
 
   return (
@@ -351,13 +412,13 @@ export default function CloudinaryUpload({
         accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
         multiple={multiple}
         hidden
-        disabled={uploading}
+        disabled={uploading || full}
         onChange={(event) => void upload(event.target.files)}
       />
       <button
         type="button"
         className="filter-chip inline-flex items-center gap-2"
-        disabled={uploading}
+        disabled={uploading || full}
         onClick={() => input.current?.click()}
       >
         {uploading ? (
@@ -375,12 +436,67 @@ export default function CloudinaryUpload({
             `${!multiple && items.length ? "Replace" : "Choose"} image${multiple ? "s" : ""}`}
       </button>
       <p className="form-help-text">
-        JPEG, PNG, WebP, GIF or AVIF · up to 5 MB each.
+        {full
+          ? `Image limit reached (${maxItems}).`
+          : "JPEG, PNG, WebP, GIF or AVIF · up to 5 MB each."}
       </p>
       {error && (
         <p className="form-note" role="alert">
           {error}
         </p>
+      )}
+      {allowLibrary && (
+        <details
+          className="upload-url-option"
+          onToggle={(event) => {
+            if (event.currentTarget.open) void loadLibrary();
+          }}
+        >
+          <summary>Choose from media library</summary>
+          {libraryLoading && (
+            <p className="form-help-text" role="status">
+              Loading media…
+            </p>
+          )}
+          {libraryError && (
+            <p className="form-note" role="alert">
+              {libraryError}
+            </p>
+          )}
+          {!libraryLoading && !libraryError && !library.length && (
+            <p className="form-help-text">No images in the media library.</p>
+          )}
+          <div className="mt-3 grid max-h-72 grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2 overflow-y-auto">
+            {library.map((asset) => (
+              <button
+                key={asset.publicId || asset.url}
+                type="button"
+                aria-label={`Add ${asset.publicId || "media image"}`}
+                title={asset.publicId}
+                className="aspect-square overflow-hidden rounded-md border border-white/20 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white disabled:opacity-35"
+                disabled={uploading || full || hasImage(asset)}
+                onClick={() =>
+                  // A media library selection references an asset without owning its cleanup.
+                  addExistingImage({
+                    url: asset.url,
+                    width: asset.width,
+                    height: asset.height,
+                    alt: asset.alt,
+                  })
+                }
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getOptimizedUrl(asset.url, 160, 160)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        </details>
       )}
       {allowUrl && (
         <details className="upload-url-option">
@@ -395,7 +511,7 @@ export default function CloudinaryUpload({
                 inputMode="url"
                 value={imageUrl}
                 placeholder="https://res.cloudinary.com/..."
-                disabled={uploading}
+                disabled={uploading || full}
                 onChange={(event) => {
                   setImageUrl(event.target.value);
                   setUrlError("");
@@ -417,7 +533,7 @@ export default function CloudinaryUpload({
                 className="form-input"
                 value={imageAlt}
                 maxLength={300}
-                disabled={uploading}
+                disabled={uploading || full}
                 onChange={(event) => setImageAlt(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
@@ -431,10 +547,10 @@ export default function CloudinaryUpload({
             <button
               type="button"
               className="filter-chip inline-flex items-center gap-2"
-              disabled={uploading || !imageUrl.trim()}
+              disabled={uploading || full || !imageUrl.trim()}
               onClick={addImageUrl}
             >
-              <Plus size={14} aria-hidden="true" /> Add screenshot
+              <Plus size={14} aria-hidden="true" /> Add {itemLabel}
             </button>
             {urlError && (
               <p id={`${inputId}-url-error`} className="form-note" role="alert">
@@ -498,14 +614,16 @@ export default function CloudinaryUpload({
               <div
                 className="upload-order-controls"
                 role="group"
-                aria-label={`Order screenshot ${index + 1}`}
+                aria-label={`Order ${itemLabel} ${index + 1}`}
               >
-                <span className="form-help-text">Screenshot {index + 1}</span>
+                <span className="form-help-text">
+                  {itemLabel === "image" ? "Image" : "Screenshot"} {index + 1}
+                </span>
                 <div>
                   <button
                     type="button"
                     className="admin-order-button admin-icon-button"
-                    aria-label={`Move screenshot ${index + 1} earlier`}
+                    aria-label={`Move ${itemLabel} ${index + 1} earlier`}
                     disabled={uploading || index === 0}
                     onClick={() => move(item.localId, -1)}
                   >
@@ -514,7 +632,7 @@ export default function CloudinaryUpload({
                   <button
                     type="button"
                     className="admin-order-button admin-icon-button"
-                    aria-label={`Move screenshot ${index + 1} later`}
+                    aria-label={`Move ${itemLabel} ${index + 1} later`}
                     disabled={uploading || index === items.length - 1}
                     onClick={() => move(item.localId, 1)}
                   >
@@ -532,6 +650,7 @@ export default function CloudinaryUpload({
             >
               <Trash2 size={14} aria-hidden="true" /> Remove
             </button>
+            {item.progress === 100 && renderImageFields?.(index)}
           </div>
         ))}
       </div>

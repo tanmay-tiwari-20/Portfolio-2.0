@@ -1,0 +1,443 @@
+.handoff {
+  --footer-overlap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.handoff > section {
+  z-index: 3;
+  border-end-start-radius: var(--footer-overlap);
+  border-end-end-radius: var(--footer-overlap);
+}
+
+.footer {
+  position: relative;
+  z-index: 2;
+  margin-block-start: calc(-1 * var(--footer-overlap, 0px));
+  overflow: clip;
+  background: #0c0b0e;
+  color: #f5efed;
+}
+
+.panel {
+  --slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-block-size: 100svh;
+  background: var(--footer-background, #0c0b0e);
+}
+
+.colorReveal {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  animation: spread-color 920ms cubic-bezier(0.24, 0.72, 0.26, 1) both;
+}
+
+@keyframes spread-color {
+  from {
+    clip-path: circle(0% at var(--reveal-origin, 50% 45%));
+  }
+  to {
+    clip-path: circle(100% at var(--reveal-origin, 50% 45%));
+  }
+}
+
+.stage {
+  --radius: 50cqw;
+  /* A 48-sided cylinder has faces 2 × tan(π / 48) radii wide. */
+  --slice: calc(var(--radius) * 0.13109);
+  --text-height: 10.7cqw;
+  --row-gap: 1.5cqw;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: clamp(25rem, 49vw, 52rem);
+  overflow: clip;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.bands {
+  position: absolute;
+  inset: 0;
+  perspective: 56cqw;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.definitions {
+  position: absolute;
+}
+
+.ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  visibility: hidden;
+  animation: turn 20s linear infinite paused;
+}
+
+.ring + .ring {
+  animation-direction: reverse;
+  animation-delay: -2s;
+}
+
+.stage[data-3d-bands][data-in-view][data-paused="false"] .ring {
+  animation-play-state: running;
+}
+
+.face {
+  position: absolute;
+  top: calc(-1 * var(--text-height) - var(--row-gap) / 2);
+  left: calc(var(--slice) / -2);
+  width: calc(var(--slice) + 0.9px);
+  height: var(--text-height);
+  transform: rotateY(var(--angle)) translateZ(calc(-1 * var(--radius)));
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.ring + .ring .face {
+  top: calc(var(--row-gap) / 2);
+}
+
+.flatBands {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: var(--row-gap);
+}
+
+.stage[data-3d-bands] .ring {
+  visibility: visible;
+}
+
+.stage[data-3d-bands] .flatBands {
+  display: none;
+}
+
+.flatTrack {
+  display: flex;
+  width: max-content;
+  font-size: var(--text-height);
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  animation: scroll-type 20s linear infinite paused;
+}
+
+.flatTrack span {
+  min-width: 25cqw;
+  padding-inline: 0.12em;
+}
+
+.flatTrack:last-child {
+  animation-direction: reverse;
+  animation-delay: -2s;
+}
+
+.stage[data-in-view][data-paused="false"] .flatTrack {
+  animation-play-state: running;
+}
+
+@keyframes scroll-type {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.gallery {
+  position: relative;
+  z-index: 1;
+  width: min(22cqw, 22rem);
+  margin: 0;
+}
+
+.galleryButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.portraitFrame {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+}
+
+.photos {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: #1d1b20;
+  /* Prevent Chromium from culling cylinder faces behind the composited card. */
+  opacity: 0.9999;
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .photos {
+    transition:
+      transform 380ms var(--slide-ease),
+      box-shadow 320ms ease;
+  }
+
+  .portraitFrame[data-tilting] .photos {
+    transform: perspective(760px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
+      translateZ(20px);
+    box-shadow:
+      0 24px 56px #0007,
+      0 0 0 1px #fff2;
+    transition-duration: 170ms, 320ms;
+  }
+}
+
+.photo {
+  visibility: hidden;
+  object-fit: cover;
+}
+
+.photo[data-previous="true"] {
+  visibility: visible;
+  z-index: 1;
+}
+
+.photo[data-current="true"] {
+  visibility: visible;
+  z-index: 2;
+}
+
+.photo[data-wipe="true"] {
+  animation: wipe 730ms var(--slide-ease) both;
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(100% 0 0);
+    transform: scale(1.055);
+  }
+  to {
+    clip-path: inset(0);
+    transform: scale(1);
+  }
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.caption span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.caption svg {
+  transition: transform 200ms ease;
+}
+
+.galleryButton:hover .caption svg {
+  transform: translateX(0.2rem);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 0.65rem clamp(0.75rem, 2vw, 2rem);
+  margin-inline: clamp(1.25rem, 4.4vw, 5rem);
+  padding-block: 1.1rem;
+  border-top: 1px solid #f5efed33;
+  font-size: 0.8rem;
+}
+
+.contact,
+.socials,
+.socials a,
+.tools,
+.top {
+  display: flex;
+  align-items: center;
+}
+
+.contact {
+  width: fit-content;
+  min-height: 2.75rem;
+  gap: 0.75rem;
+  padding-inline: 1.05rem 0.85rem;
+  border-radius: 100vw;
+  background: #f5efed;
+  color: #1e1720;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 200ms ease;
+}
+
+.contact:hover {
+  background: #fff;
+}
+
+.socials {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.socials a,
+.top {
+  min-height: 2.75rem;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-inline: 0.8rem;
+  font-weight: 600;
+}
+
+.socials svg {
+  flex: none;
+  opacity: 0.65;
+}
+
+.tools {
+  justify-self: end;
+  gap: 0.4rem;
+}
+
+.credit {
+  margin-inline-end: 0.35rem;
+  color: #f5efedbd;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.motion {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.socials a,
+.motion,
+.top {
+  border: 1px solid #f5efed3b;
+  border-radius: 100vw;
+  background: #f5efed08;
+  color: inherit;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.socials a:hover,
+.motion:hover,
+.top:hover {
+  border-color: #f5efed70;
+  background: #f5efed1f;
+}
+
+.bar :is(a, button):focus-visible {
+  outline-color: #fff;
+  border-radius: 100vw;
+}
+
+@media (max-width: 1080px) {
+  .credit {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .socials {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .socials a {
+    flex: 1 1 auto;
+  }
+
+  .top {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .topLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .stage {
+    --radius: 53cqw;
+    --text-height: 21cqw;
+    --row-gap: 3cqw;
+    min-block-size: min(110vw, 30rem);
+  }
+
+  .bands {
+    perspective: 85cqw;
+  }
+
+  .gallery {
+    width: 46cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .flatTrack,
+  .colorReveal,
+  .photo[data-wipe="true"] {
+    animation: none;
+  }
+
+  .ring + .ring {
+    transform: rotateY(-36deg);
+  }
+
+  .caption svg {
+    transition: none;
+  }
+
+  .motion {
+    display: none;
+  }
+}

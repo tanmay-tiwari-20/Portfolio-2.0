@@ -10,6 +10,8 @@ import HomeExperienceJourney from "@/components/home-experience-journey";
 import HomeHackShastraStory from "@/components/home-hackshastra-story";
 import HomeHackathonsJourney from "@/components/home-hackathons-journey";
 import CinematicFooter from "@/components/cinematic-footer";
+import footerStyles from "@/components/cinematic-footer.module.css";
+import { hackathonMoments } from "@/data/hackathon-moments";
 import { getPortfolioMetrics } from "@/lib/profile-metrics";
 import { getProjectArtDirection } from "@/lib/work-content";
 import { pageMetadata, pageGraph } from "@/lib/seo";
@@ -19,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata("home");
 
 export default async function Home() {
-  const [profile, projects, experience, events, hackathons, socials] =
+  const [profile, projects, experience, events, hackathons, socials, settings] =
     await Promise.all([
       published(repos.profile),
       published(repos.projects),
@@ -27,6 +29,7 @@ export default async function Home() {
       published(repos.events),
       published(repos.hackathons),
       publicSocials(),
+      published(repos.settings),
     ]);
 
   const person = profile[0];
@@ -38,6 +41,11 @@ export default async function Home() {
     .filter((event) => event.role === "Judge" || event.role === "Mentor")
     .map(({ id, name, role, link }) => ({ id, name, role, link }));
   const fullName = (person?.name || "Tanmay Tiwari").trim() || "Tanmay Tiwari";
+  const portrait = person?.avatar ?? {
+    url: "https://res.cloudinary.com/dunacoujw/image/upload/b_rgb:07090e,f_auto,q_auto,w_1200/v1792423733/hero_ppp8ke.png",
+    alt: `Portrait of ${fullName}`,
+  };
+  const footerImages = settings[0]?.homeFooterImages;
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts.shift() || "Tanmay";
   const lastName = nameParts.join(" ");
@@ -133,10 +141,7 @@ export default async function Home() {
             </div>
             <HeroPortrait
               imageAlt={person?.avatar?.alt || `Portrait of ${fullName}`}
-              imageSrc={
-                person?.avatar?.url ||
-                "https://res.cloudinary.com/dunacoujw/image/upload/b_rgb:07090e,f_auto,q_auto,w_1200/v1792423733/hero_ppp8ke.png"
-              }
+              imageSrc={portrait.url}
             />
           </div>
         </div>
@@ -191,12 +196,28 @@ export default async function Home() {
 
       <HomeHackShastraStory founderName={person?.name || "Tanmay Tiwari"} />
 
-      <HomeHackathonsJourney
-        events={hackathonStoryEvents}
-        email={person?.email || "workwithtakneekitanmay@gmail.com"}
-      />
-
-      <CinematicFooter socials={socials} />
+      <div className={footerStyles.handoff}>
+        <HomeHackathonsJourney
+          events={hackathonStoryEvents}
+          email={person?.email || "workwithtakneekitanmay@gmail.com"}
+        />
+        <CinematicFooter
+          name={fullName}
+          socials={socials}
+          year={new Date().getFullYear()}
+          images={
+            footerImages?.length
+              ? footerImages
+              : [
+                  portrait,
+                  ...[0, 2, 5].map((index) => ({
+                    url: hackathonMoments[index].src,
+                    alt: hackathonMoments[index].alt,
+                  })),
+                ]
+          }
+        />
+      </div>
       <MotionLayer />
     </>
   );

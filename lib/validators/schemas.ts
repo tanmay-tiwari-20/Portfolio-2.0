@@ -107,11 +107,22 @@ export const aboutPageSchema = z.object({
     body: aboutCopy(600),
   }),
 });
+export const HOME_FOOTER_IMAGE_LIMIT = 4;
+export const HOME_FOOTER_TEXT_LIMIT = 32;
+const homeFooterImageSchema = imageSchema.extend({
+  alt: z.string().max(300).default(""),
+  topText: z.string().trim().max(HOME_FOOTER_TEXT_LIMIT).optional(),
+  bottomText: z.string().trim().max(HOME_FOOTER_TEXT_LIMIT).optional(),
+}).refine(
+  ({ url }) => isCloudinaryImageUrl(url) || /^https:\/\/images\.unsplash\.com\/.+/.test(url),
+  { path: ["url"], message: "Use an HTTPS Cloudinary or Unsplash image URL." },
+);
 export const settingsSchema = baseRecord.extend({
   title: z.string(),
   description: z.string(),
   ogImage: imageSchema.optional(),
   accent: z.string().default("#e62429"),
+  homeFooterImages: z.array(homeFooterImageSchema).max(HOME_FOOTER_IMAGE_LIMIT).optional(),
   aboutPopOut: aboutPopOutSchema.optional(),
   aboutMoments: aboutMomentsSchema.optional(),
   aboutPracticeImage: imageSchema.nullable().optional(),
@@ -129,6 +140,7 @@ export function pickSubmittedPatchFields<T extends Record<string, unknown>>(
   ) as Partial<T>;
 }
 export type ImageAsset = z.infer<typeof imageSchema>;
+export type HomeFooterImage = z.infer<typeof homeFooterImageSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type Experience = z.infer<typeof experienceSchema>;
 export type Project = z.infer<typeof projectSchema>;

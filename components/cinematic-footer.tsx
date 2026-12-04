@@ -1,210 +1,370 @@
+"use client";
+
+import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Share2 } from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowUpRight, Pause, Play } from "lucide-react";
 import {
-  FaGithub,
-  FaInstagram,
-  FaLink,
-  FaLinkedinIn,
-  FaXTwitter,
-  FaYoutube,
-} from "react-icons/fa6";
-import type { SocialLink } from "@/lib/validators/schemas";
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
+import { cloudinaryLoader, getOptimizedUrl } from "@/lib/cloudinary/urls";
 import { getSocialDisplayLabel } from "@/lib/social-label";
+import type { HomeFooterImage, SocialLink } from "@/lib/validators/schemas";
+import styles from "./cinematic-footer.module.css";
 
-const footerLinks = [
-  { label: "Projects", href: "/projects" },
-  { label: "About", href: "/about" },
-  { label: "HackShastra", href: "/hackshastra" },
-  { label: "Hackathons", href: "/hackathons" },
+const defaultRows = [
+  ["LET’S WORK", "TOGETHER"],
+  ["SHARE WHAT", "YOU KNOW"],
+  ["MAKE AN", "IMPACT"],
+  ["LEARN BY", "BUILDING"],
 ];
+const facesPerPhrase = 16;
+const faceCount = facesPerPhrase * 3;
+const sliceWidth = 80;
+const backgrounds = ["#131d32", "#502633", "#4e3824", "#382b52"];
 
-function SocialIcon({ social }: { social: SocialLink }) {
-  const key = `${social.id} ${social.label} ${social.href}`.toLowerCase();
-  const Icon = key.includes("instagram")
-    ? FaInstagram
-    : key.includes("linkedin")
-      ? FaLinkedinIn
-      : key.includes("github")
-        ? FaGithub
-        : key.includes("twitter") || key.includes("x.com")
-          ? FaXTwitter
-          : key.includes("youtube")
-            ? FaYoutube
-            : key.includes("share")
-              ? Share2
-              : FaLink;
-
-  return <Icon aria-hidden="true" className="h-full w-full" />;
+function portraitLoader({ src, width }: ImageLoaderProps) {
+  return getOptimizedUrl(src, width, Math.round(width * 1.25));
 }
 
 export default function CinematicFooter({
+  images,
+  name,
   socials,
+  year,
 }: {
+  images: HomeFooterImage[];
+  name: string;
   socials: SocialLink[];
+  year: number;
 }) {
+  const [{ active, previous }, setSlide] = useState({
+    active: 0,
+    previous: -1,
+  });
+  const [paused, setPaused] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLSpanElement>(null);
+  const colorReveal = useRef<HTMLDivElement>(null);
+  const lettering = useRef<HTMLDivElement>(null);
+  const textTransition = useRef<Animation | null>(null);
+  const hasGallery = images.length > 1;
+  const portrait = images[active];
+  const defaults = defaultRows[active];
+  const rows = [
+    portrait.topText || defaults[0],
+    portrait.bottomText || defaults[1],
+  ];
+  const hasDistinctText = active > 0 || portrait.topText || portrait.bottomText;
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+
+    // The first face sits straight back; its projected width must shrink.
+    const face = element.querySelector<HTMLElement>("[data-footer-ring] > div");
+    if (
+      face?.offsetWidth &&
+      face.getBoundingClientRect().width < face.offsetWidth * 0.9
+    ) {
+      element.setAttribute("data-3d-bands", "");
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      element.toggleAttribute("data-in-view", entry.isIntersecting);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      textTransition.current?.cancel();
+    };
+  }, []);
+
+  function nextImage() {
+    if (
+      textTransition.current?.playState === "running" ||
+      colorReveal.current
+        ?.getAnimations()
+        .some(({ playState }) => playState === "running")
+    ) {
+      return;
+    }
+
+    const advance = () => {
+      setSlide(({ active }) => ({
+        active: (active + 1) % images.length,
+        previous: active,
+      }));
+    };
+    const element = lettering.current;
+    if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      advance();
+      return;
+    }
+
+    const surface = panel.current;
+    const portraitFrame = frame.current;
+    if (surface && portraitFrame) {
+      const bounds = surface.getBoundingClientRect();
+      const photo = portraitFrame.getBoundingClientRect();
+      const x = (photo.left + photo.width / 2 - bounds.left) / bounds.width;
+      const y = (photo.top + photo.height / 2 - bounds.top) / bounds.height;
+      surface.style.setProperty("--reveal-origin", `${x * 100}% ${y * 100}%`);
+    }
+
+    const fadeOut = element.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 105,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    textTransition.current = fadeOut;
+    void fadeOut.finished.then(
+      () => {
+        advance();
+        textTransition.current = element.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          {
+            duration: 485,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          },
+        );
+        fadeOut.cancel();
+      },
+      () => undefined,
+    );
+  }
+
+  function tiltPortrait(event: PointerEvent<HTMLSpanElement>) {
+    if (
+      event.pointerType === "touch" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const target = event.currentTarget;
+    const { left, top, width, height } = target.getBoundingClientRect();
+    const x = (event.clientX - left) / width - 0.5;
+    const y = (event.clientY - top) / height - 0.5;
+    target.style.setProperty("--tilt-x", `${-y * 20}deg`);
+    target.style.setProperty("--tilt-y", `${x * 24}deg`);
+    target.setAttribute("data-tilting", "");
+  }
+
+  function resetTilt(event: PointerEvent<HTMLSpanElement>) {
+    const target = event.currentTarget;
+    target.style.removeProperty("--tilt-x");
+    target.style.removeProperty("--tilt-y");
+    target.removeAttribute("data-tilting");
+  }
+
+  const photos = (
+    <span
+      className={styles.portraitFrame}
+      data-footer-portrait
+      ref={frame}
+      onPointerMove={tiltPortrait}
+      onPointerLeave={resetTilt}
+      onPointerCancel={resetTilt}
+    >
+      <span className={styles.photos} data-footer-card>
+        {images.map((image, index) => (
+          <Image
+            key={index}
+            loader={
+              image.fit === "contain" || image.position
+                ? cloudinaryLoader
+                : portraitLoader
+            }
+            src={image.url}
+            alt={index === active && !hasGallery ? image.alt : ""}
+            fill
+            sizes="(max-width: 640px) 46vw, (max-width: 1600px) 22vw, 352px"
+            className={styles.photo}
+            style={{ objectFit: image.fit, objectPosition: image.position }}
+            data-current={index === active}
+            data-previous={index === previous}
+            data-wipe={index === active && previous >= 0}
+          />
+        ))}
+      </span>
+    </span>
+  );
+
   return (
     <footer
-      aria-label="Site links and next step"
+      aria-labelledby="home-footer-title"
+      className={styles.footer}
       data-cinematic-footer
-      className="relative z-20 isolate mt-[-25svh] flex min-h-svh w-full items-stretch overflow-visible bg-transparent p-0 text-[#fffaf7] perspective-[1400px]"
     >
       <div
+        className={styles.panel}
+        style={
+          {
+            "--footer-background":
+              backgrounds[previous < 0 ? active : previous],
+          } as CSSProperties
+        }
         data-footer-plane
-        className="relative isolate flex min-h-svh w-full max-w-none flex-col justify-between gap-10 overflow-hidden rounded-t-4xl rounded-b-none border-t border-white/20 bg-[#090708] shadow-[0_-24px_90px_rgba(43,8,8,0.3)] transform-3d sm:rounded-t-[2.75rem] lg:rounded-t-[3.5rem]"
+        ref={panel}
       >
-        <div
-          data-footer-background
-          aria-hidden="true"
-          className="absolute inset-0 bg-[#090708]"
-        >
+        {previous >= 0 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"
-          >
-            <div
-              data-footer-color-reveal
-              className="aspect-square w-[min(100vw,100svh)] rounded-full bg-[#b82f2b]"
-              style={{ transform: "scale(4)" }}
-            />
-          </div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_6%,rgba(255,204,181,0.22),transparent_42%),linear-gradient(135deg,rgba(72,10,16,0.04),transparent_48%,rgba(54,7,13,0.18))]" />
-        </div>
+            className={styles.colorReveal}
+            data-footer-background
+            key={active}
+            ref={colorReveal}
+            style={{ backgroundColor: backgrounds[active] }}
+          />
+        )}
+        <h2 id="home-footer-title" className="sr-only">
+          Let’s work together
+        </h2>
         <div
-          data-footer-light
-          aria-hidden="true"
-          className="pointer-events-none absolute right-[-17vw] top-[-30vh] aspect-square w-[min(82vw,100vh)] rounded-full bg-[radial-gradient(circle,rgba(255,226,207,0.4),rgba(255,180,151,0.1)_40%,transparent_71%)] blur-2xl"
-        />
-        <div
-          data-footer-grid
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-100 bg-[linear-gradient(rgba(255,250,247,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,250,247,0.08)_1px,transparent_1px)] bg-size-[76px_76px] mask-[linear-gradient(90deg,rgba(0,0,0,0.45),black_12%,black_88%,rgba(0,0,0,0.45))]"
-        />
-        <div
-          data-footer-orbit
-          aria-hidden="true"
-          className="pointer-events-none absolute right-[max(3%,calc((100vw-1380px)/2))] top-[12%] aspect-square w-[min(49vw,700px)] rounded-full border border-white/17"
+          className={styles.stage}
+          data-footer-stage
+          data-paused={paused}
+          ref={stage}
         >
-          <div className="absolute inset-[12%] rounded-full border border-white/10" />
-          <div className="absolute inset-[25%] rounded-full border border-white/8" />
-          <span className="absolute left-[18%] top-[24%] h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.75)]" />
-        </div>
-        <div className="relative z-10 mx-auto flex w-full max-w-[1660px] flex-1 flex-col justify-between gap-10 px-5 py-6 sm:px-9 sm:py-8 lg:px-16 lg:py-11 2xl:px-20 2xl:py-12">
-          <div
-            data-footer-reveal
-            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b border-white/25 pb-4 sm:pb-5"
-          >
-            <Link
-              href="#top"
-              aria-label="Back to the beginning"
-              className="group inline-flex items-center gap-3 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] text-white/75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-[11px]"
-            >
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-white/45 font-display text-sm transition-[background-color,color,transform] duration-300 group-hover:rotate-12 group-hover:bg-white group-hover:text-[#b92c2b] motion-reduce:transition-none">
-                ↗
-              </span>
-              The next chapter
-            </Link>
-            <span className="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.18em] text-white/75 sm:text-[10px] sm:tracking-[0.22em]">
-             ◍ Open to interesting collaborations
-            </span>
-          </div>
-
-          <div className="grid items-end gap-8 py-2 sm:gap-10 md:grid-cols-[minmax(0,1.25fr)_minmax(220px,0.75fr)] md:gap-8 lg:gap-14 lg:py-4">
-            <div className="min-w-0">
-              <p
-                data-footer-reveal
-                className="mb-5 text-[9px] font-bold uppercase tracking-[0.22em] text-white/75 sm:mb-7 sm:text-[10px] sm:tracking-[0.25em]"
-              >
-                A good place to begin
-              </p>
-              <h2
-                data-footer-title
-                className="max-w-[12ch] text-[clamp(2.55rem,9.2vw,9rem)] font-black uppercase leading-[0.82] tracking-[-0.085em] text-balance"
-              >
-                <span className="block">Bring the</span>
-                <span className="block">unfinished</span>
-                <span className="block text-[#ffd9cf]">idea.</span>
-              </h2>
-            </div>
-
-            <div className="flex max-w-md flex-col items-start gap-5 lg:pb-2">
-              <p
-                data-footer-reveal
-                className="max-w-[38ch] text-sm leading-6 text-white/85 sm:text-base sm:leading-7"
-              >
-                A half-written brief. A strange interaction you can’t quite
-                explain. A product with one stubbornly hard problem. That’s
-                enough to start.
-              </p>
-              <Link
-                href="/contact"
-                data-cinematic-footer-link
-                className="group inline-flex min-h-12 items-center justify-center gap-4 rounded-full border border-white/20 bg-[#fffaf7] px-6 py-3 text-sm font-bold text-[#211011] shadow-[0_12px_35px_rgba(61,9,12,0.2)] transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-[0_18px_42px_rgba(61,9,12,0.3)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:min-h-14 sm:px-7 sm:text-base"
-                style={{ color: "#211011" }}
-              >
-                Start with the rough draft
-                <ArrowUpRight
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                />
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid gap-5 border-t border-white/25 pt-5 text-[11px] sm:text-xs md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end md:gap-8">
-            <nav
-              aria-label="Footer navigation"
-              data-footer-reveal
-              className="flex flex-wrap items-center gap-x-5 gap-y-3 text-white/80 sm:gap-x-6"
-            >
-              {footerLinks.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="group relative py-1 transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-                >
-                  {item.label}
-                  <span className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-white transition-transform duration-300 group-hover:scale-x-100 motion-reduce:transition-none" />
-                </Link>
-              ))}
-            </nav>
-
-            <nav
-              aria-label="Social links"
-              data-footer-reveal
-              className="flex items-center gap-2"
-            >
-              {socials.map((social) => {
-                const label = getSocialDisplayLabel(social.label, social.href);
-                return (
-                  <a
-                    key={social.id}
-                    href={social.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    title={label}
-                    className="group grid h-10 w-10 place-items-center rounded-full border border-white/30 text-white/85 transition-[transform,background-color,border-color,color] duration-300 hover:-translate-y-1 hover:scale-105 hover:border-white/75 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
+          <div className={styles.bands} aria-hidden="true" ref={lettering}>
+            <svg className={styles.definitions} width="0" height="0">
+              <defs>
+                {rows.map((phrase, row) => (
+                  <text
+                    key={row}
+                    id={`home-footer-phrase-${row}`}
+                    data-footer-text
+                    fill="currentColor"
+                    x="12"
+                    y="96"
+                    fontSize="130"
+                    textLength={sliceWidth * facesPerPhrase - 48}
+                    lengthAdjust="spacingAndGlyphs"
                   >
-                    <span className="h-4.5 w-4.5">
-                      <SocialIcon social={social} />
-                    </span>
-                  </a>
-                );
-              })}
-            </nav>
-
-            <div
-              data-footer-reveal
-              className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-white/65 md:flex-col md:items-end md:gap-1 md:text-right"
-            >
-              <span>© {new Date().getFullYear()} · End frame</span>
-              <a
-                href="#top"
-                className="transition-colors hover:text-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                Back to top <span aria-hidden="true">↑</span>
-              </a>
+                    {`${phrase.toUpperCase()} •`}
+                  </text>
+                ))}
+              </defs>
+            </svg>
+            {rows.map((_, row) => (
+              <div className={styles.ring} data-footer-ring key={row}>
+                {Array.from({ length: faceCount }, (_, face) => (
+                  <div
+                    className={styles.face}
+                    key={face}
+                    style={
+                      {
+                        "--angle": `${(face * -360) / faceCount}deg`,
+                      } as CSSProperties
+                    }
+                  >
+                    <svg
+                      viewBox={`${(face % facesPerPhrase) * sliceWidth} 0 ${sliceWidth} 100`}
+                      preserveAspectRatio="none"
+                    >
+                      <use href={`#home-footer-phrase-${row}`} />
+                    </svg>
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div className={styles.flatBands}>
+              {rows.map((phrase, row) => (
+                <div className={styles.flatTrack} key={row}>
+                  {Array.from({ length: 8 }, (_, repeat) => (
+                    <span key={repeat}>{phrase} •</span>
+                  ))}
+                </div>
+              ))}
             </div>
+          </div>
+
+          <figure className={styles.gallery}>
+            {hasGallery ? (
+              <button
+                type="button"
+                className={styles.galleryButton}
+                onClick={nextImage}
+                aria-label="Show next footer image"
+              >
+                {photos}
+                <span className={styles.caption} aria-hidden="true">
+                  <span>
+                    {String(active + 1).padStart(2, "0")} /{" "}
+                    {String(images.length).padStart(2, "0")}
+                  </span>
+                  <span>
+                    Next image <ArrowRight size={12} />
+                  </span>
+                </span>
+              </button>
+            ) : (
+              photos
+            )}
+            {(hasGallery || hasDistinctText) && (
+              <figcaption
+                className="sr-only"
+                aria-live={hasGallery ? "polite" : undefined}
+              >
+                {hasGallery &&
+                  `Image ${active + 1} of ${images.length}${portrait.alt ? `. ${portrait.alt}` : ""}. `}
+                {hasDistinctText && rows.join(" ")}
+              </figcaption>
+            )}
+          </figure>
+        </div>
+
+        <div className={styles.bar}>
+          <Link
+            className={styles.contact}
+            href="/contact"
+            data-cinematic-footer-link
+          >
+            Let’s talk <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+          <nav className={styles.socials} aria-label="Social links">
+            {socials.map((social) => (
+              <a
+                key={social.id}
+                href={social.href}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {getSocialDisplayLabel(social.label, social.href)}
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+            ))}
+          </nav>
+          <div className={styles.tools}>
+            <span className={styles.credit}>
+              © {year} {name}
+            </span>
+            <button
+              type="button"
+              className={styles.motion}
+              aria-label={paused ? "Play text rotation" : "Pause text rotation"}
+              title={paused ? "Play text rotation" : "Pause text rotation"}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? (
+                <Play size={15} aria-hidden="true" />
+              ) : (
+                <Pause size={15} aria-hidden="true" />
+              )}
+            </button>
+            <a
+              href="#top"
+              className={styles.top}
+              aria-label="Back to top"
+              title="Back to top"
+            >
+              <span className={styles.topLabel}>Back to top</span>
+              <ArrowUp size={16} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>

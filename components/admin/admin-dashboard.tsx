@@ -31,8 +31,10 @@ import {
 import SortableList from "@/components/admin/sortable-list";
 import AboutGalleryEditor from "@/components/admin/about-gallery-editor";
 import EventEditor from "@/components/admin/event-editor";
+import HomeFooterEditor from "@/components/admin/home-footer-editor";
 import ProjectScreenshotsEditor from "@/components/admin/project-screenshots-editor";
 import { prepareEventPatch } from "@/lib/event-admin";
+import { publicPages } from "@/lib/site";
 import type {
   Project,
   Experience,
@@ -44,7 +46,7 @@ import type {
 } from "@/lib/validators/schemas";
 
 type Tab =
-  "projects" | "experience" | "hackathons" | "events" | "socials" | "about";
+  "projects" | "experience" | "hackathons" | "events" | "socials" | "about" | "footer";
 
 interface MongoStatus {
   success: boolean;
@@ -60,8 +62,8 @@ export default function AdminDashboard() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [formError, setFormError] = useState("");
-  const [aboutDirty, setAboutDirty] = useState(false);
-  const [aboutBusy, setAboutBusy] = useState(false);
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [settingsBusy, setSettingsBusy] = useState(false);
   const [editorRevision, setEditorRevision] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
   const mutation = useRef(false);
@@ -159,14 +161,14 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => {
-    if (!isModalOpen && !aboutDirty && !aboutBusy) return;
+    if (!isModalOpen && !settingsDirty && !settingsBusy) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [isModalOpen, aboutDirty, aboutBusy]);
+  }, [isModalOpen, settingsDirty, settingsBusy]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -466,11 +468,12 @@ export default function AdminDashboard() {
       count: socials.length,
     },
     { id: "about", label: "About & images", icon: ImageIcon },
+    { id: "footer", label: "Home footer", icon: ImageIcon },
   ];
   async function canLeave() {
-    if (mutation.current || aboutBusy) return false;
+    if (mutation.current || settingsBusy) return false;
     if (
-      (aboutDirty || (draftText && draftText !== initialDraft.current)) &&
+      (settingsDirty || (draftText && draftText !== initialDraft.current)) &&
       !(await ask(
         "Discard changes?",
         "You have unsaved edits. Save them before leaving, or discard them to continue.",
@@ -479,7 +482,7 @@ export default function AdminDashboard() {
     )
       return false;
     clearEditors();
-    setAboutDirty(false);
+    setSettingsDirty(false);
     return true;
   }
   async function navigate(tab: Tab) {
@@ -501,6 +504,7 @@ export default function AdminDashboard() {
       "events",
       "socials",
       "about",
+      "footer",
     ];
     const initial = window.location.hash.slice(1);
     if (valid.includes(initial)) {
@@ -519,11 +523,12 @@ export default function AdminDashboard() {
         "events",
         "socials",
         "about",
+        "footer",
       ].includes(requested)
         ? (requested as Tab)
         : "projects";
       if (next === activeTab) return;
-      if (aboutBusy || mutation.current || aboutDirty || isModalOpen) {
+      if (settingsBusy || mutation.current || settingsDirty || isModalOpen) {
         window.history.pushState(null, "", "#" + activeTab);
         showToast(
           "Save or close your current editor before navigating back.",
@@ -535,7 +540,7 @@ export default function AdminDashboard() {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [activeTab, aboutBusy, aboutDirty, isModalOpen, showToast]);
+  }, [activeTab, settingsBusy, settingsDirty, isModalOpen, showToast]);
   async function refreshContent() {
     if (loading || !(await canLeave())) return;
     setEditorRevision((revision) => revision + 1);
@@ -637,7 +642,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={() => void logout()}
-            disabled={loggingOut || loading || aboutBusy}
+            disabled={loggingOut || loading || settingsBusy}
             className="admin-nav-link"
           >
             <LogOut size={18} />
@@ -674,7 +679,7 @@ export default function AdminDashboard() {
               className="admin-icon-button"
               title="Refresh content"
               aria-label="Refresh content"
-              disabled={loading || aboutBusy}
+              disabled={loading || settingsBusy}
               onClick={() => void refreshContent()}
             >
               <RefreshCw size={17} className={loading ? "admin-spin" : ""} />
@@ -697,7 +702,7 @@ export default function AdminDashboard() {
             <span>
               {loading
                 ? "Syncing content…"
-                : aboutDirty
+                : settingsDirty
                   ? "Unsaved changes"
                   : "Changes go live when saved"}
             </span>
@@ -1634,8 +1639,8 @@ export default function AdminDashboard() {
               {activeTab === "about" && settings && (
                 <AboutGalleryEditor
                   key={`${settings.updatedAt}-${editorRevision}`}
-                  onDirtyChange={setAboutDirty}
-                  onBusyChange={setAboutBusy}
+                  onDirtyChange={setSettingsDirty}
+                  onBusyChange={setSettingsBusy}
                   value={settings.aboutPopOut}
                   moments={settings.aboutMoments}
                   practiceImage={settings.aboutPracticeImage}
@@ -1653,7 +1658,7 @@ export default function AdminDashboard() {
                     saveItem(
                       "settings",
                       {
-                        ...settings,
+                        id: settings.id,
                         aboutPopOut,
                         aboutMoments,
                         aboutPracticeImage,
@@ -1661,6 +1666,31 @@ export default function AdminDashboard() {
                         aboutPage,
                       },
                       false,
+                    )
+                  }
+                />
+              )}
+
+              {activeTab === "footer" && (
+                <HomeFooterEditor
+                  key={`${settings?.updatedAt}-${editorRevision}`}
+                  images={settings?.homeFooterImages}
+                  saving={loading}
+                  error={formError}
+                  onDirtyChange={setSettingsDirty}
+                  onBusyChange={setSettingsBusy}
+                  onSave={(homeFooterImages) =>
+                    saveItem(
+                      "settings",
+                      settings
+                        ? { id: settings.id, homeFooterImages }
+                        : {
+                            id: undefined,
+                            title: publicPages.home.title,
+                            description: publicPages.home.description,
+                            homeFooterImages,
+                          },
+                      !settings,
                     )
                   }
                 />
