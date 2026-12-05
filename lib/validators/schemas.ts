@@ -163,6 +163,13 @@ export const hackshastraImagesSchema = z.object({
   boardMoments: z.array(hackshastraBoardMomentSchema).min(1).max(8).optional(),
   founders: z.array(hackshastraFounderImageSchema).min(1).max(12).optional(),
 });
+const pageImageOverridesSchema = z.record(
+  z.string().regex(/^(?:[a-z][\w%-]*)$/i),
+  imageSchema.refine(({ url }) => isCloudinaryImageUrl(url), {
+    path: ["url"],
+    message: "Use a valid HTTPS Cloudinary image URL.",
+  }),
+);
 export const settingsSchema = baseRecord.extend({
   title: z.string(),
   description: z.string(),
@@ -176,6 +183,17 @@ export const settingsSchema = baseRecord.extend({
   aboutPage: aboutPageSchema.optional(),
   hackathonMoments: z.array(hackathonMomentSchema).min(1).max(20).optional(),
   hackshastraImages: hackshastraImagesSchema.optional(),
+  homeHackathonMoments: z.array(hackathonMomentSchema).min(1).max(20).optional(),
+  hackathonsHeroMoments: z.array(hackathonMomentSchema).min(1).max(20).optional(),
+  homeHackshastraImages: hackshastraImagesSchema.pick({ logo: true, storyPhotos: true }).optional(),
+  hackshastraPageImages: hackshastraImagesSchema.optional(),
+  homeImages: pageImageOverridesSchema.optional(),
+  aboutImages: pageImageOverridesSchema.optional(),
+  projectsImages: pageImageOverridesSchema.optional(),
+  hackathonsImages: pageImageOverridesSchema.optional(),
+  hackshastraImagesBySection: pageImageOverridesSchema.optional(),
+  contactImages: pageImageOverridesSchema.optional(),
+  siteImages: pageImageOverridesSchema.optional(),
 });
 // Partial Zod schemas can still materialize defaults. A settings patch should
 // update only supplied fields while keeping unknown fields stripped by parsing.

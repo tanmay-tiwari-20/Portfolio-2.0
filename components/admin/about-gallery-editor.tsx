@@ -45,6 +45,14 @@ type Props = {
   ) => Promise<boolean>;
 };
 
+export const aboutEditorSections = {
+  "radial-images-title": "Hero gallery",
+  "practice-image-title": "The practice · 3 chapters",
+  "community-photos-title": "The people · photo essay",
+  "experience-copy-title": "The experience",
+  "contact-copy-title": "The next chapter",
+};
+
 function newImageId() {
   return `about-${crypto.randomUUID()}`;
 }
@@ -358,21 +366,9 @@ export default function AboutGalleryEditor({
         <aside className={styles.previewColumn}>
           <nav className={styles.pageOrder} aria-label="About editor sections">
             <span className={styles.sectionEyebrow}>PAGE ORDER</span>
-            <a href="#radial-images-title">
-              <span>00</span> Hero gallery
-            </a>
-            <a href="#practice-image-title">
-              <span>01</span> The practice · 3 chapters
-            </a>
-            <a href="#community-photos-title">
-              <span>02</span> The people · photo essay
-            </a>
-            <a href="#experience-copy-title">
-              <span>03</span> The experience
-            </a>
-            <a href="#contact-copy-title">
-              <span>04</span> The next chapter
-            </a>
+            {Object.entries(aboutEditorSections).map(([id, label]) => (
+              <a key={id} href={`#${id}`}>{label}</a>
+            ))}
             <p>
               Previews open the saved page. Draft changes publish when you save.
             </p>

@@ -6,6 +6,7 @@ import {
   type ResolvedHackShastraImages,
 } from "@/lib/hackshastra-images";
 import HackShastraMotion from "./hackshastra-motion";
+import type { ImageOverrides } from "@/lib/page-images";
 import BrandImage from "./brand-image";
 import BrandLink from "./brand-link";
 import EventArchive, { type HackShastraEvent } from "./event-archive";
@@ -32,17 +33,22 @@ function SectionLabel({
 export default function HackShastraExperience({
   events,
   images,
+  defaults,
+  placements,
 }: {
   events: HackShastraEvent[];
   images?: ResolvedHackShastraImages;
+  defaults?: ResolvedHackShastraImages;
+  placements?: ImageOverrides;
 }) {
   const resolvedImages = images ?? resolveHackShastraImages();
-  const boardMoment1 = resolvedImages.boardMoments[0];
-  const boardMoment2 = resolvedImages.boardMoments[1] ?? resolvedImages.boardMoments[0];
-  const celebrationPhoto = resolvedImages.storyPhotos[1] ?? resolvedImages.storyPhotos[0];
+  const defaultImages = defaults ?? resolvedImages;
+  const boardMoment1 = placements?.storyMain ?? defaultImages.boardMoments[0];
+  const boardMoment2 = placements?.storySmall ?? defaultImages.boardMoments[1] ?? defaultImages.boardMoments[0];
+  const celebrationPhoto = placements?.fieldNotesLead ?? defaultImages.storyPhotos[1] ?? defaultImages.storyPhotos[0];
   return (
     <HackShastraMotion className="hs-page relative isolate min-w-0 bg-[var(--hs-ink)] text-[var(--hs-paper)]">
-      <HackShastraHero images={resolvedImages} />
+      <HackShastraHero images={resolvedImages} finalSlide={placements?.heroFinal ?? defaultImages.boardMoments[0]} />
 
       <section
         id="hs-story"
@@ -327,7 +333,7 @@ export default function HackShastraExperience({
         </div>
       </section>
 
-      <HackShastraFooter logoUrl={resolvedImages.logo} />
+      <HackShastraFooter logoUrl={placements?.footerLogo?.url ?? defaultImages.logo} />
     </HackShastraMotion>
   );
 }

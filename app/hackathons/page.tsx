@@ -1,4 +1,4 @@
-import { published, repos } from "@/lib/db";
+import { published, publicSettings, repos } from "@/lib/db";
 import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import HackathonsExperience from "@/components/hackathons/hackathons-experience";
 import { MotionLayer } from "@/components/shell";
@@ -9,15 +9,18 @@ import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata("hackathons");
+export async function generateMetadata() {
+  return pageMetadata("hackathons", (await publicSettings())?.hackathonsImages?.share);
+}
 
 export default async function HackathonsPage() {
   const [events, profiles, settings] = await Promise.all([
     published(repos.hackathons),
     published(repos.profile),
-    repos.settings.getAll(),
+    publicSettings(),
   ]);
-  const moments = resolveHackathonMoments(settings[0]?.hackathonMoments);
+  const moments = resolveHackathonMoments(settings?.hackathonsHeroMoments ?? settings?.hackathonMoments);
+  const defaultMentoring = resolveHackathonMoments(settings?.hackathonMoments)[0];
   return (
     <>
       <SeoJsonLd data={pageGraph("hackathons")} />
@@ -25,6 +28,8 @@ export default async function HackathonsPage() {
         events={events}
         profile={profiles[0]}
         moments={moments}
+        mentoring={defaultMentoring}
+        mentoringImage={settings?.hackathonsImages?.mentoring}
       />
       <MotionLayer />
     </>

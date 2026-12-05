@@ -8,12 +8,14 @@ import type { HackathonMomentConfig } from "@/lib/validators/schemas";
 
 export default function HackathonMomentsEditor({
   moments,
+  home = false,
   saving,
   error,
   onDirtyChange,
   onSave,
 }: {
   moments?: HackathonMomentConfig[];
+  home?: boolean;
   saving: boolean;
   error: string;
   onDirtyChange: (dirty: boolean) => void;
@@ -92,11 +94,10 @@ export default function HackathonMomentsEditor({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="hackathon-moments-title" className="display text-2xl">
-            Hackathon Photos & Moments
+            {home ? "Hackathon journey photos" : "Hackathons hero carousel"}
           </h2>
           <p className="form-help-text mt-1">
-            These Cloudinary photos power the Home Hackathons Journey and the
-            Hackathons page hero and mentoring sections.
+            {home ? "Replace or reorder photos in the Home page’s Hackathon Journey." : "Replace or reorder the images in the Hackathons page hero."}
           </p>
         </div>
         <button

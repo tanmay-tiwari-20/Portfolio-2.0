@@ -29,10 +29,13 @@ const sections = [
 
 export default function HackShastraHero({
   images,
+  finalSlide,
 }: {
   images?: ResolvedHackShastraImages;
+  finalSlide?: { url: string; alt: string };
 }) {
   const resolved = images ?? resolveHackShastraImages();
+  const last = finalSlide ?? resolved.boardMoments[0];
   const moments = [
     ...resolved.storyPhotos.map((photo, index) => ({
       src: photo.url,
@@ -44,11 +47,11 @@ export default function HackShastraHero({
         photo.label ||
         (index === 0 ? "The builder collective" : "Made of people"),
     })),
-    ...(resolved.boardMoments[0]
+    ...(last
       ? [
           {
-            src: resolved.boardMoments[0].url,
-            alt: resolved.boardMoments[0].alt,
+            src: last.url,
+            alt: last.alt,
             title: "Good company. Great ideas.",
             label: "Better together",
           },

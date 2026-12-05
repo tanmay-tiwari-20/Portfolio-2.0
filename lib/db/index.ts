@@ -37,6 +37,10 @@ export async function published<T extends { isPublished?: boolean; sortOrder?: n
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 }
 
+export async function publicSettings() {
+  return (await published(repos.settings))[0];
+}
+
 // Keep public navigation, content and structured data on the same verified
 // profiles. Raw records remain editable in the authenticated admin workspace.
 export async function publicSocials(): Promise<SocialLink[]> {

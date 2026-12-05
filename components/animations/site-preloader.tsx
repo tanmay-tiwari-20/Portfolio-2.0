@@ -15,9 +15,11 @@ type IntroDetails = {
   name: string;
   role: string;
   location: string;
+  personIcon?: string;
+  communityIcon?: string;
 };
 
-function DetailCards({ name, role, location }: IntroDetails) {
+function DetailCards({ name, role, location, personIcon = "/icon.svg", communityIcon = hackshastra.logo }: IntroDetails) {
   const details = [
     {
       label: "THE PERSON",
@@ -78,7 +80,7 @@ function DetailCards({ name, role, location }: IntroDetails) {
               {detail.kind === "person" || detail.kind === "community" ? (
                 <Image
                   src={
-                    detail.kind === "person" ? "/icon.svg" : hackshastra.logo
+                    detail.kind === "person" ? personIcon : communityIcon
                   }
                   alt=""
                   width={40}

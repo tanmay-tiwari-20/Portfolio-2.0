@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
-import type { Hackathon, Profile } from "@/lib/validators/schemas";
+import type { Hackathon, ImageAsset, Profile } from "@/lib/validators/schemas";
 import {
   resolveHackathonMoments,
   type ResolvedHackathonMoment,
@@ -65,12 +65,17 @@ export default function HackathonsExperience({
   events,
   profile,
   moments,
+  mentoring,
+  mentoringImage,
 }: {
   events: Hackathon[];
   profile?: Profile;
   moments?: ResolvedHackathonMoment[];
+  mentoring?: ResolvedHackathonMoment;
+  mentoringImage?: ImageAsset;
 }) {
   const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
+  const mentoringMoment = mentoring ?? hackathonMoments[0];
   const mentors = events.filter((event) => event.role === "Mentor");
   const mentorNames = ["HackCBS 8.0", "Hack4Delhi", "SRM Builds 7.0"];
   const featuredMentors = mentorNames
@@ -115,13 +120,13 @@ export default function HackathonsExperience({
                 <figure className="hk-mentor-figure">
                   <div className="hk-mentor-photo" data-hk-image>
                     <HackathonsImage
-                      src={hackathonMoments[0].src}
-                      alt={hackathonMoments[0].alt}
+                      src={mentoringImage?.url ?? mentoringMoment.src}
+                      alt={mentoringImage?.alt ?? mentoringMoment.alt}
                     />
                   </div>
                   <figcaption>
                     <span className="hk-meta">Notes from the floor</span>
-                    <span>{hackathonMoments[0].title}</span>
+                    <span>{mentoringMoment.title}</span>
                   </figcaption>
                 </figure>
               </div>

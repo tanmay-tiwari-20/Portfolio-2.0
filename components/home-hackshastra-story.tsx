@@ -9,33 +9,20 @@ import type { HackShastraStoryPhoto } from "@/lib/validators/schemas";
 
 type Props = {
   founderName?: string;
-  storyPhotos?: HackShastraStoryPhoto[];
+  logo: string;
+  storyPhotos: HackShastraStoryPhoto[];
 };
-
-const defaultCommunityPhotos = [
-  {
-    src: "https://res.cloudinary.com/dunacoujw/image/upload/f_auto,q_auto,w_1200/v1772402430/12_ubduyk.webp",
-    alt: "HackShastra builders gathered together at a community event",
-    label: "BUILT TOGETHER",
-  },
-  {
-    src: "https://res.cloudinary.com/dunacoujw/image/upload/f_auto,q_auto,w_1200/v1772402433/reach_xhdfbp.webp",
-    alt: "HackShastra builders celebrating a milestone together on stage",
-    label: "MILESTONES, TOGETHER",
-  },
-];
 
 export default function HomeHackShastraStory({
   founderName = "Tanmay Tiwari",
+  logo,
   storyPhotos,
 }: Props) {
-  const communityPhotos = storyPhotos?.length
-    ? storyPhotos.map((photo, index) => ({
-        src: photo.url,
-        alt: photo.alt || "HackShastra community moment",
-        label: photo.label || (index === 0 ? "BUILT TOGETHER" : "MILESTONES, TOGETHER"),
-      }))
-    : defaultCommunityPhotos;
+  const communityPhotos = storyPhotos.map((photo, index) => ({
+    src: photo.url,
+    alt: photo.alt || "HackShastra community moment",
+    label: photo.label || (index === 0 ? "BUILT TOGETHER" : "MILESTONES, TOGETHER"),
+  }));
   const sectionRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const revealRef = useRef<HTMLSpanElement>(null);
@@ -296,15 +283,11 @@ export default function HomeHackShastraStory({
           <span className="hackshastra-story-brand">
             <Image
               className="hackshastra-story-logo"
-              src="https://res.cloudinary.com/dunacoujw/image/upload/v1792601186/logo1_y3d5u2.svg"
+              src={logo}
               alt=""
               width={60}
               height={60}
               unoptimized
-              onError={(event) => {
-                event.currentTarget.src =
-                  "https://hack-shastra.vercel.app/logo1.svg";
-              }}
             />
             <span className="hackshastra-story-brand-copy">
               <strong>HACKSHASTRA</strong>

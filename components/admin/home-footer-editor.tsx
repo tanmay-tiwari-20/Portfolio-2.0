@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import CloudinaryUpload from "./cloudinary-upload";
+import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import {
   DEFAULT_HOME_FOOTER_BACKGROUNDS,
   getDefaultHomeFooterBackground,
@@ -17,7 +18,8 @@ import {
 } from "@/lib/validators/schemas";
 
 export default function HomeFooterEditor({
-  images = [],
+  images,
+  defaults,
   saving,
   error,
   onDirtyChange,
@@ -25,15 +27,22 @@ export default function HomeFooterEditor({
   onSave,
 }: {
   images?: HomeFooterImage[];
+  defaults: HomeFooterImage[];
   saving: boolean;
   error: string;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
   onSave: (images: HomeFooterImage[]) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState(images);
+  const initial = images?.length ? images : defaults;
+  const [draft, setDraft] = useState(initial);
+  const [imagePicker, setImagePicker] = useState({ revision: 0, assets: initial });
   const [uploading, setUploading] = useState(false);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(images);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const invalidLink = draft.some(({ url }) =>
+    !isCloudinaryImageUrl(url.trim()) &&
+    ![...initial, ...defaults].some((asset) => asset.url === url),
+  );
   const hasInvalidColor = draft.some((image) => {
     const color = image.backgroundColor?.trim() ?? "";
     return Boolean(color) && !toSixDigitHex(color);
@@ -51,10 +60,11 @@ export default function HomeFooterEditor({
     [onDirtyChange, onBusyChange],
   );
 
-  function updateImages(assets: ImageAsset[]) {
+  function updateImages(assets: ImageAsset[], previousIndices: (number | undefined)[]) {
     setDraft((current) =>
-      assets.map((asset) => {
-        const previous = current.find((image) => image.url === asset.url);
+      assets.map((asset, index) => {
+        const previousIndex = previousIndices[index];
+        const previous = previousIndex === undefined ? undefined : current[previousIndex];
         return {
           ...asset,
           topText: previous?.topText,
@@ -84,9 +94,17 @@ export default function HomeFooterEditor({
         <p className="form-help-text mt-2">
           Add up to {HOME_FOOTER_IMAGE_LIMIT} images. The first opens the
           footer, and visitors can click to see the rest. Leave a text row or
-          background color empty to use its default. Remove all custom images to
-          restore the default slides.
+          background color empty to use its default.
         </p>
+        <button type="button" className="button button-secondary mt-4"
+          disabled={saving || !dirty && !images?.length}
+          onClick={() => {
+            setDraft(defaults);
+            setImagePicker((picker) => ({ revision: picker.revision + 1, assets: defaults }));
+          }}
+        >
+          <RotateCcw size={15} aria-hidden="true" /> Restore default slides
+        </button>
       </div>
       {error && (
         <p className="form-note mb-4" role="alert">
@@ -96,13 +114,15 @@ export default function HomeFooterEditor({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (dirty && !saving && !uploading && !hasInvalidColor) {
-            void onSave(draft);
+          if (dirty && !saving && !uploading && !hasInvalidColor && !invalidLink) {
+            const restored = JSON.stringify(draft) === JSON.stringify(defaults);
+            void onSave(restored ? [] : draft.map((asset) => ({ ...asset, url: asset.url.trim() })));
           }
         }}
       >
         <fieldset className="space-y-5" disabled={saving}>
           <CloudinaryUpload
+            key={imagePicker.revision}
             section="home-footer"
             multiple
             reorder
@@ -111,7 +131,7 @@ export default function HomeFooterEditor({
             maxItems={HOME_FOOTER_IMAGE_LIMIT}
             itemLabel="image"
             uploadLabel="Add image"
-            initialAssets={images}
+            initialAssets={imagePicker.assets}
             onChange={updateImages}
             renderImageFields={(index) => {
               const defaultColor = getDefaultHomeFooterBackground(index);
@@ -272,7 +292,7 @@ export default function HomeFooterEditor({
           <button
             type="submit"
             className="button button-primary"
-            disabled={!dirty || saving || uploading || hasInvalidColor}
+            disabled={!dirty || saving || uploading || hasInvalidColor || invalidLink}
           >
             {saving ? "Saving…" : "Save footer"}{" "}
             <Check size={16} aria-hidden="true" />

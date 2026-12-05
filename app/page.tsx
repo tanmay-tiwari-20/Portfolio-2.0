@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { published, publicSocials, repos } from "@/lib/db";
+import { published, publicSettings, publicSocials, repos } from "@/lib/db";
 import { ArrowUpRight } from "lucide-react";
 import HeroPortrait from "@/components/hero-portrait";
 import { MotionLayer } from "@/components/shell";
@@ -13,13 +13,16 @@ import CinematicFooter from "@/components/cinematic-footer";
 import footerStyles from "@/components/cinematic-footer.module.css";
 import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import { resolveHackShastraImages } from "@/lib/hackshastra-images";
+import { DEFAULT_PORTRAIT, homeFooterDefaults, withProjectImages } from "@/lib/page-images";
 import { getPortfolioMetrics } from "@/lib/profile-metrics";
 import { getProjectArtDirection } from "@/lib/work-content";
 import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata("home");
+export async function generateMetadata() {
+  return pageMetadata("home", (await publicSettings())?.homeImages?.share);
+}
 
 export default async function Home() {
   const [profile, projects, experience, events, hackathons, socials, settings] =
@@ -30,28 +33,28 @@ export default async function Home() {
       published(repos.events),
       published(repos.hackathons),
       publicSocials(),
-      published(repos.settings),
+      publicSettings(),
     ]);
 
   const person = profile[0];
   const portfolioMetrics = person?.stats?.length
     ? person.stats
     : getPortfolioMetrics(projects, experience);
-  const featured = projects.filter((p) => p.featured).slice(0, 4);
+  const featured = withProjectImages(
+    projects.filter((p) => p.featured).slice(0, 4), settings?.homeImages, "selected",
+  );
   const hackathonStoryEvents = hackathons
     .filter((event) => event.role === "Judge" || event.role === "Mentor")
     .map(({ id, name, role, link }) => ({ id, name, role, link }));
   const fullName = (person?.name || "Tanmay Tiwari").trim() || "Tanmay Tiwari";
-  const portrait = person?.avatar ?? {
-    url: "https://res.cloudinary.com/dunacoujw/image/upload/b_rgb:07090e,f_auto,q_auto,w_1200/v1792423733/hero_ppp8ke.png",
-    alt: `Portrait of ${fullName}`,
-  };
-  const footerImages = settings[0]?.homeFooterImages;
+  const defaultPortrait = person?.avatar ?? { ...DEFAULT_PORTRAIT, alt: `Portrait of ${fullName}` };
+  const portrait = settings?.homeImages?.portrait ?? defaultPortrait;
+  const footerImages = settings?.homeFooterImages;
   const hackathonMoments = resolveHackathonMoments(
-    settings[0]?.hackathonMoments,
+    settings?.homeHackathonMoments ?? settings?.hackathonMoments,
   );
   const hackshastraImages = resolveHackShastraImages(
-    settings[0]?.hackshastraImages,
+    { ...settings?.hackshastraImages, ...settings?.homeHackshastraImages },
   );
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts.shift() || "Tanmay";
@@ -131,7 +134,7 @@ export default async function Home() {
           <div
             className="hero-art"
             role="img"
-            aria-label={person?.avatar?.alt || `Portrait of ${fullName}`}
+            aria-label={portrait.alt || `Portrait of ${fullName}`}
           >
             <div className="portrait-note" aria-hidden="true">
               <svg viewBox="0 0 130 74" fill="none">
@@ -147,7 +150,7 @@ export default async function Home() {
               01 <span>/</span> CREATIVE DEVELOPER
             </div>
             <HeroPortrait
-              imageAlt={person?.avatar?.alt || `Portrait of ${fullName}`}
+              imageAlt={portrait.alt || `Portrait of ${fullName}`}
               imageSrc={portrait.url}
             />
           </div>
@@ -203,6 +206,7 @@ export default async function Home() {
 
       <HomeHackShastraStory
         founderName={person?.name || "Tanmay Tiwari"}
+        logo={hackshastraImages.logo}
         storyPhotos={hackshastraImages.storyPhotos}
       />
 
@@ -219,16 +223,7 @@ export default async function Home() {
           images={
             footerImages?.length
               ? footerImages
-              : [
-                  portrait,
-                  ...[0, 2, 5]
-                    .map((index) => hackathonMoments[index] ?? hackathonMoments[0])
-                    .filter(Boolean)
-                    .map((moment) => ({
-                      url: moment.src,
-                      alt: moment.alt,
-                    })),
-                ]
+              : homeFooterDefaults(defaultPortrait, settings?.hackathonMoments)
           }
         />
       </div>

@@ -32,7 +32,7 @@ export default function CloudinaryUpload({
   uploadLabel?: string;
   renderImageFields?: (index: number) => ReactNode;
   onUploadingChange?: (uploading: boolean) => void;
-  onChange: (assets: ImageAsset[]) => void;
+  onChange: (assets: ImageAsset[], previousIndices: (number | undefined)[]) => void;
 }) {
   const inputId = useId();
   const [items, setItems] = useState<ManagedItem[]>(() =>
@@ -52,6 +52,7 @@ export default function CloudinaryUpload({
   }, [onUploadingChange]);
 
   function update(next: ManagedItem[]) {
+    const previous = new Map(current.current.map(({ localId }, index) => [localId, index]));
     current.current = next;
     setItems(next);
     onChange(
@@ -64,6 +65,7 @@ export default function CloudinaryUpload({
         fit,
         position,
       })),
+      next.map(({ localId }) => previous.get(localId)),
     );
   }
 
@@ -199,7 +201,8 @@ export default function CloudinaryUpload({
         >
           {items.map((item, index) => {
             const invalidItemUrl =
-              Boolean(item.url.trim()) && !isCloudinaryImageUrl(item.url.trim());
+              !isCloudinaryImageUrl(item.url.trim()) &&
+              !initialAssets.some((asset) => asset.url === item.url);
             return (
               <div key={item.localId} className="min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -215,15 +218,17 @@ export default function CloudinaryUpload({
                     type="url"
                     value={item.url}
                     className="form-input"
-                    onChange={(event) =>
+                    aria-invalid={invalidItemUrl}
+                    onChange={(event) => {
+                      const url = event.target.value;
                       update(
                         current.current.map((value) =>
                           value.localId === item.localId
-                            ? { ...value, url: event.target.value }
+                            ? { ...value, url, publicId: undefined, width: undefined, height: undefined }
                             : value,
                         ),
-                      )
-                    }
+                      );
+                    }}
                   />
                 </label>
                 {invalidItemUrl && (

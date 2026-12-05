@@ -5,40 +5,27 @@ import { Check, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import {
   getDefaultHackShastraImages,
+  resolveHackShastraImages,
   type ResolvedHackShastraImages,
 } from "@/lib/hackshastra-images";
 import type { HackShastraImagesConfig } from "@/lib/validators/schemas";
 
 export default function HackShastraMediaEditor({
   images,
+  home = false,
   saving,
   error,
   onDirtyChange,
   onSave,
 }: {
   images?: HackShastraImagesConfig;
+  home?: boolean;
   saving: boolean;
   error: string;
   onDirtyChange: (dirty: boolean) => void;
   onSave: (next: HackShastraImagesConfig) => Promise<boolean>;
 }) {
-  const initial: ResolvedHackShastraImages = {
-    ...getDefaultHackShastraImages(),
-    ...images,
-    logo: images?.logo ?? getDefaultHackShastraImages().logo,
-    storyPhotos:
-      images?.storyPhotos?.length
-        ? images.storyPhotos
-        : getDefaultHackShastraImages().storyPhotos,
-    boardMoments:
-      images?.boardMoments?.length
-        ? images.boardMoments
-        : getDefaultHackShastraImages().boardMoments,
-    founders:
-      images?.founders?.length
-        ? images.founders
-        : getDefaultHackShastraImages().founders,
-  };
+  const initial = resolveHackShastraImages(images);
 
   const [draft, setDraft] = useState<ResolvedHackShastraImages>(initial);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -70,11 +57,10 @@ export default function HackShastraMediaEditor({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="hackshastra-media-title" className="display text-2xl">
-            HackShastra Brand, Story & Founders
+            {home ? "Home HackShastra story" : "HackShastra carousel, field notes & founders"}
           </h2>
           <p className="form-help-text mt-1">
-            Configure every HackShastra image on the Home page and{" "}
-            <code>/hackshastra</code> using Cloudinary links.
+            {home ? "Edit the logo and story carousel on the Home page." : "Edit the hero logo, carousel slides, field notes gallery and founder portraits."}
           </p>
         </div>
         <button
@@ -97,7 +83,7 @@ export default function HackShastraMediaEditor({
         onSubmit={(event) => {
           event.preventDefault();
           if (dirty && !saving && !hasInvalid) {
-            void onSave(draft);
+            void onSave(home ? { logo: draft.logo, storyPhotos: draft.storyPhotos } : draft);
           }
         }}
       >
@@ -105,7 +91,7 @@ export default function HackShastraMediaEditor({
           {/* 1. Brand Logo */}
           <div className="rounded-xl border border-[#2d2d33] bg-[#141417] p-4">
             <h3 className="mb-3 text-sm font-semibold text-[#f6f3f0]">
-              HackShastra Brand Logo
+              {home ? "Story logo" : "Hero logo"}
             </h3>
             <div className="grid items-center gap-4 sm:grid-cols-[80px_minmax(0,1fr)]">
               <div className="flex size-20 items-center justify-center overflow-hidden rounded-lg border border-[#2d2d33] bg-[#0e0e11] p-2">
@@ -146,11 +132,10 @@ export default function HackShastraMediaEditor({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-[#f6f3f0]">
-                  Community Story & Hero Photos
+                  {home ? "Story carousel" : "Hero slides"}
                 </h3>
                 <p className="form-help-text">
-                  Shown in the Home HackShastra Story carousel and HackShastra
-                  Hero slides.
+                  {home ? "Photos appear in the Home page story carousel." : "Edit the main hero slides. The closing slide has its own image placement."}
                 </p>
               </div>
               <button
@@ -289,6 +274,7 @@ export default function HackShastraMediaEditor({
             </div>
           </div>
 
+          {!home && <>
           {/* 3. Field Note / Board Moments */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -486,6 +472,7 @@ export default function HackShastraMediaEditor({
             </div>
           </div>
 
+          </>}
           <div className="flex flex-wrap items-center gap-3 border-t border-[#2d2d33] pt-4">
             <button
               type="submit"

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { published, repos } from "@/lib/db";
+import { published, publicSettings, repos } from "@/lib/db";
+import { aboutPracticeProjects } from "@/lib/page-images";
 import {
   resolveAboutMoments,
   resolveAboutPopOut,
@@ -20,20 +21,21 @@ import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = pageMetadata("about");
+export async function generateMetadata() {
+  return pageMetadata("about", (await publicSettings())?.aboutImages?.share);
+}
 
 export default async function AboutPage() {
-  const [profiles, settingsRows, experiences, hackathons, projects] =
+  const [profiles, settings, experiences, hackathons, projects] =
     await Promise.all([
       published(repos.profile),
-      published(repos.settings),
+      publicSettings(),
       published(repos.experiences),
       published(repos.hackathons),
       published(repos.projects),
     ]);
 
   const profile = profiles[0];
-  const settings = settingsRows[0];
   const aboutContent = resolveAboutPageContent(settings?.aboutPage);
   const location = profile?.location || "New Delhi, India";
   const gallery = resolveAboutPopOut(settings?.aboutPopOut, profile?.avatar);
@@ -51,17 +53,18 @@ export default async function AboutPage() {
   );
   const featuredHackathons = hackathons.slice(0, 4);
   const builderCount = BUILDERS_MENTORED_COUNT;
-  const workProject =
-    projects.find((project) => project.slug === "unoverse") ?? projects[0];
-  const craftProject =
-    projects.find((project) => project.slug === "hackshastra-website") ??
-    projects[1];
+  const { work: workProject, craft: craftProject } = aboutPracticeProjects(projects);
+  const texture = settings?.aboutImages?.paperTexture;
 
   return (
     <div className="about-page relative isolate overflow-hidden bg-[#090708] text-[#fffaf7]">
       <SeoJsonLd data={pageGraph("about")} />
       <section className="hero about-hero" aria-labelledby="about-title">
-        <div className={styles.texture} aria-hidden="true" />
+        <div
+          className={styles.texture}
+          style={texture ? { backgroundImage: `url(${JSON.stringify(texture.url)})` } : undefined}
+          aria-hidden="true"
+        />
         <div className="hero-grid about-hero-grid">
           <div className="about-hero-copy min-w-0">
             <p

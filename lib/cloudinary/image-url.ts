@@ -5,9 +5,10 @@ export function isCloudinaryImageUrl(value: string): boolean {
     return (
       url.protocol === "https:" &&
       url.hostname === "res.cloudinary.com" &&
+      !url.port &&
       !url.username &&
       !url.password &&
-      /^\/[^/]+\/image\/upload\//.test(url.pathname)
+      /^\/[^/]+\/image\/upload\/.+/.test(url.pathname)
     );
   } catch {
     return false;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { published, repos } from "@/lib/db";
+import { published, publicSettings, repos } from "@/lib/db";
+import { withProjectImages } from "@/lib/page-images";
 import ProjectGallery from "@/components/project-gallery";
 import WorkHero from "@/components/work/work-hero";
 import WorkMotion from "@/components/work/work-motion";
@@ -10,18 +11,20 @@ import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata("projects");
+export async function generateMetadata() {
+  return pageMetadata("projects", (await publicSettings())?.projectsImages?.share);
+}
 
 export default async function ProjectsPage() {
-  const items = await published(repos.projects);
+  const [items, settings] = await Promise.all([published(repos.projects), publicSettings()]);
   return (
     <div className="work-desk-surface">
       <SeoJsonLd data={pageGraph("projects")} />
       <WorkMotion className="work-paper relative overflow-hidden">
-        <WorkHero projects={items} />
+        <WorkHero projects={withProjectImages(items, settings?.projectsImages, "desk")} />
       </WorkMotion>
       <ContributionCity />
-      <ProjectGallery projects={items} />
+      <ProjectGallery projects={withProjectImages(items, settings?.projectsImages, "gallery")} />
       <WorkMotion className="work-desk-surface px-5 pt-5 pb-16 sm:px-9 sm:pb-20 lg:px-14">
         <section className="relative mx-auto flex max-w-[1440px] flex-col justify-between gap-8 rounded-sm border border-[#6b3030] bg-[#712e36] px-7 py-10 text-[#fffaf7] shadow-[0_18px_35px_-20px_#553b3280] [--work-focus:#edbd83] sm:px-10 sm:py-12 lg:flex-row lg:items-end lg:px-14">
           <span className="work-tape" aria-hidden="true" />

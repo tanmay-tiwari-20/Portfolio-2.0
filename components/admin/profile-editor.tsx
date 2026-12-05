@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
+import { DEFAULT_PORTRAIT } from "@/lib/page-images";
 import type { Profile } from "@/lib/validators/schemas";
 
-const DEFAULT_AVATAR_URL =
-  "https://res.cloudinary.com/dunacoujw/image/upload/b_rgb:07090e,f_auto,q_auto,w_1200/v1792423733/hero_ppp8ke.png";
+const DEFAULT_AVATAR_URL = DEFAULT_PORTRAIT.url;
 
 export default function ProfileEditor({
   profile,
@@ -96,11 +96,10 @@ export default function ProfileEditor({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="profile-editor-title" className="display text-2xl">
-            Hero & Profile Portrait
+            Profile details & default portrait
           </h2>
           <p className="form-help-text mt-1">
-            Configure the home page hero portrait with a Cloudinary link and
-            update your primary profile details.
+            Update your profile and the default portrait used by sections without a custom image.
           </p>
         </div>
         {dirty && (
@@ -142,7 +141,7 @@ export default function ProfileEditor({
         <fieldset className="space-y-6" disabled={saving}>
           <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
             <div className="space-y-3 rounded-xl border border-[#2d2d33] bg-[#141417] p-4">
-              <span className="form-note block">Hero Portrait Preview</span>
+              <span className="form-note block">Default portrait preview</span>
               <div className="aspect-[4/5] w-full overflow-hidden rounded-lg border border-[#2d2d33] bg-[#0b0b0d]">
                 {trimmedAvatar && !invalidAvatar ? (
                   // eslint-disable-next-line @next/next/no-img-element

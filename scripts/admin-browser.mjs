@@ -384,8 +384,8 @@ try {
           save: "Save Project",
           fields: {
             Description: "Browser acceptance draft.",
-            "Cover Image URL":
-              "https://images.unsplash.com/photo-1550745165-9bc0b252726f",
+            "Cover Image Cloudinary Link":
+              "https://res.cloudinary.com/demo/image/upload/sample.jpg",
           },
         },
         {
@@ -562,10 +562,7 @@ try {
     "About draft discard, failed save preservation, and successful save",
     async () => {
       await navigate(sections[5]);
-      const field = page.getByLabel("Main heading", { exact: false }).first();
-      const target = (await field.count())
-        ? field
-        : page.locator(".admin-card textarea").first();
+      const target = page.getByLabel(/^Section title/);
       const original = await target.inputValue();
       const draft = "Browser verification draft";
       await target.fill(draft);

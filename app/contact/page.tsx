@@ -1,14 +1,16 @@
 import { MapPin } from "lucide-react";
 import ContactMotion from "@/components/contact/contact-motion";
 import ContactChannels from "@/components/contact/contact-channels";
-import { published, publicSocials, repos } from "@/lib/db";
+import { published, publicSettings, publicSocials, repos } from "@/lib/db";
 import { resolveContactLinks } from "@/lib/contact-links";
 import "./contact.css";
 import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMetadata("contact");
+export async function generateMetadata() {
+  return pageMetadata("contact", (await publicSettings())?.contactImages?.share);
+}
 
 export default async function Contact() {
   const [socials, profiles] = await Promise.all([

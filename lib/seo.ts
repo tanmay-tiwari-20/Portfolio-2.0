@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { Profile, Project, SocialLink } from "@/lib/validators/schemas";
+import type { ImageAsset, Profile, Project, SocialLink } from "@/lib/validators/schemas";
 import { resolveContactLinks } from "@/lib/contact-links";
 import {
   HOME_SOCIAL_IMAGE_PATH,
@@ -40,8 +40,11 @@ function metadata(
   description: string,
   path: string,
   imageKey: string,
+  imageOverride?: ImageAsset,
 ): Metadata {
-  const image = socialImage(imageKey);
+  const image = imageOverride
+    ? { url: imageOverride.url, alt: imageOverride.alt || title, width: imageOverride.width, height: imageOverride.height }
+    : socialImage(imageKey);
   return {
     title: { absolute: title },
     description,
@@ -75,17 +78,18 @@ function metadata(
   };
 }
 
-export function pageMetadata(key: PublicPage): Metadata {
+export function pageMetadata(key: PublicPage, image?: ImageAsset): Metadata {
   const page = publicPages[key];
-  return metadata(page.title, page.description, page.path, key);
+  return metadata(page.title, page.description, page.path, key, image);
 }
 
-export function projectMetadata(project: Project): Metadata {
+export function projectMetadata(project: Project, image?: ImageAsset): Metadata {
   return metadata(
     `${project.title} | ${SITE_NAME}`,
     summarize(project.description),
     `/projects/${project.slug}`,
     `project-${project.slug}`,
+    image,
   );
 }
 

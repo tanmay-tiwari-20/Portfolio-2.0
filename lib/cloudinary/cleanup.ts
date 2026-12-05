@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { repos } from "@/lib/db";
+import { isCloudinaryImageUrl } from "./image-url";
 function collectPublicIds(value: unknown, output = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const item of value) collectPublicIds(item, output);
   else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) {
@@ -9,10 +10,11 @@ function collectPublicIds(value: unknown, output = new Set<string>()): Set<strin
   return output;
 }
 function collectImageUrls(value: unknown, output = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) for (const item of value) collectImageUrls(item, output);
-  else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) {
-    if (key === "url" && typeof item === "string") output.add(item);
-    else collectImageUrls(item, output);
+  if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) {
+      if (typeof item === "string" && (key === "url" || isCloudinaryImageUrl(item))) output.add(item);
+      else collectImageUrls(item, output);
+    }
   }
   return output;
 }

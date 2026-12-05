@@ -32,15 +32,19 @@ import {
   Sparkles,
   PanelBottom,
   Search,
+  LayoutGrid,
 } from "lucide-react";
 import SortableList from "@/components/admin/sortable-list";
-import AboutGalleryEditor from "@/components/admin/about-gallery-editor";
+import AboutGalleryEditor, { aboutEditorSections } from "@/components/admin/about-gallery-editor";
 import EventEditor from "@/components/admin/event-editor";
 import HomeFooterEditor from "@/components/admin/home-footer-editor";
 import ProjectScreenshotsEditor from "@/components/admin/project-screenshots-editor";
 import ProfileEditor from "@/components/admin/profile-editor";
 import HackathonMomentsEditor from "@/components/admin/hackathon-moments-editor";
 import HackShastraMediaEditor from "@/components/admin/hackshastra-media-editor";
+import PageImageEditor, { placementSettings, type PlacementTab } from "@/components/admin/page-image-editor";
+import { WorkspaceOverview, workspacePages, type PageEditorTab } from "@/components/admin/workspace-pages";
+import { homeFooterDefaults } from "@/lib/page-images";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { prepareEventPatch } from "@/lib/event-admin";
 import { publicPages } from "@/lib/site";
@@ -54,17 +58,17 @@ import type {
   SiteSettings,
 } from "@/lib/validators/schemas";
 
-type Tab =
-  | "projects"
-  | "experience"
-  | "hackathons"
-  | "events"
-  | "socials"
-  | "profile"
-  | "about"
-  | "hackathon-photos"
-  | "hackshastra-media"
-  | "footer";
+type Tab = PageEditorTab | "overview" | "experience";
+const tabIds = new Set<string>([
+  "overview",
+  "experience",
+  ...workspacePages.flatMap(({ editors }) => editors.map(([id]) => id)),
+]);
+function tabFromHash(hash: string): Tab | null {
+  if (!hash) return "overview";
+  if (tabIds.has(hash)) return hash as Tab;
+  return Object.hasOwn(aboutEditorSections, hash) ? "about" : null;
+}
 
 interface MongoStatus {
   success: boolean;
@@ -94,7 +98,7 @@ export default function AdminDashboard() {
     action: string;
     resolve: (answer: boolean) => void;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("projects");
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{
@@ -493,8 +497,8 @@ export default function AdminDashboard() {
       icon: Share2,
       count: socials.length,
     },
-    { id: "profile", label: "Hero & portrait", group: "media", icon: User },
-    { id: "about", label: "About & gallery", group: "media", icon: ImageIcon },
+    { id: "profile", label: "Profile details", group: "media", icon: User },
+    { id: "about", label: "About & images", group: "media", icon: ImageIcon },
     {
       id: "hackathon-photos",
       label: "Hackathon photos",
@@ -509,6 +513,19 @@ export default function AdminDashboard() {
     },
     { id: "footer", label: "Home footer", group: "media", icon: PanelBottom },
   ];
+  const activePage = workspacePages.find(({ editors }) => editors.some(([id]) => id === activeTab));
+  const placementTab = Object.hasOwn(placementSettings, activeTab) ? activeTab as PlacementTab : null;
+  const activeLabel = sections.find(({ id }) => id === activeTab)?.label
+    ?? activePage?.editors.find(([id]) => id === activeTab)?.[1]
+    ?? "Pages & images";
+  const saveSettings = (patch: Partial<SiteSettings>) =>
+    saveItem(
+      "settings",
+      settings
+        ? { id: settings.id, ...patch }
+        : { title: publicPages.home.title, description: publicPages.home.description, ...patch },
+      !settings,
+    );
   async function canLeave() {
     if (mutation.current || settingsBusy) return false;
     if (
@@ -537,43 +554,17 @@ export default function AdminDashboard() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   useEffect(() => {
-    const valid = [
-      "projects",
-      "experience",
-      "hackathons",
-      "events",
-      "socials",
-      "profile",
-      "about",
-      "hackathon-photos",
-      "hackshastra-media",
-      "footer",
-    ];
-    const initial = window.location.hash.slice(1);
-    if (valid.includes(initial)) {
+    const initial = tabFromHash(window.location.hash.slice(1));
+    if (initial && initial !== "overview") {
       // Restore a directly opened section without introducing a second route.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveTab(initial as Tab);
+      setActiveTab(initial);
     }
   }, []);
   useEffect(() => {
     const onBack = () => {
-      const requested = window.location.hash.slice(1);
-      const next = [
-        "projects",
-        "experience",
-        "hackathons",
-        "events",
-        "socials",
-        "profile",
-        "about",
-        "hackathon-photos",
-        "hackshastra-media",
-        "footer",
-      ].includes(requested)
-        ? (requested as Tab)
-        : "projects";
-      if (next === activeTab) return;
+      const next = tabFromHash(window.location.hash.slice(1));
+      if (!next || next === activeTab) return;
       if (settingsBusy || mutation.current || settingsDirty || isModalOpen) {
         window.history.pushState(null, "", "#" + activeTab);
         showToast(
@@ -583,10 +574,23 @@ export default function AdminDashboard() {
         return;
       }
       setActiveTab(next);
+      setSearchQuery("");
+      setFormError("");
+      setDrawerOpen(false);
     };
     window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
+    window.addEventListener("hashchange", onBack);
+    return () => {
+      window.removeEventListener("popstate", onBack);
+      window.removeEventListener("hashchange", onBack);
+    };
   }, [activeTab, settingsBusy, settingsDirty, isModalOpen, showToast]);
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (loaded && activeTab === "about" && Object.hasOwn(aboutEditorSections, anchor)) {
+      document.getElementById(anchor)?.scrollIntoView();
+    }
+  }, [activeTab, loaded]);
   async function refreshContent() {
     if (loading || !(await canLeave())) return;
     setEditorRevision((revision) => revision + 1);
@@ -663,6 +667,13 @@ export default function AdminDashboard() {
           </button>
         </div>
         <nav aria-label="Content sections">
+          <button type="button" onClick={() => void navigate("overview")}
+            className={`admin-nav-link admin-overview-link ${activeTab === "overview" ? "active" : ""}`}
+            aria-current={activeTab === "overview" ? "page" : undefined}
+          >
+            <LayoutGrid size={18} aria-hidden="true" />
+            <span>Pages &amp; images</span>
+          </button>
           <p className="admin-nav-label">Content</p>
           {sections
             .filter((section) => section.group === "content")
@@ -681,7 +692,7 @@ export default function AdminDashboard() {
                 )}
               </button>
             ))}
-          <p className="admin-nav-label">Pages &amp; Media</p>
+          <p className="admin-nav-label">Quick access</p>
           {sections
             .filter((section) => section.group === "media")
             .map(({ id, label, icon: Icon }) => (
@@ -711,9 +722,6 @@ export default function AdminDashboard() {
             <LogOut size={18} />
             <span>{loggingOut ? "Signing out…" : "Sign out"}</span>
           </button>
-          <p className="mt-5 px-3 text-xs text-[#a4a4ae]">
-            Your work, thoughtfully presented.
-          </p>
         </div>
       </aside>
       <div className="admin-main" inert={drawerOpen || undefined}>
@@ -730,10 +738,10 @@ export default function AdminDashboard() {
               <Menu size={20} />
             </button>
             <span className="hidden text-sm text-[#a4a4ae] sm:inline">
-              Workspace <span className="mx-3 text-[#55555e]">/</span>
+              {activePage?.label ?? "Workspace"} <span className="mx-3 text-[#777780]">/</span>
             </span>
             <h1 className="truncate text-sm font-medium">
-              {sections.find((section) => section.id === activeTab)?.label}
+              {activeLabel}
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -748,28 +756,28 @@ export default function AdminDashboard() {
               <RefreshCw size={17} className={loading ? "admin-spin" : ""} />
             </button>
             <Link
-              href="/"
+              href={activePage?.path ?? "/"}
               target="_blank"
               rel="noopener noreferrer"
               className="button button-secondary"
             >
-              <span className="hidden sm:inline">View portfolio</span>
+              <span className="hidden sm:inline">{activePage ? "View page" : "View portfolio"}</span>
               <ArrowUpRight size={17} />
-              <span className="sr-only sm:hidden">View portfolio</span>
+              <span className="sr-only sm:hidden">{activePage ? "View page" : "View portfolio"}</span>
             </Link>
           </div>
         </header>
         <div className="admin-page-content" aria-busy={loading}>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-[#a4a4ae]">
-            <span>PORTFOLIO / CONTENT STUDIO</span>
-            <span>
-              {loading
-                ? "Syncing content…"
-                : settingsDirty
-                  ? "Unsaved changes"
-                  : "Changes go live when saved"}
-            </span>
-          </div>
+          {loaded && activePage && (
+            <nav className="admin-page-tabs" aria-label={`${activePage.label} editors`}>
+              {activePage.editors.map(([id, label]) => (
+                <button key={id} type="button" onClick={() => void navigate(id)}
+                  aria-current={activeTab === id ? "page" : undefined}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
           {loadError && (
             <div role="alert" className="admin-empty mb-6">
               <AlertCircle size={22} />
@@ -799,6 +807,20 @@ export default function AdminDashboard() {
           )}
           {loaded && (
             <>
+              {activeTab === "overview" && <WorkspaceOverview onNavigate={(tab) => void navigate(tab)} />}
+              {placementTab && (
+                <PageImageEditor
+                  key={`${placementTab}-${editorRevision}`}
+                  tab={placementTab}
+                  profile={profile}
+                  projects={projects}
+                  settings={settings}
+                  saving={loading}
+                  error={formError}
+                  onDirtyChange={setSettingsDirty}
+                  onSave={(images) => saveSettings({ [placementSettings[placementTab]]: images })}
+                />
+              )}
               {/* ==================== TAB 1: PROJECTS ==================== */}
               {activeTab === "projects" && (
                 <section className="admin-content-card">
@@ -1799,16 +1821,16 @@ export default function AdminDashboard() {
               )}
 
               {/* ==================== ABOUT PAGE ==================== */}
-              {activeTab === "about" && settings && (
+              {activeTab === "about" && (
                 <AboutGalleryEditor
-                  key={`${settings.updatedAt}-${editorRevision}`}
+                  key={`${settings?.updatedAt}-${editorRevision}`}
                   onDirtyChange={setSettingsDirty}
                   onBusyChange={setSettingsBusy}
-                  value={settings.aboutPopOut}
-                  moments={settings.aboutMoments}
-                  practiceImage={settings.aboutPracticeImage}
-                  practiceImage2={settings.aboutPracticeImage2}
-                  aboutPage={settings.aboutPage}
+                  value={settings?.aboutPopOut}
+                  moments={settings?.aboutMoments}
+                  practiceImage={settings?.aboutPracticeImage}
+                  practiceImage2={settings?.aboutPracticeImage2}
+                  aboutPage={settings?.aboutPage}
                   projects={projects}
                   profileImage={profile?.avatar}
                   onSave={(
@@ -1818,66 +1840,48 @@ export default function AdminDashboard() {
                     aboutPracticeImage2,
                     aboutPage,
                   ) =>
-                    saveItem(
-                      "settings",
-                      {
-                        id: settings.id,
-                        aboutPopOut,
-                        aboutMoments,
-                        aboutPracticeImage,
-                        aboutPracticeImage2,
-                        aboutPage,
-                      },
-                      false,
-                    )
+                    saveSettings({
+                      aboutPopOut,
+                      aboutMoments,
+                      aboutPracticeImage,
+                      aboutPracticeImage2,
+                      aboutPage,
+                    })
                   }
                 />
               )}
 
-              {activeTab === "hackathon-photos" && (
+              {(activeTab === "hackathon-photos" || activeTab === "home-hackathon-photos") && (
                 <HackathonMomentsEditor
-                  key={`${settings?.updatedAt}-${editorRevision}`}
-                  moments={settings?.hackathonMoments}
+                  key={`${activeTab}-${settings?.updatedAt}-${editorRevision}`}
+                  home={activeTab === "home-hackathon-photos"}
+                  moments={(activeTab === "home-hackathon-photos" ? settings?.homeHackathonMoments : settings?.hackathonsHeroMoments) ?? settings?.hackathonMoments}
                   saving={loading}
                   error={formError}
                   onDirtyChange={setSettingsDirty}
                   onSave={(hackathonMoments) =>
-                    saveItem(
-                      "settings",
-                      settings
-                        ? { id: settings.id, hackathonMoments }
-                        : {
-                            id: undefined,
-                            title: publicPages.home.title,
-                            description: publicPages.home.description,
-                            hackathonMoments,
-                          },
-                      !settings,
-                    )
+                    saveSettings(activeTab === "home-hackathon-photos"
+                      ? { homeHackathonMoments: hackathonMoments }
+                      : { hackathonsHeroMoments: hackathonMoments })
                   }
                 />
               )}
 
-              {activeTab === "hackshastra-media" && (
+              {(activeTab === "hackshastra-media" || activeTab === "home-hackshastra-media") && (
                 <HackShastraMediaEditor
-                  key={`${settings?.updatedAt}-${editorRevision}`}
-                  images={settings?.hackshastraImages}
+                  key={`${activeTab}-${settings?.updatedAt}-${editorRevision}`}
+                  home={activeTab === "home-hackshastra-media"}
+                  images={{
+                    ...settings?.hackshastraImages,
+                    ...(activeTab === "home-hackshastra-media" ? settings?.homeHackshastraImages : settings?.hackshastraPageImages),
+                  }}
                   saving={loading}
                   error={formError}
                   onDirtyChange={setSettingsDirty}
-                  onSave={(hackshastraImages) =>
-                    saveItem(
-                      "settings",
-                      settings
-                        ? { id: settings.id, hackshastraImages }
-                        : {
-                            id: undefined,
-                            title: publicPages.home.title,
-                            description: publicPages.home.description,
-                            hackshastraImages,
-                          },
-                      !settings,
-                    )
+                  onSave={(images) =>
+                    saveSettings(activeTab === "home-hackshastra-media"
+                      ? { homeHackshastraImages: images }
+                      : { hackshastraPageImages: images })
                   }
                 />
               )}
@@ -1886,24 +1890,12 @@ export default function AdminDashboard() {
                 <HomeFooterEditor
                   key={`${settings?.updatedAt}-${editorRevision}`}
                   images={settings?.homeFooterImages}
+                  defaults={homeFooterDefaults(profile?.avatar, settings?.hackathonMoments)}
                   saving={loading}
                   error={formError}
                   onDirtyChange={setSettingsDirty}
                   onBusyChange={setSettingsBusy}
-                  onSave={(homeFooterImages) =>
-                    saveItem(
-                      "settings",
-                      settings
-                        ? { id: settings.id, homeFooterImages }
-                        : {
-                            id: undefined,
-                            title: publicPages.home.title,
-                            description: publicPages.home.description,
-                            homeFooterImages,
-                          },
-                      !settings,
-                    )
-                  }
+                  onSave={(homeFooterImages) => saveSettings({ homeFooterImages })}
                 />
               )}
 
@@ -2066,6 +2058,9 @@ export default function AdminDashboard() {
                               cover: {
                                 ...editingProject.cover,
                                 url: e.target.value,
+                                publicId: undefined,
+                                width: undefined,
+                                height: undefined,
                                 alt:
                                   editingProject.cover?.alt ||
                                   editingProject.title ||
@@ -2099,6 +2094,7 @@ export default function AdminDashboard() {
                             setEditingProject({
                               ...editingProject,
                               cover: {
+                                ...editingProject.cover,
                                 url: editingProject.cover?.url || "",
                                 alt: e.target.value,
                               },

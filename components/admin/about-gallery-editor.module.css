@@ -138,11 +138,6 @@
   font-size: 12px;
 }
 
-.pageOrder a span {
-  color: var(--theme-red-hover);
-  font-size: 11px;
-}
-
 .pageOrder a:hover {
   color: var(--theme-red-hover);
 }

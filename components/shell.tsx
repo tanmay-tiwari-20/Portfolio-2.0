@@ -24,7 +24,7 @@ const navItems = [
   { label: "Contact", href: "/contact", sublabel: "Direct Communication" },
 ];
 
-export function SiteNav({ socials }: { socials: SocialLink[] }) {
+export function SiteNav({ socials, brandIcon = "/icon.svg" }: { socials: SocialLink[]; brandIcon?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   if (pathname?.startsWith("/secret-admin")) return null;
@@ -34,12 +34,13 @@ export function SiteNav({ socials }: { socials: SocialLink[] }) {
       {/* Brand: Pure SVG Icon & Clean Name */}
       <Link className="clean-brand" href="/" aria-label="Tanmay Tiwari">
         <Image
-          src="/icon.svg"
+          src={brandIcon}
           alt="Tanmay Tiwari"
           width={30}
           height={30}
           className="brand-logo-icon"
           priority
+          unoptimized
         />
         <span className="brand-name-title">
           TANMAY <span className="brand-name-accent">TIWARI</span>

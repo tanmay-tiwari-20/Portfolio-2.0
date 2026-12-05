@@ -6,7 +6,7 @@ import { SiteNav, Footer } from "@/components/shell";
 import PageTransition from "@/components/animations/page-transition";
 import SitePreloader from "@/components/animations/site-preloader";
 import { PRELOADER_BOOTSTRAP } from "@/lib/preloader-bootstrap";
-import { publicSocials, published, repos } from "@/lib/db";
+import { publicSettings, publicSocials, published, repos } from "@/lib/db";
 import SiteAnalytics from "@/components/site-analytics";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import SeoJsonLd from "@/components/seo-json-ld";
@@ -38,27 +38,27 @@ const inter = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: publicPages.home.title, template: `%s | ${SITE_NAME}` },
-  description: publicPages.home.description,
-  metadataBase: new URL(SITE_URL),
-  applicationName: SITE_NAME,
-  icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
-    apple: "/icon.svg",
-  },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const icon = (await publicSettings())?.siteImages?.favicon?.url ?? "/icon.svg";
+  return {
+    title: { default: publicPages.home.title, template: `%s | ${SITE_NAME}` },
+    description: publicPages.home.description,
+    metadataBase: new URL(SITE_URL),
+    applicationName: SITE_NAME,
+    icons: { icon, shortcut: icon, apple: icon },
+    robots: { index: true, follow: true },
+  };
+}
 
 export default async function RootLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [profile, socials] = await Promise.all([
+  const [profile, socials, settings] = await Promise.all([
     published(repos.profile).then(([item]) => item),
     publicSocials(),
+    publicSettings(),
   ]);
   return (
     <html
@@ -76,6 +76,8 @@ export default async function RootLayout({
           name={profile?.name || "Tanmay Tiwari"}
           location={profile?.location || "New Delhi, India"}
           role={profile?.role || "Creative Developer & Community Builder"}
+          personIcon={settings?.siteImages?.introIcon?.url}
+          communityIcon={settings?.siteImages?.introCommunity?.url}
         />
         <div data-preloader-page>
           <a className="skip-link" href="#main">
@@ -84,7 +86,7 @@ export default async function RootLayout({
           <SiteAnalytics />
           <SpeedInsights />
           <PageTransition>
-            <SiteNav socials={socials} />
+            <SiteNav socials={socials} brandIcon={settings?.siteImages?.headerLogo?.url} />
             <main id="main">{children}</main>
             <Footer name={profile?.name} email={profile?.email} />
           </PageTransition>
