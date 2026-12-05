@@ -12,7 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { getOptimizedUrl } from "@/lib/cloudinary/urls";
-import { hackathonMoments } from "@/data/hackathon-moments";
+import type { ResolvedHackathonMoment } from "@/lib/hackathon-moments";
 import type { Hackathon } from "@/lib/validators/schemas";
 import type {
   PaperCrumpleProps,
@@ -26,19 +26,22 @@ const useIsomorphicLayoutEffect =
 export default function HomeHackathonsJourney({
   events,
   email,
+  moments: hackathonMoments,
 }: {
   events: StoryEvent[];
   email: string;
+  moments: ResolvedHackathonMoment[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
   const photoStageRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLDivElement>(null);
   const throwTimerRef = useRef<number | null>(null);
-  const preloadedImagesRef = useRef(new Map<number, HTMLImageElement>());
+  const preloadedImagesRef = useRef(new Map<string, HTMLImageElement>());
   const [PaperCrumple, setPaperCrumple] =
     useState<ComponentType<PaperCrumpleProps> | null>(null);
-  const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+  const [sceneIndex, setActiveSceneIndex] = useState(0);
+  const activeSceneIndex = sceneIndex % hackathonMoments.length;
   const [isThrowing, setIsThrowing] = useState(false);
   const [throwVector, setThrowVector] = useState({ x: 1, y: 0 });
   const [throwOffset, setThrowOffset] = useState({ x: 0, y: 0 });
@@ -75,21 +78,22 @@ export default function HomeHackathonsJourney({
     if (!PaperCrumple) return;
 
     const nextIndex = (activeSceneIndex + 1) % hackathonMoments.length;
-    for (const [index, image] of preloadedImagesRef.current) {
-      if (index === activeSceneIndex || index === nextIndex) continue;
-      preloadedImagesRef.current.delete(index);
+    const nextSrc = hackathonMoments[nextIndex].src;
+    for (const [src, image] of preloadedImagesRef.current) {
+      if (src === activeMoment.src || src === nextSrc) continue;
+      preloadedImagesRef.current.delete(src);
       image.removeAttribute("src");
     }
-    if (preloadedImagesRef.current.has(nextIndex)) return;
+    if (preloadedImagesRef.current.has(nextSrc)) return;
 
     const nextImage = new window.Image();
     nextImage.crossOrigin = "anonymous";
     nextImage.decoding = "async";
     nextImage.fetchPriority = "low";
-    nextImage.src = getOptimizedUrl(hackathonMoments[nextIndex].src, 1920);
-    preloadedImagesRef.current.set(nextIndex, nextImage);
+    nextImage.src = getOptimizedUrl(nextSrc, 1920);
+    preloadedImagesRef.current.set(nextSrc, nextImage);
     void nextImage.decode?.().catch(() => undefined);
-  }, [PaperCrumple, activeSceneIndex]);
+  }, [PaperCrumple, activeMoment.src, activeSceneIndex, hackathonMoments]);
 
   useEffect(() => {
     const intro = sectionRef.current?.querySelector<HTMLElement>(
