@@ -13,7 +13,11 @@ import CinematicFooter from "@/components/cinematic-footer";
 import footerStyles from "@/components/cinematic-footer.module.css";
 import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import { resolveHackShastraImages } from "@/lib/hackshastra-images";
-import { DEFAULT_PORTRAIT, homeFooterDefaults, withProjectImages } from "@/lib/page-images";
+import {
+  DEFAULT_PORTRAIT,
+  homeFooterDefaults,
+  withProjectImages,
+} from "@/lib/page-images";
 import { getPortfolioMetrics } from "@/lib/profile-metrics";
 import { getProjectArtDirection } from "@/lib/work-content";
 import { pageMetadata, pageGraph } from "@/lib/seo";
@@ -41,21 +45,27 @@ export default async function Home() {
     ? person.stats
     : getPortfolioMetrics(projects, experience);
   const featured = withProjectImages(
-    projects.filter((p) => p.featured).slice(0, 4), settings?.homeImages, "selected",
+    projects.filter((p) => p.featured).slice(0, 4),
+    settings?.homeImages,
+    "selected",
   );
   const hackathonStoryEvents = hackathons
     .filter((event) => event.role === "Judge" || event.role === "Mentor")
     .map(({ id, name, role, link }) => ({ id, name, role, link }));
   const fullName = (person?.name || "Tanmay Tiwari").trim() || "Tanmay Tiwari";
-  const defaultPortrait = person?.avatar ?? { ...DEFAULT_PORTRAIT, alt: `Portrait of ${fullName}` };
+  const defaultPortrait = person?.avatar ?? {
+    ...DEFAULT_PORTRAIT,
+    alt: `Portrait of ${fullName}`,
+  };
   const portrait = settings?.homeImages?.portrait ?? defaultPortrait;
   const footerImages = settings?.homeFooterImages;
   const hackathonMoments = resolveHackathonMoments(
     settings?.homeHackathonMoments ?? settings?.hackathonMoments,
   );
-  const hackshastraImages = resolveHackShastraImages(
-    { ...settings?.hackshastraImages, ...settings?.homeHackshastraImages },
-  );
+  const hackshastraImages = resolveHackShastraImages({
+    ...settings?.hackshastraImages,
+    ...settings?.homeHackshastraImages,
+  });
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts.shift() || "Tanmay";
   const lastName = nameParts.join(" ");

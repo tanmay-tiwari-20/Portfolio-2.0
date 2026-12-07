@@ -8,7 +8,7 @@ import SitePreloader from "@/components/animations/site-preloader";
 import { PRELOADER_BOOTSTRAP } from "@/lib/preloader-bootstrap";
 import { publicSettings, publicSocials, published, repos } from "@/lib/db";
 import SiteAnalytics from "@/components/site-analytics";
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import SeoJsonLd from "@/components/seo-json-ld";
 import { globalGraph } from "@/lib/seo";
 import { publicPages, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -39,7 +39,8 @@ const inter = localFont({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const icon = (await publicSettings())?.siteImages?.favicon?.url ?? "/icon.svg";
+  const icon =
+    (await publicSettings())?.siteImages?.favicon?.url ?? "/icon.svg";
   return {
     title: { default: publicPages.home.title, template: `%s | ${SITE_NAME}` },
     description: publicPages.home.description,
@@ -86,7 +87,10 @@ export default async function RootLayout({
           <SiteAnalytics />
           <SpeedInsights />
           <PageTransition>
-            <SiteNav socials={socials} brandIcon={settings?.siteImages?.headerLogo?.url} />
+            <SiteNav
+              socials={socials}
+              brandIcon={settings?.siteImages?.headerLogo?.url}
+            />
             <main id="main">{children}</main>
             <Footer name={profile?.name} email={profile?.email} />
           </PageTransition>
