@@ -3,13 +3,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { motion, useMotionValue } from "framer-motion";
 import { waitForPreloaderReady } from "@/lib/preloader-ready";
 import { hackshastra } from "@/data/hackshastra";
 import type { PreloaderExitDetail } from "./page-transition";
 import styles from "./site-preloader.module.css";
-
-const COUNT_DURATION_MS = 3000;
 
 type IntroDetails = {
   name: string;
@@ -114,8 +111,6 @@ export default function SitePreloader(details: IntroDetails) {
   const [active, setActive] = useState(true);
   const [handingOff, setHandingOff] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
-  const number = useRef<HTMLSpanElement>(null);
-  const progress = useMotionValue(0);
   const finish = useRef<() => void>(() => {});
   const excluded = pathname?.startsWith("/secret-admin");
   const [initiallyExcluded] = useState(excluded);
@@ -143,19 +138,13 @@ export default function SitePreloader(details: IntroDetails) {
     const wasInert = page.inert;
     page.inert = true;
     page.setAttribute("aria-busy", "true");
-    const start = Number(html.dataset.preloaderStartedAt) || performance.now();
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let exitTimer = 0;
     let controllerTimer = 0;
-    let counterTimer = 0;
     let paintTimer = 0;
-    let counterFrame = 0;
+    let paintFrame = 0;
     let done = false;
-    let resourcesReady = false;
-    let target = 0;
-    let exiting = false;
     let handoffStarted = false;
-    let previousTick = performance.now();
 
     const warm = () => {
       if (!signal.aborted)
@@ -165,23 +154,14 @@ export default function SitePreloader(details: IntroDetails) {
     window.addEventListener("portfolio:preloader-controller-ready", warm, {
       signal,
     });
-    const unsubscribe = progress.on("change", (value) => {
-      if (number.current)
-        number.current.textContent = String(
-          Math.floor(value * 100 + 0.000001),
-        ).padStart(2, "0");
-    });
-    signal.addEventListener("abort", unsubscribe, { once: true });
-
     const release = (event?: Event) => {
       if (done || signal.aborted) return;
       done = true;
       clearTimeout(exitTimer);
       clearTimeout(controllerTimer);
-      clearTimeout(counterTimer);
       clearTimeout(paintTimer);
       clearTimeout(warmTimer);
-      cancelAnimationFrame(counterFrame);
+      cancelAnimationFrame(paintFrame);
       html.classList.remove("portfolio-loading");
       html.dataset.preloaderState = "complete";
       html.dataset.preloaderComplete = "true";
@@ -234,7 +214,7 @@ export default function SitePreloader(details: IntroDetails) {
       if (handoffStarted || done || signal.aborted) return;
       handoffStarted = true;
       clearTimeout(paintTimer);
-      cancelAnimationFrame(counterFrame);
+      cancelAnimationFrame(paintFrame);
       if (requestHandoff()) return;
       // A fast cached page may finish before the route controller hydrates.
       // Wait for its explicit handshake instead of occasionally dropping the effect.
@@ -251,38 +231,18 @@ export default function SitePreloader(details: IntroDetails) {
       }, 2000);
     };
 
-    const count = () => {
-      if (signal.aborted || done) return;
-      const now = performance.now();
-      const current = progress.get();
-      // Follow a three-second clock, smoothing delayed readiness updates.
-      // Bound catch-up after long tasks instead of requiring 100 separate frames.
-      const timedTarget = Math.min(
-        target,
-        Math.max(0, (now - start) / COUNT_DURATION_MS),
-      );
-      const next = preference.matches
-        ? target
-        : Math.min(
-            timedTarget,
-            current + Math.min(Math.max(now - previousTick, 0) * 0.00075, 0.04),
-          );
-      previousTick = now;
-      if (next > current) progress.set(next);
-      if (resourcesReady && next >= 1) {
-        if (!exiting) {
-          exiting = true;
-          setHandingOff(true);
-          // Paint 100%, then hand off immediately without an extra display hold.
-          counterFrame = requestAnimationFrame(() => {
-            counterFrame = requestAnimationFrame(handoff);
-          });
-          paintTimer = window.setTimeout(handoff, 100);
-        }
-        return;
-      }
-      counterTimer = window.setTimeout(count, 16);
+    const counted = () => {
+      setHandingOff(true);
+      // Give 100% a paint before Spider captures the cover.
+      paintFrame = requestAnimationFrame(() => {
+        paintFrame = requestAnimationFrame(handoff);
+      });
+      paintTimer = window.setTimeout(handoff, 100);
     };
+    window.addEventListener("portfolio:preloader-counted", counted, {
+      once: true,
+      signal,
+    });
     window.addEventListener("portfolio:preloader-complete", release, {
       signal,
     });
@@ -295,19 +255,11 @@ export default function SitePreloader(details: IntroDetails) {
       { signal },
     );
     window.dispatchEvent(new Event("portfolio:preloader-hydrated"));
-    counterTimer = window.setTimeout(count, 0);
 
-    void waitForPreloaderReady({
-      root: page,
-      signal,
-      onProgress: (value) => {
-        if (!signal.aborted && !done) target = Math.max(target, value);
-      },
-    })
+    void waitForPreloaderReady({ root: page, signal })
       .then(() => {
-        if (signal.aborted || done) return;
-        resourcesReady = true;
-        target = 1;
+        if (!signal.aborted)
+          window.dispatchEvent(new Event("portfolio:preloader-ready"));
       })
       .catch(release);
 
@@ -315,15 +267,14 @@ export default function SitePreloader(details: IntroDetails) {
       controller.abort();
       clearTimeout(exitTimer);
       clearTimeout(controllerTimer);
-      clearTimeout(counterTimer);
       clearTimeout(paintTimer);
       clearTimeout(warmTimer);
-      cancelAnimationFrame(counterFrame);
+      cancelAnimationFrame(paintFrame);
       page.inert = wasInert;
       page.removeAttribute("aria-busy");
       finish.current = () => {};
     };
-  }, [initiallyExcluded, progress]);
+  }, [initiallyExcluded]);
 
   if (excluded || !active) return null;
 
@@ -344,7 +295,7 @@ export default function SitePreloader(details: IntroDetails) {
             <span /> A FEW THINGS ABOUT ME
           </p>
           <div className={styles.counter} aria-hidden="true">
-            <span ref={number} data-preloader-progress>
+            <span data-preloader-progress suppressHydrationWarning>
               00
             </span>
             <span className={styles.percent}>%</span>
@@ -355,7 +306,7 @@ export default function SitePreloader(details: IntroDetails) {
             <span>a little more human.</span>
           </p>
           <div className={styles.centerRule} aria-hidden="true">
-            <motion.div style={{ scaleX: progress }} />
+            <div data-preloader-bar suppressHydrationWarning />
           </div>
         </div>
         <span className={styles.particleOne} aria-hidden="true" />

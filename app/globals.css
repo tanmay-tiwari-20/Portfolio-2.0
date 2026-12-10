@@ -4657,6 +4657,11 @@ textarea:focus-visible {
   border-left: 1px solid rgba(255, 250, 247, 0.46);
 }
 
+.hackshastra-story-impact [data-hs-count] {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
 .hackshastra-story-impact-heading {
   display: grid;
   grid-template-columns: 1fr;
@@ -4684,7 +4689,6 @@ textarea:focus-visible {
 
 .hackshastra-story-impact-feature strong {
   color: var(--theme-paper);
-  font-family: var(--font-display);
   font-size: clamp(64px, 7.2vw, 92px);
   font-weight: 800;
   letter-spacing: -0.085em;
@@ -4721,7 +4725,6 @@ textarea:focus-visible {
 
 .hackshastra-story-impact-stat strong {
   color: var(--theme-paper);
-  font-family: var(--font-display);
   font-size: clamp(36px, 4.7vw, 58px);
   font-weight: 800;
   letter-spacing: -0.075em;

@@ -121,6 +121,9 @@
   line-height: 0.98;
   animation: counter-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.counter > [data-preloader-progress] {
+  font-family: var(--font-body);
+}
 .percent {
   margin-left: 0.18em;
   color: var(--theme-red);
@@ -146,6 +149,7 @@
 .centerRule > div {
   height: 100%;
   background: var(--theme-red);
+  transform: scaleX(0);
   transform-origin: left;
 }
 .cards {

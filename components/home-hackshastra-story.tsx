@@ -13,6 +13,8 @@ type Props = {
   storyPhotos: HackShastraStoryPhoto[];
 };
 
+const formatCount = new Intl.NumberFormat("en-US").format;
+
 export default function HomeHackShastraStory({
   founderName = "Tanmay Tiwari",
   logo,
@@ -76,6 +78,7 @@ export default function HomeHackShastraStory({
     let disposed = false;
     let animeReverted = false;
     let context: { revert: () => void } | undefined;
+    let counterObserver: IntersectionObserver | undefined;
     let layoutObserver: ResizeObserver | undefined;
     let resizeHandler: (() => void) | undefined;
     const hashNavigationFrame =
@@ -89,6 +92,7 @@ export default function HomeHackShastraStory({
     const revertAnime = () => {
       if (animeReverted) return;
       animeReverted = true;
+      counterObserver?.disconnect();
       animations.forEach((animation) => animation.revert());
       observers.forEach((observer) => observer.revert());
     };
@@ -181,43 +185,44 @@ export default function HomeHackShastraStory({
               );
             });
 
+            const countAnimations = new Map<
+              Element,
+              ReturnType<typeof animate>
+            >();
+            const observer = new IntersectionObserver((entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                observer.unobserve(entry.target);
+                countAnimations.get(entry.target)?.play();
+                countAnimations.delete(entry.target);
+              }
+            });
+            counterObserver = observer;
+
             counterItems.forEach((item) => {
               const target = Number(item.dataset.hsCount);
-              if (!Number.isFinite(target)) return;
+              const text = item.firstChild;
+              if (!Number.isFinite(target) || !(text instanceof Text)) return;
 
               const suffix = item.dataset.hsSuffix ?? "+";
               const counter = { value: 0 };
+              let displayed = 0;
+              text.data = `0${suffix}`;
               const animation = animate(counter, {
                 value: target,
-                modifier: Math.round,
-                duration: 1350,
-                ease: "out(3)",
+                modifier: Math.floor,
+                duration: Math.min(1350, target * 60),
+                ease: "linear",
                 autoplay: false,
                 onUpdate: () => {
-                  item.textContent = `${counter.value.toLocaleString("en-US")}${suffix}`;
+                  if (counter.value === displayed) return;
+                  displayed = counter.value;
+                  text.data = `${formatCount(displayed)}${suffix}`;
                 },
               });
               animations.push(animation);
-
-              const bounds = item.getBoundingClientRect();
-              const alreadyVisible =
-                bounds.top < window.innerHeight && bounds.bottom > 0;
-              if (alreadyVisible) {
-                animation.play();
-                return;
-              }
-
-              item.textContent = `0${suffix}`;
-              observers.push(
-                onScroll({
-                  target: item,
-                  axis: "y",
-                  enter: { target: "start", container: "88%" },
-                  leave: { target: "start", container: "62%" },
-                  repeat: false,
-                  onEnter: () => animation.play(),
-                }),
-              );
+              countAnimations.set(item, animation);
+              observer.observe(item);
             });
           }
 
@@ -248,7 +253,7 @@ export default function HomeHackShastraStory({
         counterItems.forEach((item) => {
           const target = Number(item.dataset.hsCount);
           if (Number.isFinite(target)) {
-            item.textContent = `${target.toLocaleString("en-US")}${item.dataset.hsSuffix ?? "+"}`;
+            item.textContent = `${formatCount(target)}${item.dataset.hsSuffix ?? "+"}`;
           }
         });
       });

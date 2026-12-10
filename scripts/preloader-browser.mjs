@@ -464,6 +464,7 @@ async function lifecycleCases(browser) {
     "failed-image",
     "stalled-image",
     "noncritical-image",
+    "delayed-hydration",
   ]) {
     if (!wants("lifecycle", kind)) continue;
     const test = await makePage(browser, {
@@ -473,7 +474,34 @@ async function lifecycleCases(browser) {
       ...(kind === "noncritical-image" ? { reducedMotion: "reduce" } : {}),
     });
     try {
-      await test.page.goto(base, { waitUntil: "domcontentloaded" });
+      if (kind === "delayed-hydration") {
+        const scripts = Promise.withResolvers();
+        await test.page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+          await scripts.promise;
+          await route.continue();
+        });
+        try {
+          await test.page.goto(base, { waitUntil: "commit" });
+          await test.page.waitForFunction(
+            () =>
+              document.querySelector("[data-preloader-progress]")?.textContent ===
+              "99",
+            null,
+            { timeout: 5000 },
+          );
+          assert.equal(
+            await test.page
+              .locator("html")
+              .getAttribute("data-preloader-controller-ready"),
+            null,
+            `${kind}: counter reaches 99 before hydration`,
+          );
+        } finally {
+          scripts.resolve();
+        }
+      } else {
+        await test.page.goto(base, { waitUntil: "domcontentloaded" });
+      }
       const state = await complete(test.page, kind);
       if (kind !== "noncritical-image") assertSmoothProgress(state, kind);
       report.cases.push({

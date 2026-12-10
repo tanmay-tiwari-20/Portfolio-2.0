@@ -6,15 +6,15 @@ At completion, the existing Spider scene pulls away a captured image of the intr
 
 ## Files and customization
 
-- `components/animations/site-preloader.tsx`: card copy, supplied profile fields, counter, initial-document lifecycle. `COUNT_DURATION_MS` targets 3000ms from the bootstrap rather than hydration, with no additional display hold at 100%.
+- `components/animations/site-preloader.tsx` handles card copy, supplied profile fields, readiness and handoff.
 - `components/animations/site-preloader.module.css`: cards, stagger, breakpoints, colors and typography. Change the existing theme variables rather than adding another palette.
 - `lib/preloader-ready.ts`: readiness and abortable listeners; unit tests run with `npm run test:preloader`.
-- `lib/preloader-bootstrap.ts`: before-paint loading marker and independent fail-open watchdog.
+- `lib/preloader-bootstrap.ts` starts the three-second counter before paint and manages the fail-open watchdog.
 - `components/animations/page-transition.tsx`: optional initial-intro entry point into the existing Spider scene.
 
 ## Readiness and recovery
 
-The percentage represents completed preparation tasks, not downloaded bytes. A continuous counter targets three seconds from first appearance while following readiness, using a lightweight timer and small, time-based catch-up steps so late callbacks do not require another full counting cycle. Long main-thread stalls can still extend the target, but no artificial hold is added. It accounts for the committed DOM, the display/body fonts actually used, first-viewport eager images, intro logos and two paint opportunities. Offscreen images, lazy media, analytics and optional portrait WebGL do not hold the intro. Rejected assets settle; a shared 2400ms asset deadline releases stalled resources. The final 100% marks the completed readiness decision, including any fallback.
+The counter starts before React hydrates and advances on animation frames. It targets three seconds from first appearance, bounds catch-up after dropped frames, and reaches 100% once critical readiness settles. Readiness accounts for the committed DOM, the display/body fonts actually used, first-viewport eager images, intro logos and two paint opportunities. Offscreen images, lazy media, analytics and optional portrait WebGL do not hold the intro. Rejected assets settle, and a shared 2400ms asset deadline releases stalled resources.
 
 The bootstrap releases a document that never hydrates within eight seconds and refreshes that bound when the controller hydrates. Fonts, logo bytes and shaders warm before handoff. A late route controller gets a two-second handshake window; accepted Spider handoffs have a separate ten-second watchdog. Intro scene preparation has a three-second deadline, and the unchanged animation lasts about 4.3 seconds. These deadlines only bound failures; they do not add display time. Errors, hidden-page navigation, Escape during the flight and reduced-motion changes release cleanly. All readiness, animation and lifecycle listeners are canceled. Only the HTML element is scroll-locked, preserving sticky layouts. An independent inert wrapper avoids ownership conflicts with route transitions.
 

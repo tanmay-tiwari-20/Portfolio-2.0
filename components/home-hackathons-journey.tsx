@@ -246,8 +246,8 @@ export default function HomeHackathonsJourney({
   }
 
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+    const photoStage = photoStageRef.current;
+    if (!photoStage) return;
 
     const motionPreference = window.matchMedia(
       "(prefers-reduced-motion: no-preference)",
@@ -256,7 +256,7 @@ export default function HomeHackathonsJourney({
     let disposed = false;
     let loading = false;
 
-    const observeSection = () => {
+    const observePhoto = () => {
       observer?.disconnect();
       observer = undefined;
 
@@ -291,16 +291,17 @@ export default function HomeHackathonsJourney({
         },
         { rootMargin: "240px 0px" },
       );
-      observer.observe(section);
+      // Keep mesh setup out of the preceding stats' entrance.
+      observer.observe(photoStage);
     };
 
-    observeSection();
-    motionPreference.addEventListener("change", observeSection);
+    observePhoto();
+    motionPreference.addEventListener("change", observePhoto);
 
     return () => {
       disposed = true;
       observer?.disconnect();
-      motionPreference.removeEventListener("change", observeSection);
+      motionPreference.removeEventListener("change", observePhoto);
       if (throwTimerRef.current !== null) {
         window.clearTimeout(throwTimerRef.current);
       }
