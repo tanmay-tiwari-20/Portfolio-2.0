@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import { hackshastra } from "@/data/hackshastra";
 import {
   resolveHackShastraImages,
@@ -95,7 +96,7 @@ export default function FoundersLineup({
             ✳
           </span>
           <span>
-            Different minds.
+            <T>Different minds.</T>
             <br />A shared beginning.
           </span>
         </p>

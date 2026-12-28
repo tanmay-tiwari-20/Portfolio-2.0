@@ -5,6 +5,7 @@ import { createWeb } from "./web";
 import {
   createAdaptiveResolution,
   getTransitionResolution,
+  useLightweightScene,
 } from "./performance";
 import {
   sampleSwing,
@@ -19,13 +20,17 @@ export type TransitionScene = ReturnType<typeof createTransitionScene>;
 /** A persistent renderer, character rig and web; only the page mesh is transient. */
 export function createTransitionScene(
   canvas: HTMLCanvasElement,
-  renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
+  existingRenderer?: THREE.WebGLRenderer,
+) {
+  const cores = navigator.hardwareConcurrency;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const low = useLightweightScene(cores, memory);
+  const renderer = existingRenderer ?? new THREE.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: true,
+    antialias: !low,
     powerPreference: "high-performance",
-  }),
-) {
+  });
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -43,8 +48,8 @@ export function createTransitionScene(
   const fill = new THREE.DirectionalLight(0xffffff, 0.65);
   fill.position.set(400, -500, 900);
   scene.add(fill);
-  const character = createCharacter(),
-    web = createWeb();
+  const character = createCharacter(low),
+    web = createWeb(low);
   scene.add(character.group, web.group);
   let cloth: ReturnType<typeof createPageCloth> | undefined;
   let texture: THREE.CanvasTexture | undefined;
@@ -57,8 +62,7 @@ export function createTransitionScene(
   blank.needsUpdate = true;
   let width = 1,
     height = 1,
-    scale = 1,
-    low = false;
+    scale = 1;
   let density = 0;
   let disposed = false;
   let warming: Promise<void> | undefined;
@@ -96,10 +100,9 @@ export function createTransitionScene(
       width,
       height,
       dpr,
-      navigator.hardwareConcurrency || 8,
-      (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      cores,
+      memory,
     );
-    low = resolution.low;
     // Preserve learned GPU pressure through orientation/viewport changes.
     // Smaller viewports can still regain sharpness within the observed budget.
     const renderRatio = Math.min(
@@ -162,7 +165,7 @@ export function createTransitionScene(
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.minFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = low ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
     cloth!.mesh.material.uniforms.pageMap.value = texture;
     cloth!.mesh.visible = true;
     heldTime = 0;

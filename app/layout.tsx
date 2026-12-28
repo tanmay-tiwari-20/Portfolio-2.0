@@ -77,7 +77,6 @@ export default async function RootLayout({
           name={profile?.name || "Tanmay Tiwari"}
           location={profile?.location || "New Delhi, India"}
           role={profile?.role || "Creative Developer & Community Builder"}
-          personIcon={settings?.siteImages?.introIcon?.url}
           communityIcon={settings?.siteImages?.introCommunity?.url}
         />
         <div data-preloader-page>

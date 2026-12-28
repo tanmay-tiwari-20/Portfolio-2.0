@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
@@ -307,12 +308,12 @@ export default function HomeHackShastraStory({
         <div className="hackshastra-story-intro">
           <div className="hackshastra-story-thesis">
             <h2 ref={titleRef} id="hackshastra-story-title">
-              <span data-hs-reveal>Why aren’t we</span>{" "}
+              <span data-hs-reveal><T>Why aren’t we</T></span>{" "}
               <span
                 className="hackshastra-story-headline-accent"
                 data-hs-reveal
               >
-                building more?
+                <T>building more?</T>
               </span>
             </h2>
             <p data-hs-reveal>
@@ -522,7 +523,7 @@ export default function HomeHackShastraStory({
               target="_blank"
               rel="noreferrer"
             >
-              Visit HackShastra
+              <T>Visit HackShastra</T>
               <ArrowUpRight size={18} aria-hidden="true" />
             </a>
           </div>

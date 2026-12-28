@@ -1,5 +1,6 @@
 "use client";
 
+import { T, useText } from "@/components/site-language";
 import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import styles from "./desk-hero.module.css";
 
 export default function WorkHero({ projects }: { projects: Project[] }) {
   const root = useRef<HTMLElement>(null);
+  const t = useText();
   const featured = projects.filter((project) => project.featured);
   const prints = (featured.length ? featured : projects).slice(0, 4);
   useDeskInteraction(root, prints.map((project) => project.slug).join("|"));
@@ -32,29 +34,27 @@ export default function WorkHero({ projects }: { projects: Project[] }) {
             className="h-1.5 w-1.5 rounded-full bg-[#b82f2b]"
             aria-hidden="true"
           />{" "}
-          A selection from my desk
+          <T>A selection from my desk</T>
         </p>
         <h1
           id="work-title"
-          aria-label="Selected work — ideas out in the open"
           className="font-display m-0 text-[clamp(2.5rem,min(5vw,8svh),5rem)] leading-[1.02] font-semibold tracking-[-0.065em] text-[#361e22]"
         >
           <span data-work-reveal="hero" className="block">
-            Ideas, out in{" "}
+            <T>Ideas, out in</T>{" "}
           </span>
           <em
             data-work-reveal="hero"
             className="block font-[Georgia,serif] text-[1.12em] font-normal tracking-[-0.055em] text-[#b82f2b]"
           >
-            the open.
+            <T>the open.</T>
           </em>
         </h1>
         <p
           data-work-reveal="hero"
           className="mx-auto mt-3 mb-0 max-w-[43ch] text-[13px] leading-[1.65] text-[#72554e] sm:text-sm"
         >
-          Games, social platforms and web applications I’ve built. Pick one up,
-          move it around, and explore the work.
+          <T>Games, social platforms and web applications I’ve built. Pick one up, move it around, and explore the work.</T>
         </p>
         <div
           data-work-reveal="hero"
@@ -65,7 +65,7 @@ export default function WorkHero({ projects }: { projects: Project[] }) {
             href="#project-index"
             className="inline-flex min-h-11 items-center gap-5 rounded-full bg-[#a52e2b] px-5 py-2.5 text-xs font-medium text-[#fffaf7] transition-colors hover:bg-[#812221]"
           >
-            Explore all work
+            <T>Explore all work</T>
             <ArrowDown data-work-arrow size={14} aria-hidden="true" />
           </a>
           <Link
@@ -73,7 +73,7 @@ export default function WorkHero({ projects }: { projects: Project[] }) {
             href="/contact"
             className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-[#613d38] transition-colors hover:text-[#a52e2b]"
           >
-            Have an idea?
+            <T>Have an idea?</T>
             <ArrowUpRight data-work-arrow size={14} aria-hidden="true" />
           </Link>
         </div>
@@ -133,7 +133,7 @@ export default function WorkHero({ projects }: { projects: Project[] }) {
                   <span
                     data-desk-grip
                     className={styles.grip}
-                    title="Drag this grip to move the print"
+                    title={t("Drag this grip to move the print")}
                   >
                     <Grip size={15} aria-hidden="true" />
                   </span>
@@ -190,7 +190,7 @@ export default function WorkHero({ projects }: { projects: Project[] }) {
               className="transition-transform duration-300 motion-safe:group-hover:-rotate-90"
               aria-hidden="true"
             />
-            Tidy desk
+            <T>Tidy desk</T>
           </button>
         )}
       </div>

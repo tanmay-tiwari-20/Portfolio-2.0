@@ -5,6 +5,7 @@ import { warmCaptureAssets } from "../components/animations/spider-transition/ca
 test("intro warms pending visible logos without changing route warmup or fetching hidden/lazy images", async (t) => {
   let now = 0;
   const requested: string[] = [];
+  const accepts = new Map<string, string | null>();
   class Reader {
     result = "data:image/svg+xml;base64,PHN2Zy8+";
     onload: (() => void) | null = null;
@@ -19,8 +20,9 @@ test("intro warms pending visible logos without changing route warmup or fetchin
     innerHeight: 800,
     innerWidth: 1200,
     FileReader: Reader,
-    fetch: async (url: string) => {
+    fetch: async (url: string, init: RequestInit) => {
       requested.push(url);
+      accepts.set(url, new Headers(init.headers).get("accept"));
       return {
         ok: true,
         blob: async () => new Blob(["<svg/>"]),
@@ -77,4 +79,11 @@ test("intro warms pending visible logos without changing route warmup or fetchin
   now = 3200;
   warmCaptureAssets(root, { includePendingImages: true });
   assert.equal(requested.length, 2, "repeated intro warmup reuses encoded assets");
+  now = 4800;
+  const portrait = "/_next/image?url=%2Fhero%2Fportrait.webp&w=384&q=75";
+  warmCaptureAssets({
+    querySelectorAll: () => [{ ...image(portrait), complete: true, naturalWidth: 384 }],
+  } as unknown as HTMLElement);
+  assert.match(accepts.get(`https://portfolio.test${portrait}`) ?? "", /image\/webp/);
+  assert.equal(accepts.get("https://portfolio.test/person.svg"), null);
 });

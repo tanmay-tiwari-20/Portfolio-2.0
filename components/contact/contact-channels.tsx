@@ -1,5 +1,6 @@
 "use client";
 
+import { T, useText } from "@/components/site-language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import {
@@ -46,6 +47,7 @@ export default function ContactChannels({
   email?: string;
   socials: ContactLink[];
 }) {
+  const t = useText();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
@@ -77,7 +79,7 @@ export default function ContactChannels({
     <>
       {email && (
         <div className="contact-email-block">
-          <p className="contact-small-label">DROP ME A LINE</p>
+          <p className="contact-small-label"><T>DROP ME A LINE</T></p>
           <p className="contact-email-address">
             {email.split("@")[0]}
             <wbr />@{email.split("@").slice(1).join("@")}
@@ -89,23 +91,15 @@ export default function ContactChannels({
               data-contact-action
             >
               <Mail size={18} aria-hidden="true" />
-              <span>Say hello</span>
+              <span><T>Say hello</T></span>
               <ArrowUpRight size={19} data-contact-arrow aria-hidden="true" />
             </a>
             <button
               type="button"
               className="contact-copy"
               onClick={copyEmail}
-              aria-label={
-                copyState === "copied"
-                  ? "Email address copied"
-                  : "Copy email address"
-              }
-              title={
-                copyState === "copied"
-                  ? "Email address copied"
-                  : "Copy email address"
-              }
+              aria-label={t(copyState === "copied" ? "Email copied" : "Copy email address")}
+              title={t(copyState === "copied" ? "Email copied" : "Copy email address")}
             >
               {copyState === "copied" ? (
                 <Check size={18} aria-hidden="true" />
@@ -116,9 +110,9 @@ export default function ContactChannels({
           </div>
           <p className="contact-copy-status" role="status">
             {copyState === "copied"
-              ? "Ready to paste."
+              ? t("Ready to paste.")
               : copyState === "failed"
-                ? "Couldn’t copy. Select the address above."
+                ? t("Couldn’t copy. Select the address above.")
                 : ""}
           </p>
         </div>
@@ -128,7 +122,7 @@ export default function ContactChannels({
           className="contact-socials"
           aria-label="Connect with me on social platforms"
         >
-          <p className="contact-small-label">ELSEWHERE</p>
+          <p className="contact-small-label"><T>Elsewhere</T></p>
           <div className="contact-social-list">
             {socials.map(({ platform, label, href }) => {
               const Icon = icons[platform];

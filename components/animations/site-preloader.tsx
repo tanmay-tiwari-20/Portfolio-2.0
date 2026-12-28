@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { waitForPreloaderReady } from "@/lib/preloader-ready";
@@ -12,95 +12,47 @@ type IntroDetails = {
   name: string;
   role: string;
   location: string;
-  personIcon?: string;
   communityIcon?: string;
 };
 
-function DetailCards({ name, role, location, personIcon = "/icon.svg", communityIcon = hackshastra.logo }: IntroDetails) {
-  const details = [
-    {
-      label: "THE PERSON",
-      title: name,
-      note: "The person behind the pixels.",
-      kind: "person",
-    },
-    {
-      label: "THE CRAFT",
-      title: role,
-      note: "Design meets engineering.",
-      kind: "craft",
-    },
-    {
-      label: "THE COMMUNITY",
-      title: "HackShastra",
-      note: "Co-founder. Builder. Collaborator.",
-      kind: "community",
-    },
-    {
-      label: "THE APPROACH",
-      title: "A little more human.",
-      note: "Making the web feel that way.",
-      kind: "approach",
-    },
-    {
-      label: "BASED IN",
-      title: location,
-      note: "Ideas can travel anywhere.",
-      kind: "location",
-    },
-    {
-      label: "THE WORK",
-      title: "Thoughtfully built.",
-      note: "From the first idea to the final detail.",
-      kind: "work",
-    },
-  ];
-
+function HangingCharacter() {
   return (
-    <div className={styles.cards} aria-label="A little about me">
-      {details.map((detail, index) => (
-        <article
-          key={detail.kind}
-          data-preloader-detail
-          className={`${styles.card} ${styles[detail.kind]}`}
-          style={{ "--order": index } as CSSProperties}
+    <div className={styles.mark} data-transition-ignore>
+      <div className={styles.thread} />
+      <div className={styles.actor} data-hanging-character>
+        <Image
+          src="/preloader/hanging.webp"
+          alt=""
+          width={750}
+          height={900}
+          fetchPriority="high"
+          loading="eager"
+          unoptimized
+        />
+        <Image
+          className={styles.dropFrames}
+          src="/preloader/drop.webp"
+          alt=""
+          width={3750}
+          height={450}
+          loading="eager"
+          unoptimized
+        />
+        <svg
+          viewBox="0 0 300 360"
+          fill="none"
+          stroke="white"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <div className={styles.cardBody}>
-            <div className={styles.cardTop}>
-              <span>{detail.label}</span>
-              <span className={styles.cardIndex}>0{index + 1}</span>
-            </div>
-            <span
-              className={`${styles.cardGlyph} ${styles[detail.kind + "Glyph"]}`}
-              aria-hidden="true"
-            >
-              {detail.kind === "person" || detail.kind === "community" ? (
-                <Image
-                  src={
-                    detail.kind === "person" ? personIcon : communityIcon
-                  }
-                  alt=""
-                  width={40}
-                  height={40}
-                  unoptimized
-                  loading="eager"
-                  className={styles.cardLogo}
-                />
-              ) : detail.kind === "craft" ? (
-                "</>"
-              ) : detail.kind === "approach" ? (
-                "*"
-              ) : detail.kind === "location" ? (
-                "↗"
-              ) : (
-                "[]"
-              )}
-            </span>
-            <p className={styles.cardTitle}>{detail.title}</p>
-            <p className={styles.cardNote}>{detail.note}</p>
-          </div>
-        </article>
-      ))}
+          <path d="M150 59v68l4 51m-2 11-3 4" strokeWidth="2" />
+          <path d="M150 67q-3 49 3 97m-3-83q4 36 1 59l4 36" opacity=".8" />
+          <path
+            d="M150 74q-2 17-16 22m16-23q1 10 12 13m-28 10 25-8m-23 10 26-9"
+            strokeWidth="1.3"
+          />
+        </svg>
+      </div>
     </div>
   );
 }
@@ -188,6 +140,7 @@ export default function SitePreloader(details: IntroDetails) {
           cancelable: true,
           detail: {
             surface: layer.current,
+            playFall,
             onCovered: covered,
             onComplete: release,
           },
@@ -231,9 +184,61 @@ export default function SitePreloader(details: IntroDetails) {
       }, 2000);
     };
 
+    const playFall = async () => {
+      const actor = layer.current?.querySelector<HTMLElement>(
+        "[data-hanging-character]",
+      );
+      const mark = actor?.parentElement;
+      if (
+        !actor ||
+        !mark ||
+        preference.matches ||
+        document.hidden ||
+        signal.aborted
+      )
+        return;
+      // Keep the instantaneous sideways velocity, but release the pivot.
+      const swing = mark.getAnimations()[0];
+      const phase = swing?.effect?.getComputedTiming().progress ?? 0;
+      const velocity = -Math.sin(phase * Math.PI * 2);
+      const tilt = new DOMMatrixReadOnly(getComputedStyle(mark).transform);
+      const angle = Math.atan2(tilt.b, tilt.a);
+      const drift = velocity * Math.min(innerWidth * 0.12, innerHeight * 0.075);
+      const distance = innerHeight * 0.94;
+      const frames = actor.querySelector<HTMLImageElement>(
+        `.${styles.dropFrames}`,
+      );
+      if (frames?.naturalWidth) actor.dataset.articulated = "true";
+      swing?.pause();
+      actor.dataset.falling = "true";
+      // Convert the free fall back into the tilted parent's coordinates.
+      // The compositor interpolates this path without per-frame JS or layout.
+      const path = Array.from({ length: 17 }, (_, i) => {
+        const t = i / 16;
+        const x = drift * t;
+        const y = distance * t * t;
+        const dx = x * Math.cos(angle) + y * Math.sin(angle);
+        const dy = y * Math.cos(angle) - x * Math.sin(angle);
+        const roll = (velocity * 24 - 16) * t * t;
+        return {
+          transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${roll}deg)`,
+        };
+      });
+      const fall = actor.animate(path, { duration: 620, fill: "forwards" });
+      await new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(resolve, 760);
+        const finish = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        fall.finished.then(finish, finish);
+        signal.addEventListener("abort", () => fall.cancel(), { once: true });
+      });
+    };
+
     const counted = () => {
       setHandingOff(true);
-      // Give 100% a paint before Spider captures the cover.
+      // Capture the finished meter without the figure while it's still hanging.
       paintFrame = requestAnimationFrame(() => {
         paintFrame = requestAnimationFrame(handoff);
       });
@@ -282,41 +287,43 @@ export default function SitePreloader(details: IntroDetails) {
     <div
       ref={layer}
       className={`site-preloader ${styles.preloader}`}
+      lang="en"
+      translate="no"
       data-preloader-handoff={handingOff ? "true" : undefined}
       aria-label={`${details.name} portfolio introduction`}
     >
-      <div className={styles.grid} aria-hidden="true" />
-      <div className={styles.environment}>
-        <div className={styles.orbit} aria-hidden="true" />
-        <div className={styles.orbitInner} aria-hidden="true" />
-        <DetailCards {...details} />
+      <div className={styles.cover} aria-hidden="true">
+        <HangingCharacter />
+        <div className={styles.issue}>
+          <strong data-preloader-tagline>{details.name}</strong>
+        </div>
+        <div className={styles.edition}>{details.location}</div>
         <div className={styles.center}>
-          <p className={styles.eyebrow}>
-            <span /> A FEW THINGS ABOUT ME
-          </p>
-          <div className={styles.counter} aria-hidden="true">
-            <span data-preloader-progress suppressHydrationWarning>
-              00
+          <div className={styles.meter}>
+            <span>Just hanging out…</span>
+            <span className={styles.counter}>
+              <span data-preloader-progress suppressHydrationWarning>
+                00
+              </span>
+              %
             </span>
-            <span className={styles.percent}>%</span>
           </div>
-          <p className={styles.tagline} data-preloader-tagline>
-            Making the web
-            <br />
-            <span>a little more human.</span>
-          </p>
-          <div className={styles.centerRule} aria-hidden="true">
+          <div className={styles.track}>
             <div data-preloader-bar suppressHydrationWarning />
           </div>
         </div>
-        <span className={styles.particleOne} aria-hidden="true" />
-        <span className={styles.particleTwo} aria-hidden="true" />
-        <span className={styles.particleThree} aria-hidden="true">
-          +
-        </span>
-        <span className={styles.particleFour} aria-hidden="true">
-          +
-        </span>
+        <div className={styles.caption}>{details.role}</div>
+        <div className={styles.stamp}>
+          <Image
+            src={details.communityIcon || hackshastra.logo}
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            loading="eager"
+          />
+          <span>HackShastra</span>
+        </div>
       </div>
       <div
         className={styles.screenReaderOnly}

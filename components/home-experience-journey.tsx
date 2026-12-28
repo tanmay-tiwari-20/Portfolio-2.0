@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -244,13 +245,13 @@ export default function HomeExperienceJourney({ experiences }: Props) {
 
       <div className="journey-heading-row reveal">
         <h2 className="display" id="journey-title">
-          <span className="journey-heading-line">Shipping software.</span>{" "}
-          <em className="journey-heading-line">Building community.</em>
+          <span className="journey-heading-line"><T>Shipping software.</T></span>{" "}
+          <em className="journey-heading-line"><T>Building community.</T></em>
         </h2>
         <div className="journey-heading-aside">
           <p className="journey-overview">{overview}</p>
           <Link href="/about" className="journey-more-link">
-            More About Me
+            <T>More About Me</T>
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>

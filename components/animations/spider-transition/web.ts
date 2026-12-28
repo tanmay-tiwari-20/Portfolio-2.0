@@ -33,12 +33,12 @@ function silkTexture() {
   return texture;
 }
 
-function tube(points: THREE.Vector3[], radius: number, subdivisions = 14) {
+function tube(points: THREE.Vector3[], radius: number, subdivisions: number, low: boolean) {
   return new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(points),
-    subdivisions,
+    low ? Math.max(3, Math.ceil(subdivisions * 0.5)) : subdivisions,
     radius,
-    5,
+    low ? 3 : 5,
     false,
   );
 }
@@ -54,14 +54,16 @@ function merged(parts: THREE.BufferGeometry[]) {
  * Its radial strands branch, and scalloped bridges leave real holes between them.
  * There is no screen-space line, image decal, or full opaque disc at the anchor.
  */
-function attachmentPatch() {
-  const spokes = 19;
+function attachmentPatch(low: boolean) {
+  const spokes = low ? 13 : 19;
+  const strand = (points: THREE.Vector3[], radius: number, steps: number) =>
+    tube(points, radius * (low ? 1.28 : 1), steps, low);
   const fibers: THREE.BufferGeometry[] = [],
     wisps: THREE.BufferGeometry[] = [];
   const tips: THREE.Vector3[] = [];
   const hub = new THREE.Vector3(0, -1, 3);
   for (let i = 0; i < spokes; i++) {
-    const angle = (i / spokes) * TAU;
+    const angle = (i + 0.18 * Math.sin(i * 4.31)) / spokes * TAU;
     const irregular = 1 + Math.sin(i * 2.7) * 0.13 + Math.cos(i * 5.2) * 0.05;
     tips.push(
       new THREE.Vector3(
@@ -86,18 +88,18 @@ function attachmentPatch() {
   };
   for (let i = 0; i < spokes; i++) {
     const path = [0, 0.22, 0.46, 0.72, 1].map((f) => point(i, f));
-    fibers.push(tube(path, 0.57 + (i % 3) * 0.17, 20));
+    fibers.push(strand(path, 0.51 + (i % 3) * 0.18, 20));
     // Split tips give the anchor an adhesive-spray silhouette, rather than a wheel.
     const tip = tips[i];
     for (const side of [-1, 1]) {
-      const fork = tip
-        .clone()
-        .add(new THREE.Vector3(side * (4 + (i % 6)), -(3 + (i % 5)), 0.35));
+      const fork = tip.clone().sub(hub).multiplyScalar(1.04 + 0.07 * Math.cos(i * 3 + side));
+      const lateral = new THREE.Vector3(-fork.y, fork.x, 0).normalize();
+      fork.add(hub).addScaledVector(lateral, side * (4 + (i % 7)));
       wisps.push(
-        tube(
+        strand(
           [
             point(i, 0.7),
-            point(i, 0.84).add(new THREE.Vector3(side * 3, -1, 0.7)),
+            point(i, 0.84).addScaledVector(lateral, side * 1.8),
             fork,
           ],
           0.23,
@@ -106,25 +108,25 @@ function attachmentPatch() {
       );
     }
     for (let ring = 1; ring <= 5; ring++) {
-      if (ring === 5 && i % 4 === 0) continue;
+      if ((low && ring === 4) || (ring >= 4 && (i + ring) % 4 === 1)) continue;
       const fraction = (ring / 5) * (0.91 + Math.sin(i * 2.2 + ring) * 0.055);
       const a = point(i, fraction),
         b = point(i + 1, fraction + Math.sin(i) * 0.025);
       const middle = a
         .clone()
         .lerp(b, 0.5)
-        .lerp(hub, 0.065 + ring * 0.008);
+        .lerp(hub, 0.07 + ring * 0.009 + Math.sin(i * 2 + ring) * 0.045);
       middle.z += 1.5;
-      const bridge = tube([a, middle, b], ring < 3 ? 0.4 : 0.26, 9);
+      const bridge = strand([a, middle, b], ring < 3 ? 0.4 : 0.26, 9);
       (ring < 3 ? fibers : wisps).push(bridge);
-      if ((i + ring) % 3 === 0) {
+      if (!low && (i + ring) % 3 === 0) {
         const secondary = middle.clone().add(new THREE.Vector3(1.3, -1.8, 0.5));
-        wisps.push(tube([a, secondary, b], 0.13, 7));
+        wisps.push(strand([a, secondary, b], 0.13, 7));
       }
     }
     if (i % 2 === 0) {
       wisps.push(
-        tube([point(i, 0.22), point(i + 1, 0.44), point(i + 1, 0.65)], 0.2, 12),
+        strand([point(i, 0.22), point(i + 1, 0.44), point(i + 1, 0.65)], 0.2, 12),
       );
     }
   }
@@ -162,12 +164,15 @@ function attachmentPatch() {
 }
 
 /** A reusable, textured bundle of silk with a broad 3D attachment web. */
-export function createWeb() {
+export function createWeb(low = false) {
   const group = new THREE.Group();
   group.name = "fibrous-swing-web";
   const texture = silkTexture();
-  const cableMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xf0f0e7,
+  const cableMaterial = low ? new THREE.MeshPhongMaterial({
+    color: 0xe8f4ff, specular: 0x9abbd2, shininess: 34,
+    transparent: true, depthWrite: false, vertexColors: true,
+  }) : new THREE.MeshPhysicalMaterial({
+    color: 0xeaf4ff,
     roughness: 0.43,
     metalness: 0.035,
     transparent: true,
@@ -177,7 +182,7 @@ export function createWeb() {
     sheenColor: new THREE.Color(0xc5d6e7),
     sheenRoughness: 0.52,
     bumpMap: texture,
-    bumpScale: 0.23,
+    bumpScale: 0.095,
     roughnessMap: texture,
     depthWrite: false,
     vertexColors: true,
@@ -189,7 +194,9 @@ export function createWeb() {
   const wispMaterial = anchorMaterial.clone();
   wispMaterial.opacity = 0.67;
   wispMaterial.color.setHex(0xbfcdd3);
-  const membraneMaterial = new THREE.MeshPhysicalMaterial({
+  const membraneMaterial = low ? new THREE.MeshBasicMaterial({
+    color: 0xd8e2e1, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  }) : new THREE.MeshPhysicalMaterial({
     color: 0xd8e2e1,
     transparent: true,
     opacity: 0.14,
@@ -208,9 +215,9 @@ export function createWeb() {
     membraneMaterial,
   ];
 
-  const segments = 96,
-    sides = 6,
-    strands = 13;
+  const segments = low ? 48 : 96,
+    sides = low ? 4 : 6,
+    strands = low ? 6 : 13;
   const count = (segments + 1) * sides * strands;
   const cable = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(
@@ -227,39 +234,46 @@ export function createWeb() {
   ).setUsage(THREE.DynamicDrawUsage);
   const colors = new Float32Array(count * 3),
     indices: number[] = [];
-  const offsets = new Float32Array(strands),
-    thickness = new Float32Array(strands);
-  const phases = new Float32Array(strands),
-    cos = new Float32Array(sides),
+  // Cache cross sections in cable space. Only the moving centerline and its
+  // orientation change during a swing, not the braid's individual twists.
+  const localN = new Float32Array(count), localB = new Float32Array(count);
+  const cos = new Float32Array(sides),
     sin = new Float32Array(sides);
   const alongRing = new Float64Array(segments + 1),
     envelopeRing = new Float64Array(segments + 1),
-    joinRing = new Float64Array(segments + 1),
     normalRing = new Float32Array(sides * 3);
   for (let ring = 0; ring <= segments; ring++) {
     const along = ring / segments;
     alongRing[ring] = along;
     envelopeRing[ring] = Math.sin(along * Math.PI);
-    joinRing[ring] = smooth(along, 0, 0.045) * (1 - smooth(along, 0.94, 1));
   }
   for (let side = 0; side < sides; side++) {
     cos[side] = Math.cos((side / sides) * TAU);
     sin[side] = Math.sin((side / sides) * TAU);
   }
   for (let strand = 0; strand < strands; strand++) {
-    offsets[strand] = strand === 0 ? 0 : strand <= 8 ? 2.5 : 3.5;
-    thickness[strand] =
-      strand === 0 ? 1.65 : strand <= 8 ? 0.61 + (strand % 3) * 0.095 : 0.18;
-    phases[strand] = ((strand - 1) / (strand <= 8 ? 8 : 4)) * TAU;
+    const outer = strand > (low ? 4 : 8);
+    const phase = (strand - 1) * TAU / (low || outer ? 4 : 8);
+    const thickness = strand === 0 ? 1.65 : outer ? 0.24 : (low ? 0.88 : 0.56) + (strand % 3) * 0.095;
     const tint =
       strand === 0 ? 0.69 : strand <= 8 ? 0.9 + (strand % 3) * 0.04 : 0.79;
-    for (let ring = 0; ring <= segments; ring++)
+    for (let ring = 0; ring <= segments; ring++) {
+      const t = alongRing[ring];
+      const join = smooth(t, 0, 0.045) * (1 - smooth(t, 0.94, 1));
+      const braid = phase + t * (outer ? -39 : 52) + Math.sin(t * 19 + strand) * 0.32;
+      const flare = Math.exp(-Math.pow((t - 0.965) / 0.045, 2));
+      const offset = outer ? 4.3 + Math.sin(t * 31 + strand * 2.1) * 1.6 : 2.35;
+      const bundle = strand === 0 ? 0 : (offset + flare * (outer ? 12 : 5)) * join;
+      const radius = thickness * (0.76 + 0.24 * envelopeRing[ring]);
+      const centerN = Math.cos(braid) * bundle, centerB = Math.sin(braid) * bundle;
       for (let side = 0; side < sides; side++) {
         const i = strand * (segments + 1) * sides + ring * sides + side;
+        localN[i] = centerN + cos[side] * radius;
+        localB[i] = centerB + sin[side] * radius;
         colors[i * 3] = tint;
         colors[i * 3 + 1] = tint;
         colors[i * 3 + 2] = tint * 0.985;
-        uvs.setX(i, side / sides);
+        uvs.setXY(i, side / sides, t * 20);
         if (ring < segments) {
           const next =
             strand * (segments + 1) * sides +
@@ -268,6 +282,7 @@ export function createWeb() {
           indices.push(i, next, i + sides, next, next + sides, i + sides);
         }
       }
+    }
   }
   cable.setAttribute("position", positions);
   cable.setAttribute("normal", normals);
@@ -279,7 +294,7 @@ export function createWeb() {
   cableMesh.frustumCulled = false;
   group.add(cableMesh);
 
-  const patch = attachmentPatch(),
+  const patch = attachmentPatch(low),
     anchor = new THREE.Group();
   anchor.name = "spread-adhesive-web";
   for (const [name, geometry, material] of [
@@ -329,7 +344,7 @@ export function createWeb() {
       const ringDown = Math.exp(-Math.max(0, time - 0.27) * 5.8);
       const stretch = clamp(1 - Math.max(0, length - 720) / 6000, 0.78, 1);
       // All strands share the cross-section basis and the same moving path.
-      // Compute these once per side/ring, retaining all 13 detailed filaments.
+      // Compute these once per side/ring across the entire bundle.
       for (let side = 0; side < sides; side++) {
         normalRing[side * 3] = normal.x * cos[side] + binormal.x * sin[side];
         normalRing[side * 3 + 1] =
@@ -338,44 +353,36 @@ export function createWeb() {
           normal.z * cos[side] + binormal.z * sin[side];
       }
       for (let ring = 0; ring <= segments; ring++) {
-        const t = alongRing[ring] * shoot;
+        // A released strand whips back toward the attachment, leaving the palm.
+        const t = alongRing[ring] * shoot + (1 - alongRing[ring]) * release * release * 0.88;
         const envelope = envelopeRing[ring];
-        const join = joinRing[ring];
         const sag =
           envelope *
           (Math.sin(time * 26 - t * 10) * ringDown * 7.5 +
-            Math.sin(time * 9 - t * 5) * 0.5) *
+            Math.sin(time * 9 - t * 5) * 0.5 +
+            Math.sin(t * 16 - release * 8) * release * 24) *
           density;
-        const droop = clamp(release, 0, 1) * envelope * density * 74;
-        const textureV = (t * length) / 42;
+        const droop = (release * 58 + ringDown * shoot * 10) * envelope * density;
+        const x = start.x + delta.x * t + normal.x * sag;
+        const y = start.y + delta.y * t + normal.y * sag - droop;
+        const z = start.z + delta.z * t;
+        const size = density * stretch * (0.65 + 0.35 * shoot);
         for (let strand = 0; strand < strands; strand++) {
-          const braid =
-            phases[strand] +
-            t * (strand <= 8 ? 87 : -64) +
-            Math.sin(t * 19 + strand) * 0.2;
-          const fuzz = strand > 8 ? Math.sin(t * 43 + strand * 2.1) * 1.1 : 0;
-          const bundle = (offsets[strand] + fuzz) * join * density * stretch;
-          const radius =
-            thickness[strand] * density * stretch * (0.72 + 0.28 * envelope);
-          const centerN = sag + Math.cos(braid) * bundle;
-          const centerB = Math.sin(braid) * bundle;
           const ringStart = strand * (segments + 1) * sides + ring * sides;
           normals.array.set(normalRing, ringStart * 3);
           for (let side = 0; side < sides; side++) {
             const i = ringStart + side;
-            const n = centerN + cos[side] * radius,
-              b = centerB + sin[side] * radius;
+            const n = localN[i] * size, b = localB[i] * size;
             positions.setXYZ(
               i,
-              start.x + delta.x * t + normal.x * n + binormal.x * b,
-              start.y + delta.y * t + normal.y * n + binormal.y * b - droop,
-              start.z + delta.z * t + normal.z * n + binormal.z * b,
+              x + normal.x * n + binormal.x * b,
+              y + normal.y * n + binormal.y * b,
+              z + binormal.z * b,
             );
-            uvs.setY(i, textureV);
           }
         }
       }
-      positions.needsUpdate = normals.needsUpdate = uvs.needsUpdate = true;
+      positions.needsUpdate = normals.needsUpdate = true;
       anchor.position.copy(end);
       anchor.visible = time > 0.25;
       const spread = smooth(time, 0.25, 0.43);

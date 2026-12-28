@@ -51,7 +51,7 @@ function profileSurface(profile: Profile, centerX = 0, centerY = 0): Surface {
   };
 }
 
-function surfaceGeometry(surface: Surface, rings = 44, sides = 40) {
+function buildSurface(surface: Surface, rings: number, sides: number) {
   const positions: number[] = [],
     uvs: number[] = [],
     indices: number[] = [];
@@ -94,7 +94,7 @@ function tube(
   );
 }
 
-function suitWebTube(points: THREE.Vector3[], radius: number) {
+function suitWebTube(points: THREE.Vector3[], radius: number, low: boolean) {
   let length = 0;
   for (let i = 1; i < points.length; i++)
     length += points[i].distanceTo(points[i - 1]);
@@ -102,7 +102,7 @@ function suitWebTube(points: THREE.Vector3[], radius: number) {
   // the path, not its tessellation: a tiny mask strand formerly had 98 axial
   // segments. These segments are at most ~2.3 CSS pixels at the largest actor
   // size, with at least five per curved strand for a smooth silhouette.
-  return tube(points, radius, false, Math.max(5, Math.ceil(length / 0.012)));
+  return tube(points, radius, false, Math.max(low ? 3 : 5, Math.ceil(length / (low ? 0.024 : 0.012))));
 }
 
 function merge(parts: THREE.BufferGeometry[]) {
@@ -135,30 +135,33 @@ function fabricTexture() {
   return texture;
 }
 
-export function createCharacter(): SpiderCharacter {
+export function createCharacter(low = false): SpiderCharacter {
+  // Keep the rig and grip anchors identical across mesh densities.
+  const surfaceGeometry = (surface: Surface, rings: number, sides: number) =>
+    buildSurface(surface, low ? Math.ceil(rings * 0.6) : rings, low ? Math.ceil(sides * 0.6) : sides);
   const group = new THREE.Group();
   group.name = "Original woven spider suit";
   const weave = fabricTexture();
-  const red = new THREE.Color("#aa1d28"),
-    blue = new THREE.Color("#10294d");
+  const red = new THREE.Color("#d41426"),
+    blue = new THREE.Color("#103978");
   const suit = new THREE.MeshPhysicalMaterial({
     color: "white",
     vertexColors: true,
     roughness: 0.54,
     metalness: 0.1,
-    bumpMap: weave,
+    bumpMap: low ? null : weave,
     bumpScale: 0.0028,
-    clearcoat: 0.15,
+    clearcoat: low ? 0 : 0.15,
     clearcoatRoughness: 0.6,
-    sheen: 0.7,
-    sheenColor: new THREE.Color("#dfb8b3"),
+    sheen: low ? 0 : 0.25,
+    sheenColor: new THREE.Color("#afc8ed"),
     sheenRoughness: 0.8,
   });
   const crimson = suit.clone();
   crimson.vertexColors = false;
   crimson.color.copy(red);
   const webMaterial = new THREE.MeshStandardMaterial({
-    color: "#25222a",
+    color: "#13111a",
     roughness: 0.43,
     metalness: 0.34,
   });
@@ -173,10 +176,10 @@ export function createCharacter(): SpiderCharacter {
     clearcoat: 1,
     clearcoatRoughness: 0.12,
     emissive: "#b2c7d7",
-    emissiveIntensity: 0.1,
+    emissiveIntensity: 0.65,
   });
   const rimMaterial = new THREE.MeshStandardMaterial({
-    color: "#11121c",
+    color: "#080910",
     roughness: 0.34,
     metalness: 0.38,
   });
@@ -278,6 +281,7 @@ export function createCharacter(): SpiderCharacter {
   };
 
   const torsoBase = profileSurface([
+    [-0.114, 0.001, 0.001],
     [-0.1, 0.065, 0.06],
     [-0.065, 0.128, 0.093],
     [0.03, 0.145, 0.106],
@@ -302,7 +306,7 @@ export function createCharacter(): SpiderCharacter {
       Math.exp(-Math.pow(p.x / 0.069, 4)) *
       Math.exp(-Math.pow((p.y - 0.28) / 0.12, 4)) *
       (0.5 + Math.cos(p.y * 79) * 0.5);
-    p.z += front * (0.017 * pec + 0.006 * abs);
+    p.z += front * (0.025 * pec + 0.009 * abs);
     return p;
   };
   const torsoWeights: Weights = (p) =>
@@ -313,7 +317,7 @@ export function createCharacter(): SpiderCharacter {
         : [2, 3, smooth((p.y - 0.6) / 0.1)];
   const torsoRed = (p: THREE.Vector3) =>
     p.y > 0.58 ||
-    (p.y > 0.095 && p.y < 0.145) ||
+    (p.y > 0.083 && p.y < 0.149) ||
     (p.y > 0.13 &&
       Math.abs(p.x) < (p.y > 0.4 ? 0.186 : 0.063 + (p.y - 0.13) * 0.24));
   skin(colorize(surfaceGeometry(torso, 72, 64), torsoRed), torsoWeights, suit);
@@ -334,11 +338,11 @@ export function createCharacter(): SpiderCharacter {
         const p = surface(r / 50, (s / spokes) * TAU);
         if (include(p)) section.push(lift(p));
         else if (section.length > 1) {
-          lines.push(suitWebTube(section, radius));
+          lines.push(suitWebTube(section, radius, low));
           section = [];
         } else section = [];
       }
-      if (section.length > 1) lines.push(suitWebTube(section, radius));
+      if (section.length > 1) lines.push(suitWebTube(section, radius, low));
     }
     for (let r = 1; r < rings; r++) {
       for (let s = 0; s < spokes; s++) {
@@ -351,7 +355,7 @@ export function createCharacter(): SpiderCharacter {
             ),
           );
         });
-        if (points.every(include)) lines.push(suitWebTube(points, radius));
+        if (points.every(include)) lines.push(suitWebTube(points, radius, low));
       }
     }
     return merge(lines);
@@ -443,15 +447,32 @@ export function createCharacter(): SpiderCharacter {
       );
     }
     foot.computeVertexNormals();
-    const boot = new THREE.Mesh(foot, crimson);
-    (side < 0 ? leftAnkle : rightAnkle).add(boot);
+    const ankle = side < 0 ? leftAnkle : rightAnkle;
+    ankle.add(new THREE.Mesh(foot, crimson));
+    // Carry the raised strands over the instep to the toe of the boot.
+    const instep: Surface = (t, a) => {
+      const z = Math.sin((t - 0.5) * Math.PI);
+      const r = Math.sqrt(1 - z * z);
+      return new THREE.Vector3(
+        r * Math.cos(a) * (0.048 + z * 0.004),
+        r * Math.sin(a) * (0.04 - z * 0.011) - 0.059,
+        z * 0.112 + 0.044,
+      );
+    };
+    ankle.add(
+      new THREE.Mesh(
+        raisedWeb(instep, 6, 8, 0.0013, (p) => p.y > -0.075),
+        webMaterial,
+      ),
+    );
     const sole = new THREE.Mesh(
       new THREE.SphereGeometry(1, 24, 12),
       rimMaterial,
     );
-    sole.scale.set(0.045, 0.009, 0.105);
-    sole.position.set(0, -0.089, 0.044);
-    (side < 0 ? leftAnkle : rightAnkle).add(sole);
+    sole.scale.set(0.045, 0.012, 0.105);
+    sole.position.set(0, -0.093, 0.044);
+    sole.rotation.x = -0.09;
+    ankle.add(sole);
   }
 
   const mask = profileSurface([
@@ -479,17 +500,22 @@ export function createCharacter(): SpiderCharacter {
     crimson,
   );
   head.add(maskMesh);
-  head.add(
-    new THREE.Mesh(raisedWeb(maskSurface, 12, 18, 0.00155), webMaterial),
-  );
+  // Radiate the strands from the bridge of the nose, following the jaw and brow.
+  const faceWeb: Surface = (t, a) => {
+    const arc = t * Math.PI;
+    const latitude = Math.asin(clamp(Math.sin(arc) * Math.sin(a), -1, 1));
+    const longitude = Math.atan2(Math.sin(arc) * Math.cos(a), Math.cos(arc));
+    return maskSurface(0.5 + latitude / Math.PI, Math.PI / 2 - longitude);
+  };
+  head.add(new THREE.Mesh(raisedWeb(faceWeb, 13, 14, 0.00165), webMaterial));
 
   // Curved pear/almond lenses conform to the mask in all three axes.
   for (const side of [-1, 1]) {
     const outline = new THREE.Shape();
-    outline.moveTo(0.018, 0.104);
-    outline.bezierCurveTo(0.04, 0.116, 0.071, 0.137, 0.104, 0.15);
-    outline.bezierCurveTo(0.102, 0.105, 0.091, 0.066, 0.059, 0.062);
-    outline.bezierCurveTo(0.036, 0.062, 0.024, 0.08, 0.018, 0.104);
+    outline.moveTo(0.014, 0.093);
+    outline.bezierCurveTo(0.038, 0.11, 0.078, 0.129, 0.107, 0.172);
+    outline.bezierCurveTo(0.106, 0.108, 0.095, 0.057, 0.058, 0.055);
+    outline.bezierCurveTo(0.036, 0.054, 0.02, 0.073, 0.014, 0.093);
     const points = outline.getPoints(24);
     const projected = (x: number, y: number, offset: number) =>
       new THREE.Vector3(
@@ -515,7 +541,7 @@ export function createCharacter(): SpiderCharacter {
     lens.computeVertexNormals();
     head.add(new THREE.Mesh(lens, lensMaterial));
     const border = points.slice(0, -1).map((p) => projected(p.x, p.y, 0.006));
-    head.add(new THREE.Mesh(tube(border, 0.0045, true), rimMaterial));
+    head.add(new THREE.Mesh(tube(border, 0.008, true), rimMaterial));
   }
 
   const emblem = (back: boolean) => {

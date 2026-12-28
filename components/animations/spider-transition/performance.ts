@@ -1,6 +1,10 @@
 const positive = (value: number, fallback: number) =>
   Number.isFinite(value) && value > 0 ? value : fallback;
 
+export function useLightweightScene(cores = 8, memoryGB = 8) {
+  return positive(cores, 8) <= 4 || positive(memoryGB, 8) <= 4;
+}
+
 /** Bound backing-store pixels without changing the viewport's CSS geometry. */
 export function getTransitionResolution(
   width: number,
@@ -14,14 +18,14 @@ export function getTransitionResolution(
   const density = positive(dpr, 1);
   // Viewport width determines pixel work, not hardware capability. A fast
   // phone keeps the full rig/cloth; a memory-constrained desktop is bounded.
-  const low = positive(cores, 8) <= 4 || positive(memoryGB, 8) <= 4;
+  const low = useLightweightScene(cores, memoryGB);
   // Divide by square roots separately to avoid overflowing w * h.
   const ratio = (cap: number, pixels: number) =>
     Math.min(density, cap, Math.sqrt(pixels) / Math.sqrt(w) / Math.sqrt(h));
   return {
     low,
     captureRatio: ratio(low ? 1.5 : 2, low ? 2_000_000 : 5_000_000),
-    renderRatio: ratio(low ? 1.25 : 1.75, low ? 1_500_000 : 4_000_000),
+    renderRatio: ratio(low ? 1.25 : 1.75, low ? 1_000_000 : 4_000_000),
   };
 }
 

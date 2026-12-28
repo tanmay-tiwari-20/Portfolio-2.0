@@ -1,4 +1,5 @@
 "use client";
+import { useText } from "@/components/site-language";
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -171,6 +172,7 @@ function WordReveal({
   revealActive: boolean;
 }) {
   // Skiper70 exact mathematical distribution formula
+  const t = useText();
   const m = wordIndex / totalWords;
   const spread = 15 / totalWords;
   const f = 1 / (1 + spread);
@@ -202,7 +204,7 @@ function WordReveal({
           target="_blank"
           rel="noopener noreferrer"
           className={`group relative inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 font-bold tracking-wide no-underline transition-all duration-300 hover:scale-105 ${highlightBgClass} ${highlightTextClass}`}
-          title={`Visit ${cleanWord} website (${highlightLink})`}
+          title={`${t("Visit website")}: ${cleanWord} (${highlightLink})`}
         >
           <span className="relative z-10 transition-colors group-hover:text-white">
             {cleanWord}

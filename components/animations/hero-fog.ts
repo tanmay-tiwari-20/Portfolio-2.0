@@ -54,12 +54,42 @@ function cloudTexture(random: () => number) {
   return sprite;
 }
 
+// A soft, uneven boundary behind the puffs. Bake it once so scrubbing never
+// changes the shape or requires per-pixel work during a frame.
+function fogBank(phase: number) {
+  const bank = document.createElement("canvas");
+  bank.width = 384;
+  bank.height = 192;
+  const context = bank.getContext("2d");
+  if (!context) return null;
+  const pixels = context.createImageData(bank.width, bank.height);
+  for (let y = 0; y < bank.height; y++) {
+    const t = y / bank.height;
+    const offset =
+      0.045 * Math.sin(10 * t + phase) +
+      0.026 * Math.sin(23 * t - phase) +
+      0.009 * Math.sin(51 * t + phase);
+    for (let x = 0; x < bank.width; x++) {
+      const i = (y * bank.width + x) * 4;
+      pixels.data[i] = 248;
+      pixels.data[i + 1] = 227;
+      pixels.data[i + 2] = 221;
+      pixels.data[i + 3] =
+        255 * smooth((1.3 + offset - (1.4 * x) / bank.width) / 0.3);
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  return bank;
+}
+
 export function createHeroFog(canvas: HTMLCanvasElement) {
   // Fixed paths let a reverse scroll retrace the same clouds, even after resize.
   let seed = 47;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const ctx = canvas.getContext("2d");
   const sprite = ctx && cloudTexture(random);
+  const left = fogBank(0.7);
+  const right = fogBank(2.9);
   // Three overlapping layers per side, each with seven different heights.
   const puffs = Array.from({ length: 42 }, (_, i) => ({
     fromLeft: i % 2 === 1,
@@ -88,7 +118,7 @@ export function createHeroFog(canvas: HTMLCanvasElement) {
       const p = fog.progress;
       const gather = clamp(p / 0.47);
       const scatter = clamp((p - 0.53) / 0.47);
-      if (!ctx || !sprite) {
+      if (!ctx || !sprite || !left || !right) {
         canvas.style.background = `rgb(255 250 247 / ${gather - scatter})`;
         return;
       }
@@ -101,15 +131,15 @@ export function createHeroFog(canvas: HTMLCanvasElement) {
       // Leave dense fog behind each advancing edge. The opaque halves overlap
       // throughout the scene change, including at the corners of tall screens.
       const spread = scatter * (1.35 - 0.35 * scatter);
-      const edge = ((gather - spread) * 0.83 - 0.31) * width;
-      const bank = ctx.createLinearGradient(edge, 0, edge + width * 0.3, 0);
-      bank.addColorStop(0, "#f8e3dd");
-      bank.addColorStop(1, "#f8e3dd00");
-      ctx.fillStyle = bank;
-      ctx.globalAlpha = 1 - smooth(scatter * 1.25);
-      ctx.fillRect(0, 0, width, height);
+      const coverage = gather - spread;
+      // Extend the dense core only at the swap so even the deepest hollows overlap.
+      const origin =
+        (coverage * 0.83 - 1.31 + 0.07 * smooth((coverage - 0.8) / 0.2)) *
+        width;
+      ctx.globalAlpha = smooth(coverage * 8) * (1 - smooth(scatter * 1.25));
+      ctx.drawImage(left, origin, 0, width * 1.4, height);
       ctx.setTransform(-1, 0, 0, 1, width, 0);
-      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(right, origin, 0, width * 1.4, height);
 
       const opacity = 1 - smooth(scatter);
       const puffHeight = Math.min(height, width * 1.35);

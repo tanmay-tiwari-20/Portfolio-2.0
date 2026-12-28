@@ -11,7 +11,18 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
-import { ArrowUpRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  House,
+  Smile,
+  FolderCode,
+  UsersRound,
+  Trophy,
+  Mail,
+  Link as LinkIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { LanguagePicker, useText } from "../site-language";
 import {
   FaDiscord,
   FaGithub,
@@ -47,6 +58,15 @@ export interface StaggeredMenuProps {
   accentColor?: string;
   onStateChange?: (isOpen: boolean) => void;
 }
+
+const routeIcons: Record<string, LucideIcon> = {
+  "/": House,
+  "/about": Smile,
+  "/projects": FolderCode,
+  "/hackshastra": UsersRound,
+  "/hackathons": Trophy,
+  "/contact": Mail,
+};
 
 const DEFAULT_ITEMS: StaggeredMenuItem[] = [
   { label: "Home", href: "/", sublabel: "Overview & Index" },
@@ -85,6 +105,7 @@ export default function StaggeredMenu({
   onStateChange,
 }: StaggeredMenuProps) {
   const [open, setOpen] = useState(false);
+  const t = useText();
   const mounted = useSyncExternalStore(
     subscribeMounted,
     getClientMountedSnapshot,
@@ -428,8 +449,8 @@ export default function StaggeredMenu({
 
     textCycleAnimRef.current?.kill();
 
-    const currentLabel = opening ? "MENU" : "CLOSE";
-    const targetLabel = opening ? "CLOSE" : "MENU";
+    const currentLabel = opening ? "Menu" : "Close";
+    const targetLabel = opening ? "Close" : "Menu";
 
     if (prefersReducedMotion()) {
       setTextLines([currentLabel, targetLabel]);
@@ -442,7 +463,7 @@ export default function StaggeredMenu({
     const seq: string[] = [currentLabel];
     let last = currentLabel;
     for (let i = 0; i < cycles; i++) {
-      last = last === "MENU" ? "CLOSE" : "MENU";
+      last = last === "Menu" ? "Close" : "Menu";
       seq.push(last);
     }
     if (last !== targetLabel) seq.push(targetLabel);
@@ -536,7 +557,7 @@ export default function StaggeredMenu({
       <button
         className={`staggered-menu-trigger ${open ? "menu-open" : ""}`}
         onClick={toggleMenu}
-        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+        aria-label={t(open ? "Close navigation menu" : "Open navigation menu")}
         aria-expanded={open}
         aria-controls="staggered-nav-panel"
         type="button"
@@ -545,7 +566,7 @@ export default function StaggeredMenu({
           <span ref={textInnerRef} className="trigger-text-inner">
             {textLines.map((line, idx) => (
               <span key={idx} className="trigger-line">
-                {line}
+                {t(line)}
               </span>
             ))}
           </span>
@@ -603,17 +624,17 @@ export default function StaggeredMenu({
               <div className="panel-top-bar sm-bottom-section">
                 <span className="panel-eyebrow">
                   <span className="panel-eyebrow-dot" aria-hidden="true" />
-                  Navigation
+                  {t("Navigation")}
                 </span>
-                <span className="panel-page-count">Explore the portfolio</span>
+                {open && <LanguagePicker />}
               </div>
 
               {/* Staggered Navigation Link List */}
               <nav className="panel-nav" aria-label="Primary Navigation">
                 <ul className="panel-nav-list" role="list">
-                  {items.map((item, idx) => {
+                  {items.map((item) => {
                     const isActive = path === item.href;
-                    const indexStr = (idx + 1).toString().padStart(2, "0");
+                    const Icon = routeIcons[item.href] || LinkIcon;
                     return (
                       <li key={item.href} className="panel-nav-item">
                         <Link
@@ -623,17 +644,17 @@ export default function StaggeredMenu({
                           aria-current={isActive ? "page" : undefined}
                         >
                           <span className="sm-item-index" aria-hidden="true">
-                            {indexStr}
+                            <Icon size={21} strokeWidth={2.4} />
                           </span>
                           <div className="panel-nav-text-col">
                             <div className="panel-nav-label-wrap">
                               <span className="sm-panel-itemLabel">
-                                {item.label}
+                                {t(item.label)}
                               </span>
                             </div>
                             {item.sublabel && (
                               <span className="sm-panel-sublabel">
-                                {item.sublabel}
+                                {t(item.sublabel)}
                               </span>
                             )}
                           </div>
@@ -659,10 +680,7 @@ export default function StaggeredMenu({
                 <div className="panel-footer sm-bottom-section">
                   <nav className="panel-socials" aria-label="Social links">
                     <div className="socials-heading-row">
-                      <p className="socials-heading">Elsewhere</p>
-                      <span className="panel-footer-note">
-                        Let’s stay connected.
-                      </span>
+                      <p className="socials-heading">{t("Elsewhere")}</p>
                     </div>
                     <div className="socials-links-grid">
                       {socials.map((soc) => {

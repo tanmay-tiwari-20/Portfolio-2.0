@@ -105,14 +105,19 @@ const shorthandFallbacks: Record<string, readonly string[]> = {
 
 async function inlineAsset(source: string): Promise<string> {
   if (source.startsWith("data:")) return source;
-  const url = new URL(source, location.href).href;
+  const resource = new URL(source, location.href);
+  const url = resource.href;
   let cached = assets.get(url);
   if (!cached) {
     cached = (async () => {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(3500),
-        credentials:
-          new URL(url).origin === location.origin ? "same-origin" : "omit",
+        // Next's optimizer can flatten transparent images to JPEG for fetch's
+        // default */* header. Request an alpha-capable format for the snapshot.
+        headers: resource.origin === location.origin && resource.pathname === "/_next/image"
+          ? { Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }
+          : undefined,
+        credentials: resource.origin === location.origin ? "same-origin" : "omit",
       });
       if (!response.ok)
         throw new Error(`Page capture resource: ${response.status}`);

@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { published, publicSettings, repos } from "@/lib/db";
@@ -72,7 +73,7 @@ export default async function AboutPage() {
               data-about-kicker
             >
               <span className="h-px w-6 bg-[#edbd83]" aria-hidden="true" />
-              <span>About Tanmay Tiwari</span>
+              <span><T>About Tanmay Tiwari</T></span>
               <span className="text-[#edbd83]/50" aria-hidden="true">
                 /
               </span>
@@ -81,23 +82,22 @@ export default async function AboutPage() {
 
             <h1
               id="about-title"
-              aria-label="About Tanmay Tiwari: From 3D games to hackathon halls."
               className="m-0 font-display text-[clamp(2.2rem,4.5vw,4.1rem)] leading-[1.08] font-semibold tracking-[-0.065em] text-(--theme-paper) max-[760px]:text-[clamp(2rem,9.5vw,3.9rem)] [@media(min-width:1061px)_and_(min-height:821px)]:text-[clamp(2.2rem,5vw,4.6rem)] [@media(min-width:761px)_and_(min-height:601px)_and_(max-height:740px)]:text-[clamp(2.2rem,4vw,3.5rem)] [@media(min-width:761px)_and_(max-height:600px)]:text-[clamp(1.875rem,3.6vw,2.2rem)]"
               data-about-intro
             >
-              <span className="block">From 3D games</span>{" "}
+              <span className="block"><T>From 3D games</T></span>{" "}
               <em className="mt-1 block font-[Georgia,serif] text-[1.08em] leading-[1.05] font-normal tracking-[-0.055em] text-[#edbd83]">
-                to hackathon halls.
+                <T>to hackathon halls.</T>
               </em>
             </h1>
 
             <div className={styles.bio} data-about-intro>
               <p className="m-0">
-                I’m Tanmay Tiwari, a{" "}
-                <span className={styles.highlight}>full-stack developer</span>{" "}
-                and{" "}
+                <T>I’m Tanmay Tiwari, a</T>{" "}
+                <span className={styles.highlight}><T>full-stack developer</T></span>{" "}
+                <T>and</T>{" "}
                 <span className="whitespace-nowrap">
-                  co-founder of{" "}
+                  <T>co-founder of</T>{" "}
                   <a
                     href="https://hack-shastra.vercel.app/"
                     target="_blank"
@@ -110,10 +110,9 @@ export default async function AboutPage() {
                 </span>
               </p>
               <p className={styles.summary}>
-                I build web products, organise hackathons, and mentor students
-                turning ideas into{" "}
+                <T>I build web products, organise hackathons, and mentor students turning ideas into</T>{" "}
                 <span className={`${styles.highlight} ${styles.outcome}`}>
-                  working projects
+                  <T>working projects</T>
                 </span>
                 .
               </p>
@@ -137,7 +136,7 @@ export default async function AboutPage() {
                 className="group inline-flex min-h-11 items-center gap-2 text-[11px] font-semibold text-(--theme-paper) transition-colors duration-200 hover:text-[#edbd83] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#edbd83] [@media(min-width:1061px)_and_(min-height:821px)]:text-[12px]"
                 href="#the-person"
               >
-                More about me
+                <T>More about me</T>
                 <ArrowRight
                   size={14}
                   className="transition-transform duration-200 motion-safe:group-hover:translate-x-1"
@@ -148,7 +147,7 @@ export default async function AboutPage() {
                 className="group inline-flex min-h-11 items-center gap-2 text-[11px] font-medium text-(--theme-paper)/65 transition-colors duration-200 hover:text-(--theme-paper) focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#edbd83] [@media(min-width:1061px)_and_(min-height:821px)]:text-[12px]"
                 href="/hackshastra"
               >
-                Explore HackShastra
+                <T>Explore HackShastra</T>
                 <ArrowUpRight
                   size={14}
                   className="transition-transform duration-200 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
@@ -185,7 +184,7 @@ export default async function AboutPage() {
 
         <a className="hero-scroll-cue about-scroll-cue" href="#the-person">
           <span className="hero-scroll-line" aria-hidden="true" />
-          Scroll to explore
+          <T>Scroll to explore</T>
         </a>
       </section>
 

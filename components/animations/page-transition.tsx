@@ -25,6 +25,7 @@ const INTRO_PREPARATION_TIMEOUT_MS = 3000;
 
 export type PreloaderExitDetail = {
   surface: HTMLElement;
+  playFall?: () => Promise<void>;
   onComplete: () => void;
   onCovered?: () => void;
 };
@@ -194,15 +195,21 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         sound.begin(width, height);
       }
       let previous = performance.now(),
-        time = 0;
+        time = 0,
+        deferred = 0;
       const tick = (now: number) => {
         if (active !== flight) return;
         try {
           const frameDt = Math.max(0, (now - previous) / 1000);
           const dt = Math.min(frameDt, 1 / 30) * PLAYBACK_RATE;
           previous = now;
-          // Both entry points share the exact rig, cloth and wall-time motion.
-          time = Math.min(time + frameDt * PLAYBACK_RATE, DURATION);
+          // Recover isolated stalls over several frames instead of jumping
+          // straight past the web shot or the catch on the next paint.
+          const elapsed = frameDt + deferred;
+          const advance = Math.min(elapsed, 1 / 20, frameDt * 1.12 + 0.001);
+          deferred = Math.min(0.25, elapsed - advance);
+          // Bound the total delay even on continuously slow devices.
+          time = Math.min(time + (elapsed - deferred) * PLAYBACK_RATE, DURATION);
           const phase = time < CONTACT_TIME ? "swinging" : "pulling";
           if (root.dataset.spiderTransition !== phase)
             root.dataset.spiderTransition = phase;
@@ -257,7 +264,19 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         once: true,
       });
       active = flight;
+      let dropped = false;
+      const drop = async () => {
+        if (dropped || reduced.matches || disposed || document.hidden) return;
+        dropped = true;
+        try {
+          await detail.playFall?.();
+        } catch (error) {
+          console.warn("[Spider transition] Skipping unavailable fall animation.", error);
+        }
+      };
       if (reduced.matches || failed || disposed || document.hidden) {
+        await drop();
+        if (active !== flight) return;
         finish(
           false,
           reduced.matches ? "reduced-motion" : document.hidden ? "hidden" : "unavailable",
@@ -294,6 +313,11 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
           return;
         const [engine, texture] = prepared;
         engine.begin(texture, snapshot.width, snapshot.height);
+        // Finish capture and texture upload before starting the short drop.
+        // No shader setup or DOM serialization should compete with it.
+        clearTimeout(flight.timeout);
+        await drop();
+        if (active !== flight || flight.controller.signal.aborted) return;
         playFlight(flight, engine, snapshot.width, snapshot.height);
       } catch (error) {
         if (active !== flight) return;
@@ -301,6 +325,9 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
           "[Spider transition] Introduction released; capture/3D unavailable.",
           error,
         );
+        clearTimeout(flight.timeout);
+        await drop();
+        if (active !== flight) return;
         finish(false, "capture-error");
       }
     }

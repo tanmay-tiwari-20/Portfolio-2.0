@@ -1,4 +1,4 @@
-const COUNT_DURATION_MS = 3000;
+const COUNT_DURATION_MS = 1800;
 
 /** Starts the counter before hydration and releases the cover if startup fails. */
 export const PRELOADER_BOOTSTRAP = String.raw`(() => {
@@ -25,8 +25,11 @@ export const PRELOADER_BOOTSTRAP = String.raw`(() => {
       // Keep the loading clock moving through individual asset events.
       // Cap catch-up jumps after dropped frames and reserve 100 for readiness.
       const elapsed = Math.max(0, now - startedAt);
-      const target = Math.min(resourcesReady ? 100 : 99, elapsed * 100 / ${COUNT_DURATION_MS});
-      const next = skipMotion ? 100 : Math.min(target, progress + 4);
+      const linear = elapsed * 100 / ${COUNT_DURATION_MS};
+      // Ease toward 99 on slow loads, leaving room for the final ready event.
+      const target = resourcesReady ? Math.min(100, linear)
+        : linear < 82 ? linear : 99 - 17 * Math.exp((82 - linear) / 24);
+      const next = skipMotion ? 100 : Math.min(target, progress + 2);
       if (next !== progress || bar !== previousBar) bar.style.transform = 'scaleX(' + next / 100 + ')';
       const value = Math.floor(next);
       if (value !== Math.floor(progress) || number !== previousNumber) {

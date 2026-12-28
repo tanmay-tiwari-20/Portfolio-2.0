@@ -471,7 +471,7 @@ textarea:focus-visible {
   z-index: 2;
 }
 
-/* Minimalist Clean Top Header (Non-sticky, Absolute Flow) */
+/* Site header and desktop shortcuts */
 .site-header-clean {
   position: absolute;
   top: 0;
@@ -502,35 +502,44 @@ textarea:focus-visible {
 .clean-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
+  white-space: nowrap;
   text-decoration: none;
   color: #ffffff;
 }
 
 .brand-logo-icon {
-  width: 32px;
-  height: 32px;
+  width: clamp(36px, 3.3vw, 46px);
+  height: clamp(36px, 3.3vw, 46px);
+  padding: 2px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 3px #100d12;
   object-fit: contain;
   flex-shrink: 0;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clean-brand:hover .brand-logo-icon {
-  transform: scale(1.08) rotate(-4deg);
+  transform: scale(1.1) rotate(-14deg);
 }
 
 .brand-name-title {
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: clamp(16px, 1.55vw, 23px);
   font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: -0.055em;
   color: #ffffff;
   transition: color 0.2s ease;
 }
 
 .brand-name-accent {
-  color: var(--theme-red);
+  color: #ffdbd1;
+}
+
+@media (max-width: 360px) {
+  .site-header-clean { padding-inline: 12px; }
+  .clean-brand { gap: 6px; }
 }
 
 .clean-header-right {
@@ -543,12 +552,13 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 8px;
   height: 44px;
-  padding: 0 18px;
-  border: 1px solid rgba(255, 250, 247, 0.22);
+  padding: 0 16px;
+  border: 2px solid #120e12;
   border-radius: var(--radius-pill);
-  background: rgba(21, 17, 18, 0.24);
+  background: #000;
+  box-shadow: 0 3px #090709;
   color: var(--theme-paper);
   cursor: pointer;
   position: relative;
@@ -558,18 +568,18 @@ textarea:focus-visible {
 
 .staggered-menu-trigger:hover {
   border-color: var(--theme-paper);
-  background-color: rgba(255, 250, 247, 0.1);
+  background-color: #b92126;
 }
 
 .staggered-menu-trigger.menu-open {
-  background-color: var(--theme-paper);
-  border-color: var(--theme-paper);
-  color: var(--theme-dark-900);
+  background-color: #c9212a;
+  border-color: #ed3535;
+  color: white;
 }
 
 .staggered-menu-trigger.menu-open:hover {
-  background-color: #eaded7;
-  border-color: #eaded7;
+  background-color: #a71921;
+  border-color: #ff4747;
 }
 
 .site-header-clean.menu-is-open .header-contact-link {
@@ -583,10 +593,9 @@ textarea:focus-visible {
   height: 14px;
   overflow: hidden;
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: -0.02em;
   min-width: 42px;
 }
 
@@ -627,7 +636,7 @@ textarea:focus-visible {
 .staggered-menu-overlay {
   --menu-width: clamp(480px, 54vw, 720px);
   --menu-rule: rgba(255, 250, 247, 0.12);
-  --menu-muted: #aa9d98;
+  --menu-muted: #bbb;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -680,7 +689,7 @@ textarea:focus-visible {
   width: var(--menu-width);
   height: 100vh;
   height: 100dvh;
-  background: radial-gradient(ellipse at 100% 0%, rgba(239, 70, 62, 0.07), transparent 55%), #151112;
+  background: #000;
   color: var(--theme-paper);
   border-left: 1px solid var(--menu-rule);
   box-shadow: -24px 0 80px rgba(0, 0, 0, 0.24);
@@ -696,6 +705,8 @@ textarea:focus-visible {
 }
 
 .panel-top-bar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -723,12 +734,71 @@ textarea:focus-visible {
   border-radius: 50%;
 }
 
-.panel-page-count,
-.panel-footer-note {
-  color: var(--menu-muted);
-  font-size: 11px;
-  line-height: 1.5;
+.site-language {
+  position: relative;
+  font: 600 13px/1.3 var(--font-body);
 }
+.site-language button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  color: #fff;
+  padding: 10px 14px;
+  background: #000;
+  border: 1px solid #424242;
+  border-radius: 24px;
+  font: inherit;
+}
+.site-language svg { color: var(--menu-accent); }
+.site-language button[aria-expanded=true] { border-color: var(--menu-accent); }
+.site-language button[aria-expanded=true] svg:last-child { rotate: 180deg; }
+.language-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 9px);
+  width: min(282px, 86vw);
+  max-height: min(64dvh, calc(100dvh - 160px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #080808;
+  border: 1px solid #393939;
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 16px 46px #000c;
+}
+.language-options strong {
+  display: block;
+  padding: 9px 12px 12px;
+  color: #bdbdbd;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.language-options button {
+  width: 100%;
+  min-height: 45px;
+  border: none;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+.language-options small {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 28px;
+  background: #212121;
+  border-radius: 8px;
+  font: 700 11px/1 var(--font-body);
+}
+.language-options span { flex: 1; }
+.language-options button[aria-checked=true] { background: #310b0e; }
+.language-options button[aria-checked=true] small { background: #c9212a; }
+.language-options small svg { color: white; }
+.site-language button:hover { background-color: #252525; }
+.site-language button:focus-visible { outline: 2px solid #ff4747; outline-offset: -2px; }
 
 .panel-nav {
   display: flex;
@@ -765,24 +835,28 @@ textarea:focus-visible {
   position: absolute;
   inset: 0 -14px;
   z-index: -1;
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgba(239, 70, 62, 0.075), transparent);
+  border-radius: 18px;
+  background: #ffffff0d;
   opacity: 0;
   transition: opacity 0.2s ease;
 }
 
 .sm-item-index {
-  flex: 0 0 20px;
-  align-self: flex-start;
-  padding-top: 10px;
-  color: var(--menu-muted);
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  transition: color 0.2s ease;
+  flex: 0 0 40px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #19151b;
+  background: #fffaf7;
+  box-shadow: 0 3px #09070b;
+  rotate: -6deg;
+  transition: rotate .32s cubic-bezier(.2,1.6,.5,1), background-color .2s;
+}
+.panel-nav-item:nth-child(even) .sm-item-index { rotate: 6deg; }
+.panel-nav-link:is(.active, :hover, :focus-visible) .sm-item-index {
+  rotate: 0deg;
+  background: var(--menu-accent);
 }
 
 .panel-nav-text-col {
@@ -803,7 +877,7 @@ textarea:focus-visible {
   display: inline-block;
   font-family: var(--font-display);
   font-size: clamp(32px, min(3.6vw, 5.3dvh), 48px);
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.14;
   letter-spacing: -0.055em;
   color: var(--theme-paper);
@@ -838,8 +912,7 @@ textarea:focus-visible {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.panel-nav-link.active .sm-panel-itemLabel,
-.panel-nav-link.active .sm-item-index {
+.panel-nav-link.active .sm-panel-itemLabel {
   color: var(--menu-accent);
 }
 
@@ -873,8 +946,7 @@ textarea:focus-visible {
     translate: 5px 0;
   }
 
-  .panel-nav-link:hover .sm-panel-itemLabel,
-  .panel-nav-link:hover .sm-item-index {
+  .panel-nav-link:hover .sm-panel-itemLabel {
     color: var(--menu-accent);
   }
 
@@ -1017,9 +1089,8 @@ textarea:focus-visible {
   }
 
   .sm-item-index {
-    flex-basis: 16px;
-    padding-top: 8px;
-    font-size: 9px;
+    flex-basis: 34px;
+    border-radius: 11px;
   }
 
   .panel-item-action {
@@ -1043,10 +1114,8 @@ textarea:focus-visible {
 
 @media (max-width: 380px) {
 
-  .panel-page-count,
-  .panel-footer-note {
-    font-size: 10px;
-  }
+  .panel-eyebrow { letter-spacing: .04em; }
+  .site-language > button { font-size: 12px; gap: 6px; }
 
   .panel-nav-link {
     gap: 10px;
@@ -3341,26 +3410,27 @@ textarea:focus-visible {
 
 .header-contact-link {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 9px;
   padding: 0 18px;
-  border: 1px solid rgba(255, 250, 247, 0.18);
+  border: 2px solid #120e12;
+  box-shadow: 0 3px #090709;
   border-radius: var(--radius-pill);
-  background: #fffaf7;
+  background: #fff;
   color: #160f10;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: -0.02em;
   transition:
     transform 0.22s ease,
     background-color 0.22s ease;
 }
 
 .header-contact-link:hover {
-  transform: translateY(-2px);
-  background: #ffdcd4;
+  transform: translateY(-2px) rotate(-2deg);
+  background: #ffda86;
 }
 
 .hero-scroll-cue {

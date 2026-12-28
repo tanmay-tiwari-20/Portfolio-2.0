@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import { ArrowUpRight } from "lucide-react";
 import { getGithubContributions } from "@/lib/get-github-contributions";
 import {
@@ -88,7 +89,7 @@ function StaticCity({
             MOST ACTIVE DAY
           </text>
           <text x={annotation.end.x} y={annotation.end.y - 17} fontSize="13">
-            {data.maxDay.contributionCount} contributions
+            {data.maxDay.contributionCount} <T>contributions</T>
           </text>
           <text x={annotation.end.x} y={annotation.end.y - 4} fontSize="9">
             {date(data.maxDay.date)}
@@ -124,7 +125,7 @@ export default async function ContributionCity() {
         <header className={styles.heading}>
           <div>
             <h2 id="contribution-city-title">
-              A year in <em>commits.</em>
+              <T>A year in</T> <em>commits.</em>
             </h2>
             <p id="contribution-city-description">
               The work between the projects. Each day, a building.

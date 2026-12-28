@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { published, publicSettings, repos } from "@/lib/db";
@@ -33,10 +34,10 @@ export default async function ProjectsPage() {
               A note for the next project
             </p>
             <h2 className="font-display text-[clamp(2.2rem,min(4vw,7svh),4rem)] leading-[1.1] font-medium tracking-[-0.06em]">
-              There’s room for
+              <T>There’s room for</T>
               <br />
               <em className="font-[Georgia,serif] font-normal text-[#edbd83]">
-                your idea, too.
+                <T>your idea, too.</T>
               </em>
             </h2>
           </div>
@@ -46,7 +47,7 @@ export default async function ProjectsPage() {
             href="/contact"
             className="inline-flex min-h-14 w-fit items-center gap-10 rounded-full border border-white/30 px-7 py-4 text-sm transition-colors hover:border-[#fffaf7] hover:bg-[#fffaf7] hover:text-[#321b20]"
           >
-            Start a conversation
+            <T>Start a conversation</T>
             <ArrowUpRight data-work-arrow size={20} aria-hidden="true" />
           </Link>
         </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import Image from "next/image";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -123,38 +124,35 @@ export default function HackShastraHero({
       <div className={styles.main}>
         <div className={styles.copy}>
           <p className={styles.eyebrow} data-hackshastra-intro>
-            <span /> A home for the ones who build
+            <span /> <T>A home for the ones who build</T>
           </p>
           <h1
             id="hs-title"
-            aria-label="HackShastra: Big ideas. Built together."
             className={styles.title}
             data-hackshastra-intro
           >
             <span>
-              Big ideas<span className={styles.period}>.</span>{" "}
+              <T>Big ideas</T><span className={styles.period}>.</span>{" "}
             </span>
             <span>
-              Built{" "}
+              <T>Built</T>{" "}
               <CodeXml
                 className={styles.titleSymbol}
                 strokeWidth={1.4}
                 aria-hidden="true"
               />
             </span>
-            <span className={styles.together}>together.</span>
+            <span className={styles.together}><T>together.</T></span>
           </h1>
           <p className={styles.lede} data-hackshastra-intro>
-            HackShastra is a student-led technology community, co-founded by
-            Tanmay Tiwari. A place for bold ideas, shared learning, and building
-            together.
+            <T>HackShastra is a student-led technology community, co-founded by Tanmay Tiwari. A place for bold ideas, shared learning, and building together.</T>
           </p>
           <div className={styles.actions} data-hackshastra-intro>
             <BrandLink href={hackshastra.website} className={styles.primary}>
-              Enter HackShastra
+              <T>Enter HackShastra</T>
             </BrandLink>
             <a href="#hs-story" className={styles.storyLink}>
-              Our story <ArrowDown size={16} aria-hidden="true" />
+              <T>Our story</T> <ArrowDown size={16} aria-hidden="true" />
             </a>
           </div>
         </div>

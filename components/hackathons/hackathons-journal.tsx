@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, X } from "lucide-react";
 import {
@@ -210,7 +211,7 @@ export default function HackathonsJournal({
           <header className="hk-journal-viewer-header">
             <div>
               <p className="hk-meta">From the journal</p>
-              <h3 id={`${id}-title`}>People. Perspectives. Possibility.</h3>
+              <h3 id={`${id}-title`}><T>People. Perspectives. Possibility.</T></h3>
             </div>
             <button
               ref={closeButton}

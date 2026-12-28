@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -95,7 +96,7 @@ function TactileStatCard({
       {/* Main Metric Presentation */}
       <div className="tactile-card-body">
         <span className="tactile-card-number">{number}</span>
-        <h3 className="tactile-card-label">{label}</h3>
+        <h3 className="tactile-card-label"><T>{label}</T></h3>
         <span className="tactile-card-sub">{subtitle}</span>
       </div>
 
@@ -273,7 +274,7 @@ export default function HomeProfilePhilosophy({
             id="profile-philosophy-title"
             data-profile-title
           >
-            I build thoughtful products and <em>bring people along.</em>
+            <T>I build thoughtful products and</T> <em><T>bring people along.</T></em>
           </h2>
         </div>
 
@@ -290,11 +291,11 @@ export default function HomeProfilePhilosophy({
 
           <div className="philosophy-actions" data-profile-reveal>
             <Link href="/about" className="button button-secondary mr-3">
-              <span>About Me</span>
+              <span><T>About Me</T></span>
               <ArrowUpRight size={18} />
             </Link>
             <Link href="/contact" className="button button-primary">
-              <span>Initiate Contact</span>
+              <span><T>Initiate Contact</T></span>
               <ArrowUpRight size={18} />
             </Link>
           </div>

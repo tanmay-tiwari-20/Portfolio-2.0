@@ -1,5 +1,6 @@
 "use client";
 
+import { T, useText } from "@/components/site-language";
 import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUp, ArrowUpRight, Pause, Play } from "lucide-react";
@@ -49,6 +50,7 @@ export default function CinematicFooter({
     previous: -1,
   });
   const [paused, setPaused] = useState(false);
+  const t = useText();
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLSpanElement>(null);
@@ -237,7 +239,7 @@ export default function CinematicFooter({
           />
         )}
         <h2 id="home-footer-title" className="sr-only">
-          Let’s work together
+          <T>Let’s work together</T>
         </h2>
         <div
           className={styles.stage}
@@ -344,7 +346,7 @@ export default function CinematicFooter({
             href="/contact"
             data-cinematic-footer-link
           >
-            Let’s talk <ArrowUpRight size={17} aria-hidden="true" />
+            <T>Let’s talk</T> <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
           <nav className={styles.socials} aria-label="Social links">
             {socials.map((social) => (
@@ -367,7 +369,7 @@ export default function CinematicFooter({
               type="button"
               className={styles.motion}
               aria-label={paused ? "Play text rotation" : "Pause text rotation"}
-              title={paused ? "Play text rotation" : "Pause text rotation"}
+              title={t(paused ? "Play text rotation" : "Pause text rotation")}
               onClick={() => setPaused(!paused)}
             >
               {paused ? (
@@ -379,10 +381,10 @@ export default function CinematicFooter({
             <a
               href="#top"
               className={styles.top}
-              aria-label="Back to top"
-              title="Back to top"
+              aria-label={t("Back to top")}
+              title={t("Back to top")}
             >
-              <span className={styles.topLabel}>Back to top</span>
+              <span className={styles.topLabel}><T>Back to top</T></span>
               <ArrowUp size={16} aria-hidden="true" />
             </a>
           </div>

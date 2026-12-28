@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import type { Hackathon, ImageAsset, Profile } from "@/lib/validators/schemas";
@@ -113,9 +114,9 @@ export default function HackathonsExperience({
             <div className="hk-mentor-grid grid min-w-0 gap-10 lg:grid-cols-2 lg:gap-20">
               <div className="min-w-0">
                 <h2 id="hk-mentor-title" className="hk-heading" data-hk-line>
-                  A good question.
+                  <T>A good question.</T>
                   <br />
-                  <span className="hk-muted">A better build.</span>
+                  <span className="hk-muted"><T>A better build.</T></span>
                 </h2>
                 <figure className="hk-mentor-figure">
                   <div className="hk-mentor-photo" data-hk-image>
@@ -176,9 +177,9 @@ export default function HackathonsExperience({
               <div>
                 <span className="hk-overline">Project evaluation / Judge</span>
                 <h2 id="hk-judge-title" className="hk-judge-title" data-hk-line>
-                  <span data-hk-judge-word>Beyond</span>
+                  <span data-hk-judge-word><T>Beyond</T></span>
                   <span data-hk-judge-word>
-                    the demo<span className="hk-judge-stop">.</span>
+                    <T>the demo</T><span className="hk-judge-stop">.</span>
                   </span>
                 </h2>
                 <p className="hk-judge-note">
@@ -227,9 +228,9 @@ export default function HackathonsExperience({
           <Chapter number="03">The event journal</Chapter>
           <div className="hk-section-heading flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <h2 id="hk-archive-title" className="hk-heading" data-hk-line>
-              Different rooms.
+              <T>Different rooms.</T>
               <br />
-              <span className="hk-muted">Shared possibility.</span>
+              <span className="hk-muted"><T>Shared possibility.</T></span>
             </h2>
             <p className="hk-body">
               The events, the roles, and the work between.
@@ -261,9 +262,9 @@ export default function HackathonsExperience({
                 className="hk-invite-title"
                 data-hk-line
               >
-                Good ideas.
+                <T>Good ideas.</T>
                 <br />
-                <span className="hk-red">Better together.</span>
+                <span className="hk-red"><T>Better together.</T></span>
               </h2>
             </div>
             <div className="hk-invite-note" data-hk-line>
@@ -278,7 +279,7 @@ export default function HackathonsExperience({
                 Let’s find a way to make yours even better.
               </p>
               <Link href="/contact" className="hk-text-link" data-hk-link>
-                Start a conversation{" "}
+                <T>Start a conversation</T>{" "}
                 <ArrowUpRight size={18} aria-hidden="true" data-hk-arrow />
               </Link>
             </div>
@@ -339,7 +340,7 @@ export default function HackathonsExperience({
                 The HackShastra community
               </Link>
               <Link href="/projects" className="hk-text-link" data-hk-link>
-                Explore my projects
+                <T>Explore my projects</T>
               </Link>
             </nav>
             <a href="#hk-top" className="hk-text-link" data-hk-link>

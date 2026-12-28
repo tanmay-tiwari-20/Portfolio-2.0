@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import HackShastraHero from "./hackshastra-hero";
 import { Asterisk } from "lucide-react";
 import { hackshastra } from "@/data/hackshastra";
@@ -68,13 +69,13 @@ export default function HackShastraExperience({
             <div className="hs-story-copy">
               <h2 id="hs-story-title" className="hs-statement">
                 <span className="block" data-hackshastra-line>
-                  What if learning{" "}
+                  <T>What if learning</T>{" "}
                 </span>
                 <span className="block" data-hackshastra-line>
-                  didn’t stop at{" "}
+                  <T>didn’t stop at</T>{" "}
                 </span>
                 <span className="hs-story-question" data-hackshastra-line>
-                  <span className="hs-outline">knowing?</span>
+                  <span className="hs-outline"><T>knowing?</T></span>
                   <svg
                     className="hs-story-underline"
                     viewBox="0 0 390 24"
@@ -140,9 +141,9 @@ export default function HackShastraExperience({
                   <Asterisk size={25} strokeWidth={1.4} aria-hidden="true" />
                 </div>
                 <p>
-                  Why aren’t we
+                  <T>Why aren’t we</T>
                   <br />
-                  building more?
+                  <T>building more?</T>
                 </p>
                 <span className="hs-story-note-bottom hs-mono">
                   And so, we started.
@@ -218,10 +219,10 @@ export default function HackShastraExperience({
         <div className="hs-section-heading flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <h2 id="hs-practice-title" className="hs-heading">
             <span className="block" data-hackshastra-line>
-              Less someday.{" "}
+              <T>Less someday.</T>{" "}
             </span>
             <span className="block text-[var(--hs-red)]" data-hackshastra-line>
-              More let’s build.
+              <T>More let’s build.</T>
             </span>
           </h2>
           <p className="max-w-xs text-sm leading-[1.85] text-[var(--hs-dim)]">
@@ -242,13 +243,13 @@ export default function HackShastraExperience({
           <div className="hs-section-heading flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <h2 id="hs-events-title" className="hs-heading">
               <span className="block" data-hackshastra-line>
-                It starts with{" "}
+                <T>It starts with</T>{" "}
               </span>
               <span
                 className="block text-[var(--hs-red)]"
                 data-hackshastra-line
               >
-                showing up.
+                <T>showing up.</T>
               </span>
             </h2>
             <p className="hs-mono max-w-52 leading-loose text-[var(--hs-dim)]">
@@ -272,10 +273,10 @@ export default function HackShastraExperience({
         <div className="grid gap-8 lg:grid-cols-[1.5fr_0.75fr] lg:items-end lg:gap-20">
           <h2 id="hs-people-title" className="hs-heading">
             <span className="block" data-hackshastra-line>
-              Come for the build.{" "}
+              <T>Come for the build.</T>{" "}
             </span>
             <span className="block" data-hackshastra-line>
-              Stay for <span className="text-[var(--hs-red)]">the people.</span>
+              <T>Stay for</T> <span className="text-[var(--hs-red)]"><T>the people.</T></span>
             </span>
           </h2>
           <p className="text-sm leading-[1.85] text-[var(--hs-dim)]">

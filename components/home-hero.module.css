@@ -15,7 +15,8 @@
   display: flex;
   align-items: center;
   flex-direction: column;
-  overflow: hidden;
+  /* Focus must not scroll the clipped, offscreen glyphs into the viewport. */
+  overflow: clip;
   padding: max(100px, 12svh + 48px) 0 4svh;
   background-image:
     linear-gradient(#fffaf70a 1px, transparent 1px),
@@ -62,34 +63,131 @@
 }
 
 .title {
+  color: #ffd1c6;
   font-family: var(--display);
-  font-size: clamp(36px, min(4vw, 8svh), 64px);
-  font-weight: 700;
-  line-height: 1.03;
-  letter-spacing: -0.053em;
-  word-spacing: 0.035em;
+  font-size: clamp(36px, min(5.35vw, 8.3svh), 88px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  word-spacing: 0.07em;
   overflow-wrap: anywhere;
   margin: 0;
 }
 
-.title [data-hero-word] {
+.title [data-play-word] {
   display: inline-block;
   max-width: 100%;
+  pointer-events: auto;
+  cursor: default;
+  transform-origin: 50% 80%;
 }
-.soft {
-  color: #ffd2c4;
+.emphasis {
+  color: #fff;
+  text-shadow: 0 0.045em #7d181b;
 }
 
-.intro p {
-  margin: 14px 0 0;
-  font-size: 15px;
+.badges {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 10px;
+  margin: clamp(18px, 3svh, 32px) 0 0;
+  font-size: clamp(13px, 1.05vw, 16px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: #ffebe4;
   line-height: 1.45;
   text-wrap: balance;
 }
 
-.intro p span {
-  white-space: nowrap;
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: #19171b;
+  padding: 4px 13px 4px 9px;
+  border: 0;
+  border-radius: 40px;
+  box-shadow: 0 3px #761518;
+  min-height: 2.8em;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.badge svg {
+  width: 1.85em;
+  height: 1.85em;
+  flex: none;
+}
+.ampersand {
+  font: 700 1.25em/1 var(--display);
+  margin: 0 -0.18em;
+}
+.playBadge {
+  position: relative;
+}
+.playBadge .badge {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.24s var(--spring);
+}
+.playBadge button:hover {
+  transform: rotate(2deg) scale(1.035);
+}
+.playBadge button:active {
+  transform: scale(0.95);
+}
+.playBadge button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+.badge .monument {
+  width: 3.25em;
+}
+.roleIcon {
+  display: inline-flex;
+  color: #ffda86;
+  background: #19171b;
+  border-radius: 30%;
+  padding: 0.23em;
+  rotate: -5deg;
+}
+.roleIcon svg {
+  width: 1.39em;
+  height: 1.39em;
+}
+.badgeLabel {
+  display: grid;
+  text-align: center;
+}
+.badgeLabel > span {
+  grid-area: 1 / 1;
+}
+.badgeLabel > span + span,
+.roleIcon,
+.monument {
+  animation: reply 0.4s var(--spring);
+}
+.badgeTip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(90vw, 360px);
+  z-index: 1;
+  pointer-events: none;
+}
+.badgeTip span {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  font: 600 12px/1.3 var(--sans);
+  animation: reply 0.36s var(--spring);
 }
 
 .followUp {
@@ -107,8 +205,8 @@
 .links {
   display: flex;
   justify-content: center;
-  gap: 24px;
-  margin-top: 14px;
+  gap: clamp(9px, 1vw, 16px);
+  margin-top: clamp(22px, 3.5svh, 36px);
   font-size: 14px;
   font-weight: 600;
 }
@@ -116,14 +214,29 @@
 .links a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: clamp(6px, 1vw, 14px);
   pointer-events: auto;
-  padding-block: 8px;
+  padding: 0 clamp(12px, 1.45vw, 24px);
+  min-height: clamp(44px, 5.5svh, 54px);
+  border-radius: 40px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  transition:
+    transform 0.25s var(--spring),
+    box-shadow 0.25s;
 }
-
-.links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 5px;
+.links a + a {
+  background: #ffda86;
+}
+.links a:is(:hover, :focus-visible) {
+  transform: translateY(-3px) rotate(-2deg);
+  box-shadow: 0 7px var(--ink);
+}
+.links a:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
 }
 
 .stage {
@@ -438,8 +551,10 @@
   scale: 0.92;
 }
 .greeting button span {
-  animation: reply 0.44s var(--spring);
   overflow-wrap: anywhere;
+}
+.reply {
+  animation: reply 0.44s var(--spring);
 }
 .greeting button:focus-visible,
 .glasses button:focus-visible,
@@ -531,6 +646,12 @@
   mask-composite: intersect;
 }
 
+/* Leave the scroll tween's transform untouched while waiting for the burst. */
+:global(html.portfolio-loading) .field span {
+  visibility: hidden;
+  animation-play-state: paused;
+}
+
 .field div {
   position: absolute;
   inset: 0;
@@ -609,8 +730,11 @@
 }
 
 @media (max-width: 820px) {
+  .playBadge {
+    position: static;
+  }
   .title {
-    font-size: min(7.9vw, 44px);
+    font-size: min(7.15vw, 44px);
   }
   .followUp {
     top: 16svh;
@@ -618,8 +742,16 @@
   .followUp .title {
     font-size: min(9vw, 52px);
   }
-  .intro p {
-    font-size: 13px;
+  .badges {
+    font-size: clamp(10px, 3vw, 13px);
+    column-gap: 6px;
+  }
+  .badge {
+    padding: 3px 9px 3px 6px;
+    gap: 4px;
+  }
+  .links {
+    font-size: clamp(12px, 3.5vw, 14px);
   }
   .stage {
     margin-top: 6svh;
@@ -673,6 +805,12 @@
 }
 
 @media (max-width: 365px) {
+  .badges {
+    column-gap: 4px;
+  }
+  .badge {
+    padding-inline: 5px;
+  }
   .greeting button {
     font-size: 13px;
     padding-inline: 10px;
@@ -691,10 +829,10 @@
     padding-top: 86px;
   }
   .title {
-    font-size: min(7.75vw, 6.85svh, 40px);
+    font-size: min(7.15vw, 6.85svh, 40px);
   }
-  .intro p {
-    margin-top: 9px;
+  .badges {
+    margin-top: 15px;
   }
   .stage {
     margin-top: 28px;
@@ -703,7 +841,7 @@
     font-size: min(8vw, 7svh);
   }
   .links {
-    margin-top: 6px;
+    margin-top: 15px;
   }
 }
 
@@ -715,7 +853,7 @@
 
 @media (max-height: 529px) {
   .title {
-    font-size: min(7.75vw, 32px);
+    font-size: min(7.15vw, 32px);
   }
   .portrait {
     max-height: min(75vw, 260px);

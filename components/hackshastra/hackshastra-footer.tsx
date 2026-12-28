@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
@@ -36,10 +37,10 @@ export default function HackShastraFooter({
             <div className="min-w-0">
               <h2 id="hs-connect-title" className="hs-footer-title">
                 <span className="block" data-hackshastra-line>
-                  Find your people.
+                  <T>Find your people.</T>
                 </span>
                 <span className="block" data-hackshastra-line>
-                  Build what’s next.
+                  <T>Build what’s next.</T>
                 </span>
               </h2>
               <p className="hs-footer-lede mt-6 max-w-md text-sm leading-relaxed sm:text-base">
@@ -117,7 +118,7 @@ export default function HackShastraFooter({
 
             <div className="min-w-0">
               <h3 className="hs-mono mb-3 text-[var(--hs-dim)]">
-                Have something in mind?
+                <T>Have something in mind?</T>
               </h3>
               <BrandLink
                 href={`mailto:${hackshastra.email}`}
@@ -132,7 +133,7 @@ export default function HackShastraFooter({
 
             <nav aria-label="HackShastra social links" className="min-w-0">
               <h3 className="hs-mono mb-3 text-[var(--hs-dim)]">
-                Follow along
+                <T>Follow along</T>
               </h3>
               <BrandLink
                 href={hackshastra.instagram}
@@ -191,7 +192,7 @@ export default function HackShastraFooter({
                 href="#top"
                 className="hs-footer-top inline-flex min-h-11 items-center gap-2"
               >
-                Back to top <ArrowUp size={14} aria-hidden="true" />
+                <T>Back to top</T> <ArrowUp size={14} aria-hidden="true" />
               </a>
             </nav>
           </div>

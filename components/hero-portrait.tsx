@@ -4,10 +4,14 @@ import Image from "next/image";
 import localFont from "next/font/local";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cloudinaryLoader } from "@/lib/cloudinary/urls";
-import { waitForPreloaderReveal } from "@/lib/preloader-ready";
+import {
+  waitForPreloaderRelease,
+  waitForPreloaderReveal,
+} from "@/lib/preloader-ready";
 import { useInitialPageEntrance } from "./animations/page-entrance";
 import { drawPortraitCode } from "./animations/portrait-code";
 import styles from "./home-hero.module.css";
+import { useText, useSiteLanguage } from "./site-language";
 
 const handwriting = localFont({
   src: "../app/fonts/reenie-beanie-latin.woff2",
@@ -66,12 +70,13 @@ function Glyphs() {
           {glyphs.map((glyph, i) => {
             if (i % 3 !== depth) return null;
             const angle = (i * 2.4) % (2 * Math.PI);
+            const duration = 17 + (i % 5) - depth * 3;
             const vars = {
               "--x": `${Math.round(Math.cos(angle) * 58)}vw`,
               "--y": `${Math.round(Math.sin(angle) * 54)}svh`,
               "--angle": `${Math.round(Math.sin(i) * 19)}deg`,
-              animationDelay: `-${(i * 5731) % 16000}ms`,
-              animationDuration: `${17 + (i % 5) - depth * 3}s`,
+              animationDelay: `-${duration * (((i * 37) % 100) / 100)}s`,
+              animationDuration: `${duration}s`,
               fontSize: `${13 + depth * 3 + (i % 2)}px`,
             } as CSSProperties;
             return (
@@ -86,26 +91,21 @@ function Glyphs() {
   );
 }
 
-function Greeting({
-  name,
-  email,
-  tagline,
-}: {
-  name: string;
-  email: string;
-  tagline: string;
-}) {
+function Greeting({ name, email }: { name: string; email: string }) {
   const [step, setStep] = useState(0);
+  const language = useSiteLanguage();
+  const translate = useText();
+  const t = (text: string) => (language === "hi-Latn" ? text : translate(text));
   const [copied, setCopied] = useState(false);
   const lines = [
-    [`Hi, I’m ${name}`, ""],
+    [`${t("Hi, I’m")} ${name}`, ""],
     ["Try my hat!", "My glasses do tricks too."],
     ["I write code.", "Sometimes it even runs."],
-    ["I build communities.", "Co-founder of HackShastra"],
-    ["Why the motion?", tagline],
+    ["I build communities.", "Co-founder at HackShastra"],
+    ["Hackathon mentor", "I help teams turn ideas into working demos."],
     ["Still here?", "I like your curiosity."],
-    ["Let’s talk ↗", "Click to copy my email"],
-    [copied ? "Email copied ✓" : "Here’s my email", email],
+    [`${t("Let’s talk")} ↗`, "Click to copy my email"],
+    [copied ? `${t("Email copied")} ✓` : "Here’s my email", email],
   ];
   const [text, hint] = lines[step];
 
@@ -129,10 +129,12 @@ function Greeting({
         data-copied={(step === lines.length - 1 && copied) || undefined}
         aria-live="polite"
         aria-label={
-          step === lines.length - 2 ? "Let’s talk. Copy my email" : undefined
+          step === lines.length - 2 ? t("Click to copy my email") : undefined
         }
       >
-        <span key={step}>{text}</span>
+        <span key={step} className={step ? styles.reply : undefined}>
+          {t(text)}
+        </span>
         <Image
           className={styles.wave}
           alt=""
@@ -149,7 +151,7 @@ function Greeting({
           data-persistent={step >= lines.length - 2 || undefined}
           key={hint}
         >
-          {hint === email ? <a href={`mailto:${email}`}>{email}</a> : hint}
+          {hint === email ? <a href={`mailto:${email}`}>{email}</a> : t(hint)}
         </span>
       )}
     </div>
@@ -161,7 +163,6 @@ interface HeroPortraitProps {
   imageAlt: string;
   fullName: string;
   email: string;
-  tagline: string;
 }
 
 export default function HeroPortrait({
@@ -169,12 +170,14 @@ export default function HeroPortrait({
   imageAlt,
   fullName,
   email,
-  tagline,
 }: HeroPortraitProps) {
   const face = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const trick = useRef({ hat: 0, glasses: 0 });
   const initialEntrance = useInitialPageEntrance();
+  const language = useSiteLanguage();
+  const t = useText();
+  const burstPlayed = useRef(false);
 
   useEffect(() => {
     const image = face.current;
@@ -185,6 +188,79 @@ export default function HeroPortrait({
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Expand the already drifting layers together, then let their individual
+    // loops continue without resetting positions or replaying on navigation.
+    if (initialEntrance && !burstPlayed.current) {
+      void waitForPreloaderRelease(signal).then(() => {
+        if (signal.aborted || motion.matches || window.scrollY > 30) return;
+        burstPlayed.current = true;
+        const faceBox = image.getBoundingClientRect();
+        const top = field.getBoundingClientRect().top;
+        const origin = `50% ${faceBox.top - top + faceBox.height * 0.42}px`;
+        // GSAP reads the field transform when the scroll scene initializes.
+        // Animate only its children so a fast fallback can't capture scale .01.
+        for (const layer of field.children) {
+          const burst = layer.animate(
+            [
+              { scale: "0.01", transformOrigin: origin },
+              { scale: "1", transformOrigin: origin },
+            ],
+            { duration: 1150, easing: "cubic-bezier(.09,.76,.22,1)" },
+          );
+          signal.addEventListener("abort", () => burst.cancel(), {
+            once: true,
+          });
+        }
+      });
+    }
+
+    hero
+      .querySelectorAll<HTMLElement>("[data-play-word]")
+      .forEach((word, i) => {
+        let bounce: Animation | undefined;
+        const play = () => {
+          if (motion.matches) return;
+          bounce?.cancel();
+          const tilt = i % 2 ? 4 : -4;
+          bounce = word.animate(
+            [
+              { scale: "1", rotate: "0deg", translate: "0 0" },
+              {
+                scale: "1.04 .92",
+                rotate: "0deg",
+                translate: "0 0",
+                offset: 0.14,
+              },
+              {
+                scale: ".98 1.09",
+                rotate: `${tilt}deg`,
+                translate: "0 -10%",
+                offset: 0.38,
+              },
+              {
+                scale: "1.01 .98",
+                rotate: `${-tilt * 0.3}deg`,
+                translate: "0 1%",
+                offset: 0.72,
+              },
+              { scale: "1", rotate: "0deg", translate: "0 0" },
+            ],
+            { duration: 470, easing: "ease-out" },
+          );
+        };
+        word.addEventListener(
+          "pointerenter",
+          (event) => {
+            if (event.pointerType === "mouse") play();
+          },
+          { signal },
+        );
+        word.addEventListener("pointerdown", play, { signal });
+        signal.addEventListener("abort", () => bounce?.cancel(), {
+          once: true,
+        });
+      });
 
     const drift = (event: PointerEvent) => {
       if (
@@ -213,7 +289,7 @@ export default function HeroPortrait({
     };
     void enhance();
     return () => lifetime.abort();
-  }, [imageSrc, initialEntrance]);
+  }, [imageSrc, initialEntrance, language]);
 
   function playTrick(button: HTMLButtonElement, accessory: "hat" | "glasses") {
     const target = button.firstElementChild;
@@ -262,7 +338,7 @@ export default function HeroPortrait({
           <div className={styles.glasses} data-hero-glasses>
             <button
               type="button"
-              aria-label="Play with the glasses"
+              aria-label={t("Play with the glasses")}
               onClick={(event) => playTrick(event.currentTarget, "glasses")}
             >
               <span>
@@ -281,7 +357,7 @@ export default function HeroPortrait({
           <div className={styles.hat} data-hero-hat>
             <button
               type="button"
-              aria-label="Tip the hat"
+              aria-label={t("Tip the hat")}
               onClick={(event) => playTrick(event.currentTarget, "hat")}
             >
               <Image
@@ -303,17 +379,13 @@ export default function HeroPortrait({
             {fullName}
             <span>
               ,<br />
-              if we’re being formal
+              {t("if we’re being formal")}
             </span>
             <svg viewBox="0 0 110 42" aria-hidden="true">
               <path d="M4 3C19 35 59 41 104 31m-10-8 11 8-10 8" />
             </svg>
           </div>
-          <Greeting
-            name={fullName.split(/\s+/)[0]}
-            email={email}
-            tagline={tagline}
-          />
+          <Greeting name={fullName.split(/\s+/)[0]} email={email} />
         </div>
       </div>
     </>

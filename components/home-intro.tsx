@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { getOptimizedUrl } from "@/lib/cloudinary/urls";
@@ -71,14 +72,14 @@ export default function HomeIntro({ logo, projects }: IntroProps) {
       <div className={styles.story} data-intro-story>
         <p className={styles.lead}>
           <span data-bio-line>
-            I co-founded{" "}
+            <T>I co-founded</T>{" "}
             <Link href="/hackshastra">
               <Mark logo={logo} />
               HackShastra
             </Link>
           </span>{" "}
           <span data-bio-line>
-            and built apps at{" "}
+            <T>and built apps at</T>{" "}
             <a href="#journey">
               <Mark />
               DevNDez
@@ -88,24 +89,24 @@ export default function HomeIntro({ logo, projects }: IntroProps) {
         </p>
         <p>
           <span data-bio-line>
-            I{" "}
+            <T>I</T>{" "}
             <Link className={styles.judge} href="/hackathons#hk-judging">
-              judge
+              <T>judge</T>
             </Link>{" "}
-            hackathons,
+            <T>hackathons,</T>
           </span>{" "}
           <span data-bio-line>
             <Link className={styles.mentor} href="/hackathons#hk-journey">
-              mentor
+              <T>mentor</T>
             </Link>{" "}
-            student teams,
+            <T>student teams,</T>
           </span>{" "}
           <span data-bio-line>
-            and{" "}
+            <T>and</T>{" "}
             <a className={styles.ship} href="#selected-work">
-              ship
+              <T>ship</T>
             </a>{" "}
-            projects{first ? " like" : "."}
+            <T>{first ? "projects like" : "projects."}</T>
           </span>{" "}
           {first && (
             <span data-bio-line>
@@ -113,7 +114,7 @@ export default function HomeIntro({ logo, projects }: IntroProps) {
               {second && (
                 <>
                   {" "}
-                  and{" "}
+                  <T>and</T>{" "}
                   <Link href={`/projects/${second.slug}`}>{second.title}</Link>
                 </>
               )}

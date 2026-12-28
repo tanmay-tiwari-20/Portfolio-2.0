@@ -1,5 +1,6 @@
 "use client";
 
+import { T, useText } from "@/components/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Mail } from "lucide-react";
@@ -56,6 +57,8 @@ export default function HomeHackathonsJourney({
   );
   const previousSceneIndexRef = useRef(activeSceneIndex);
   const activeMoment = hackathonMoments[activeSceneIndex];
+  const t = useText();
+  const statusText = copyStatus === "idle" ? email : t(copyStatus === "copied" ? "Copied!" : "Could not copy");
 
   useIsomorphicLayoutEffect(() => {
     const message = copyTooltipMeasureRef.current;
@@ -63,7 +66,7 @@ export default function HomeHackathonsJourney({
     const { width, height } = message.getBoundingClientRect();
     setCopyTooltipWidth(Math.ceil(width + 24));
     setCopyTooltipHeight(Math.ceil(height));
-  }, [copyStatus, email]);
+  }, [statusText]);
 
   useEffect(
     () => () => {
@@ -401,9 +404,9 @@ export default function HomeHackathonsJourney({
             data-hackathons-intro-item
             className="mt-6 max-w-4xl text-[clamp(3.2rem,8vw,7.5rem)] font-black uppercase leading-[0.8] tracking-[-0.075em]"
           >
-            Different minds.
+            <T>Different minds.</T>
             <br />
-            <span className="text-[#ef463e]">New directions.</span>
+            <span className="text-[#ef463e]"><T>New directions.</T></span>
           </h2>
           <p
             data-hackathons-intro-item
@@ -480,7 +483,7 @@ export default function HomeHackathonsJourney({
               Hackathon invitations
             </p>
             <h3 className="relative mt-2 text-xl font-semibold tracking-[-0.035em] text-white sm:text-2xl">
-              Need a judge or mentor?
+              <T>Need a judge or mentor?</T>
             </h3>
             <p className="relative mt-2 max-w-md text-xs leading-5 text-white/60 sm:text-sm sm:leading-6">
               I’d love to join exciting hackathons, meet new builders and
@@ -494,10 +497,10 @@ export default function HomeHackathonsJourney({
                   aria-describedby="hackathon-invite-email-tooltip"
                   aria-label={
                     copyStatus === "copied"
-                      ? "Email copied"
+                      ? t("Email copied")
                       : copyStatus === "error"
-                        ? "Copy failed. Try again"
-                        : "Copy email address"
+                        ? t("Could not copy")
+                        : t("Copy email address")
                   }
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#ef756d]/35 bg-[#ef463e]/15 text-white transition-[background-color,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#ef756d]/65 hover:bg-[#ef463e]/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ef756d]"
                 >
@@ -538,7 +541,7 @@ export default function HomeHackathonsJourney({
                           : "translate-y-1 scale-95 opacity-0"
                       }`}
                     >
-                      Copied!
+                      <T>Copied!</T>
                     </span>
                     <span
                       aria-hidden="true"
@@ -548,7 +551,7 @@ export default function HomeHackathonsJourney({
                           : "translate-y-1 scale-95 opacity-0"
                       }`}
                     >
-                      Could not copy
+                      <T>Could not copy</T>
                     </span>
                   </span>
                   <span
@@ -556,11 +559,7 @@ export default function HomeHackathonsJourney({
                     aria-hidden="true"
                     className="pointer-events-none invisible absolute left-0 top-0 block w-max max-w-[calc(100vw-3.5rem)] whitespace-normal"
                   >
-                    {copyStatus === "idle"
-                      ? email
-                      : copyStatus === "copied"
-                        ? "Copied!"
-                        : "Could not copy"}
+                    {statusText}
                   </span>
                 </span>
               </div>
@@ -568,16 +567,12 @@ export default function HomeHackathonsJourney({
                 href="/contact"
                 className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/80 transition-[background-color,border-color,transform,color] duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ef756d]"
               >
-                Contact page
+                <T>Contact</T>
                 <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
               </Link>
             </div>
             <span className="sr-only" aria-live="polite">
-              {copyStatus === "copied"
-                ? "Email address copied to clipboard."
-                : copyStatus === "error"
-                  ? "Could not copy the email address."
-                  : ""}
+              {copyStatus !== "idle" && statusText}
             </span>
           </div>
         </div>
@@ -731,7 +726,7 @@ export default function HomeHackathonsJourney({
                 aria-label="Show next hackathon photo"
                 className="inline-flex min-h-11 flex-1 items-center justify-center gap-3 rounded-full bg-[#ef463e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#ff5b50] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ef756d] disabled:opacity-40"
               >
-                Next moment
+                <T>Next moment</T>
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>

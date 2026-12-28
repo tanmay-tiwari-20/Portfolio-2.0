@@ -1,7 +1,6 @@
 export const CONTACT_TIME = 1.05;
 export const DURATION = 3.45;
-// Keep the choreography intact; 0.8x playback makes the sequence last ~4.3s.
-export const PLAYBACK_RATE = 0.8;
+export const PLAYBACK_RATE = 1;
 export const PULL_DURATION = 2;
 export const WEB_ATTACH_TIME = 0.27;
 export const WEB_RELEASE_TIME = CONTACT_TIME + PULL_DURATION * 0.48;
@@ -50,15 +49,22 @@ export function sampleSwing(
   const startAngle = -1,
     releaseAngle = 0.54;
   const radiusX = (width * 0.58) / -Math.sin(startAngle);
-  const radiusY = height * 0.38;
+  // A deeper sweep on wide screens, with room for the trailing feet on mobile.
+  const radiusY = height * Math.min(0.48, 0.36 + (0.07 * width) / height);
   const pivotX = width * 0.08;
   const pivotY = -height * 0.05 + radiusY * Math.cos(startAngle);
   const swingDuration = WEB_RELEASE_TIME - CONTACT_TIME;
   const angleDistance = releaseAngle - startAngle;
   const phase = clamp((time - CONTACT_TIME) / swingDuration);
   // Nonzero contact/release velocity, with acceleration through the low arc.
+  // Build speed under the anchor, then ease the load as the web releases.
+  // This extra term has zero slope at both ends so the launch stays tangent.
+  const sweepBias = phase * phase * (1 - phase) * (1 - phase);
   const swept =
-    0.65 * phase + 0.7 * phase * phase - 0.35 * phase * phase * phase;
+    0.65 * phase +
+    0.7 * phase * phase -
+    0.35 * phase * phase * phase +
+    1.4 * sweepBias * (phase - 0.55);
   const angle = startAngle + angleDistance * swept;
   const contactSpeed = (angleDistance * 0.65) / swingDuration;
   const releaseSpeed = angleDistance / swingDuration;
@@ -69,7 +75,8 @@ export function sampleSwing(
     pivotY - radiusY * Math.cos(angle),
     arc * arc * scale * 0.55,
   ];
-  let roll = angle * 0.65;
+  // The body banks behind the wrist under tension and unwinds on the upswing.
+  let roll = angle * 0.65 - 2.2 * sweepBias;
 
   if (time < CONTACT_TIME) {
     const duration = CONTACT_TIME - WEB_ATTACH_TIME;

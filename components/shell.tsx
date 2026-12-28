@@ -8,6 +8,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { SocialLink } from "@/lib/validators/schemas";
 
 import StaggeredMenu from "@/components/animations/staggered-menu";
+import { useSiteLanguage, T } from "./site-language";
 import { createHeroFog } from "@/components/animations/hero-fog";
 import { useInitialPageEntrance } from "@/components/animations/page-entrance";
 import { waitForPreloaderReveal } from "@/lib/preloader-ready";
@@ -34,11 +35,17 @@ export function SiteNav({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const language = useSiteLanguage();
+  useEffect(() => {
+    document.documentElement.lang =
+      pathname?.startsWith("/secret-admin") || language === "hi-Latn"
+        ? "en"
+        : language;
+  }, [language, pathname]);
   if (pathname?.startsWith("/secret-admin")) return null;
 
   return (
     <header className={`site-header-clean ${menuOpen ? "menu-is-open" : ""}`}>
-      {/* Brand: Pure SVG Icon & Clean Name */}
       <Link className="clean-brand" href="/" aria-label="Tanmay Tiwari">
         <Image
           src={brandIcon}
@@ -50,20 +57,19 @@ export function SiteNav({
           unoptimized
         />
         <span className="brand-name-title">
-          TANMAY <span className="brand-name-accent">TIWARI</span>
+          Tanmay <span className="brand-name-accent">Tiwari</span>
         </span>
       </Link>
 
-      {/* Right: Pure Staggered Menu Trigger */}
       <div className="clean-header-right">
         <Link className="header-contact-link" href="/contact">
-          Let’s talk <ArrowUpRight size={14} />
+          <T>Let’s talk</T> <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
         <StaggeredMenu
           items={navItems}
           socials={socials}
-          prelayerColors={["#1c1516", "#ef463e"]}
-          accentColor="#ef463e"
+          prelayerColors={["#000000", "#ed3535"]}
+          accentColor="#ff4747"
           onStateChange={setMenuOpen}
         />
       </div>
@@ -218,7 +224,6 @@ export function MotionLayer() {
                   opacity: 0,
                   yPercent: 46,
                   rotation: 2,
-                  filter: "blur(6px)",
                   duration: 0.72,
                   stagger: 0.035,
                   clearProps: "all",
@@ -234,30 +239,13 @@ export function MotionLayer() {
                   0.14,
                 )
                 .from(
-                  select("[data-hero-field] > div"),
-                  { opacity: 0, y: 18, duration: 0.72, clearProps: "all" },
-                  0,
-                )
-                .from(
                   select("[data-hero-stage]"),
                   {
-                    opacity: 0,
                     y: 22,
                     duration: 0.68,
                     clearProps: "all",
                   },
                   0,
-                )
-                .from(
-                  select("[data-hero-greeting] button"),
-                  {
-                    autoAlpha: 0,
-                    y: 14,
-                    scale: 0.94,
-                    duration: 0.48,
-                    clearProps: "all",
-                  },
-                  0.1,
                 );
             }
 
@@ -353,16 +341,18 @@ export function MotionLayer() {
                   )
                   .fromTo(
                     cards,
-                    { autoAlpha: 0, scale: 0.65, y: 24 },
+                    {
+                      autoAlpha: 0,
+                      scale: 0.16,
+                      rotation: (i: number) => (i % 2 ? 8 : -8),
+                    },
                     {
                       autoAlpha: 1,
                       scale: 1,
-                      xPercent: -50,
-                      yPercent: -50,
-                      y: 0,
-                      duration: 0.13,
-                      stagger: 0.012,
-                      ease: "back.out(1.5)",
+                      rotation: 0,
+                      duration: 0.14,
+                      stagger: 0.016,
+                      ease: "back.out(2.35)",
                     },
                     0.39,
                   )

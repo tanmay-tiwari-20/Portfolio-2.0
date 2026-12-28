@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import { MapPin } from "lucide-react";
 import ContactMotion from "@/components/contact/contact-motion";
 import ContactChannels from "@/components/contact/contact-channels";
@@ -26,22 +27,21 @@ export default async function Contact() {
         <div className="contact-layout">
           <section className="contact-hero" aria-labelledby="contact-title">
             <p className="contact-eyebrow" data-contact-intro>
-              <span aria-hidden="true" /> CONTACT{" "}
+              <span aria-hidden="true" /> <T>Contact</T>{" "}
               {person?.name || "Tanmay Tiwari"}
             </p>
             <h1
               id="contact-title"
               className="contact-title"
-              aria-label={`Contact ${person?.name || "Tanmay Tiwari"}: Good things start with hello.`}
             >
-              <span data-contact-line>Good things</span>{" "}
-              <span data-contact-line>start with</span>{" "}
-              <em data-contact-line>hello.</em>
+              <span data-contact-line><T>Good things</T></span>{" "}
+              <span data-contact-line><T>start with</T></span>{" "}
+              <em data-contact-line><T>hello.</T></em>
             </h1>
             <p className="contact-hero-copy" data-contact-intro>
-              A project, a collaboration, or an idea to share.
+              <T>A project, a collaboration, or an idea to share.</T>
               <br />
-              I’d love to hear from you.
+              <T>I’d love to hear from you.</T>
             </p>
           </section>
 

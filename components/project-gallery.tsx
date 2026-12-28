@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Search, X } from "lucide-react";
@@ -142,8 +143,8 @@ export default function ProjectGallery({ projects }: { projects: Project[] }) {
         <div className="work-sheet flex flex-col justify-between gap-5 px-5 py-5 sm:px-7 lg:flex-row lg:items-center">
           <div>
             <h2 className="font-display m-0 text-[clamp(1.5rem,2.4vw,2rem)] font-medium tracking-[-0.045em]">
-              Explore the{" "}
-              <em className="font-[Georgia,serif] text-[#a52e2b]">projects.</em>
+              <T>Explore the</T>{" "}
+              <em className="font-[Georgia,serif] text-[#a52e2b]"><T>projects.</T></em>
             </h2>
             <p
               className="mt-1 mb-0 text-[11px] text-[#72554e]"

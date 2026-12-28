@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { published, publicSettings, publicSocials, repos } from "@/lib/db";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import styles from "@/components/home-hero.module.css";
 import HeroPortrait from "@/components/hero-portrait";
+import HeroBadges from "@/components/hero-badges";
+import { HeroTitle } from "@/components/hero-title";
+import { T } from "@/components/site-language";
 import HomeIntro, { HeroScatter } from "@/components/home-intro";
 import { MotionLayer } from "@/components/shell";
 import Skiper31Text from "@/components/animations/skiper31-text";
@@ -73,8 +76,7 @@ export default async function Home() {
   });
   const title =
     person?.heroTitle?.trim() || "With great code comes great possibility.";
-  const words = title.split(/\s+/);
-  const split = Math.ceil(words.length / 2);
+  const location = person?.location || "New Delhi, India";
   const projectTechnologies = Array.from(
     new Set(
       featured.flatMap((project) =>
@@ -97,31 +99,21 @@ export default async function Home() {
       <div className={styles.track} data-home-hero>
         <section className={styles.pin} data-hero-scene aria-label={fullName}>
           <div className={styles.intro} data-hero-intro>
-            <h1 className={styles.title}>
-              {words.map((word, i) => (
-                <span key={i} className={i >= split ? styles.soft : undefined}>
-                  {i === split && <br />}
-                  <span data-hero-word>{word}</span>{" "}
-                </span>
-              ))}
-            </h1>
-            <p data-hero-caption>
-              {person?.role || "Creative Developer & Community Builder"}{" "}
-              <span>in {person?.location || "New Delhi, India"}</span>
-            </p>
+            <HeroTitle title={title} />
+            <HeroBadges
+              role={person?.role || "Creative Developer & Community Builder"}
+              location={location}
+            />
           </div>
           <div className={styles.followUp} data-hero-next>
-            <h2 className={styles.title}>
-              That’s me.
-              <br />
-              <span className={styles.soft}>Here’s how I work.</span>
-            </h2>
+            <HeroTitle />
             <div className={styles.links}>
               <Link href="/projects">
-                Explore my work <ArrowUpRight size={16} />
+                <T>Explore my work</T>{" "}
+                <ArrowUpRight size={19} aria-hidden="true" />
               </Link>
               <Link href="/contact">
-                Let’s talk <ArrowUpRight size={16} />
+                <T>Let’s talk</T> <MessageCircle size={17} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -129,7 +121,6 @@ export default async function Home() {
           <HeroPortrait
             fullName={fullName}
             email={person?.email || "workwithtakneekitanmay@gmail.com"}
-            tagline={person?.tagline || "Making the web a little more human."}
             imageAlt={portrait.alt || `Portrait of ${fullName}`}
             imageSrc={portrait.url}
           />

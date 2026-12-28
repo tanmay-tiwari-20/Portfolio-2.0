@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { T, useSiteLanguage } from "../site-language";
+import { translate } from "@/lib/site-copy";
 import { RotateCcw } from "lucide-react";
 import {
   CITY_DURATION,
@@ -14,8 +16,8 @@ import {
 import type { ContributionData } from "@/lib/github-contributions";
 import styles from "./contribution-city.module.css";
 
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+const localDate = (value: string, language:string) =>
+  new Intl.DateTimeFormat(language === "en" ? "en-GB" : language, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -31,6 +33,8 @@ export default function ContributionCityCanvas({
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const language = useSiteLanguage();
+  const formatDate = useCallback((value:string) => localDate(value,language), [language]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const tooltip = useRef<HTMLDivElement>(null);
   const peak = useRef<HTMLDivElement>(null);
@@ -168,7 +172,7 @@ export default function ContributionCityCanvas({
       const day = index === null ? null : data.days[index];
       if (day) {
         keyboardIndex = index!;
-        const count = `${day.contributionCount} contribution${day.contributionCount === 1 ? "" : "s"}`;
+        const count = `${day.contributionCount} ${translate(day.contributionCount === 1 ? "contribution" : "contributions", language)}`;
         if (tooltip.current) {
           tooltip.current.querySelector("strong")!.textContent = count;
           tooltip.current.querySelector("span")!.textContent = formatDate(
@@ -333,7 +337,7 @@ export default function ContributionCityCanvas({
       window.removeEventListener("portfolio:transition-end", resume);
       window.removeEventListener("portfolio:preloader-complete", resume);
     };
-  }, [data]);
+  }, [data,language,formatDate]);
 
   return (
     <div ref={root} className={styles.experience}>
@@ -351,7 +355,7 @@ export default function ContributionCityCanvas({
         {data.maxDay && (
           <div ref={peak} className={styles.peak} aria-hidden="true">
             <span>Most active day</span>
-            <strong>{data.maxDay.contributionCount} contributions</strong>
+            <strong>{data.maxDay.contributionCount} <T>contributions</T></strong>
             <time dateTime={data.maxDay.date}>
               {formatDate(data.maxDay.date)}
             </time>
@@ -389,7 +393,7 @@ export default function ContributionCityCanvas({
           type="button"
           onClick={() => driver.current?.replay()}
         >
-          <RotateCcw size={13} aria-hidden="true" /> Replay
+          <RotateCcw size={13} aria-hidden="true" /> <T>Replay</T>
         </button>
       </div>
       <div className={styles.interaction}>

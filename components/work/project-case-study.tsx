@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -666,7 +667,7 @@ export default function ProjectCaseStudy({
                     href="/"
                     className="inline-flex min-h-11 items-center transition-colors hover:text-[#a52e2b]"
                   >
-                    Home
+                    <T>Home</T>
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>

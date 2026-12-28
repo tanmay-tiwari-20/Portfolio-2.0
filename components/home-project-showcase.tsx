@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/components/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -199,7 +200,7 @@ function ProjectLinks({ project }: { project: ProjectShowcaseItem }) {
         className={styles.caseLink}
         aria-label={`Case study for ${project.title}`}
       >
-        Case study <ArrowUpRight size={16} aria-hidden="true" />
+        <T>Case study</T> <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
       {liveUrl && (
         <a
@@ -209,7 +210,7 @@ function ProjectLinks({ project }: { project: ProjectShowcaseItem }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Live site <ArrowUpRight size={14} aria-hidden="true" />
+          <T>Live site</T> <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       )}
       {githubUrl && (
@@ -220,7 +221,7 @@ function ProjectLinks({ project }: { project: ProjectShowcaseItem }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <Code2 size={15} aria-hidden="true" /> Source code
+          <Code2 size={15} aria-hidden="true" /> <T>Source code</T>
         </a>
       )}
     </div>
@@ -643,7 +644,7 @@ export default function HomeProjectShowcase({
       </div>
       <div className={styles.heading}>
         <h2 id="selected-work-title" className="display">
-          Built to <em>matter.</em>
+          <T>Built to</T> <em><T>matter.</T></em>
         </h2>
         <div className={styles.headingAside}>
           <p>

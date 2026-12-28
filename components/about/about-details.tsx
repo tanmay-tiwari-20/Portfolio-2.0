@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Plus } from "lucide-react";
@@ -293,7 +294,7 @@ export default function AboutDetails({
           <div className={styles.workLink} data-about-reveal>
             <span>The work puts it into practice.</span>
             <Link className={styles.textLink} href="/projects">
-              Explore my projects <ArrowUpRight size={18} aria-hidden="true" />
+              <T>Explore my projects</T> <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -323,7 +324,7 @@ export default function AboutDetails({
           <div className={styles.contactBottom}>
             <p data-about-reveal>{content.contact.body}</p>
             <Link className={styles.contactLink} href="/contact">
-              Let’s talk <ArrowUpRight size={23} aria-hidden="true" />
+              <T>Let’s talk</T> <ArrowUpRight size={23} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.signoff}>

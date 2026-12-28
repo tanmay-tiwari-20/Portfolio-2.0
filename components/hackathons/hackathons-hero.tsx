@@ -1,3 +1,4 @@
+import { T } from "@/components/site-language";
 import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
 import {
   resolveHackathonMoments,
@@ -54,40 +55,38 @@ export default function HackathonsHero({
         <div className="hh-topline">
           <span className="hh-kicker">
             <i aria-hidden="true" />
-            The hackathon journal
+            <T>The hackathon journal</T>
           </span>
           <span className="hh-location">
             <MapPin size={13} aria-hidden="true" />
             {location || "New Delhi, India"}
           </span>
-          <span className="hh-edition">People / Ideas / Possibility</span>
+          <span className="hh-edition"><T>People / Ideas / Possibility</T></span>
         </div>
 
         <div className="hh-layout">
           <div className="hh-copy">
             <p className="hh-overline">
-              <span aria-hidden="true">↳</span> A little chaos. A lot of
-              possibility.
+              <span aria-hidden="true">↳</span> <T>A little chaos. A lot of possibility.</T>
             </p>
             <h1
               className="hh-title"
               id="hk-title"
-              aria-label="Hackathons: Ideas in the making."
             >
-              <span className="hh-title-first">Ideas</span>{" "}
-              <span className="hh-title-outline">in the</span>{" "}
+              <span className="hh-title-first"><T>Ideas</T></span>{" "}
+              <span className="hh-title-outline"><T>in the</T></span>{" "}
               <span className="hh-title-last">
-                making<span className="hh-title-stop">.</span>
+                <T>making</T><span className="hh-title-stop">.</span>
                 <Spark />
               </span>
             </h1>
             <div className="hh-copy-bottom">
               <p className="hh-lede">
-                Mentoring builders. Judging projects. Sharing perspectives.
-                <span> This is my life at hackathons.</span>
+                <T>Mentoring builders. Judging projects. Sharing perspectives.</T>
+                <span> <T>This is my life at hackathons.</T></span>
               </p>
               <a href={journeyHref} className="hh-explore" data-hk-link>
-                <span>Explore the journey</span>
+                <span><T>Explore the journey</T></span>
                 <span className="hh-action-icon">
                   <ArrowDown size={19} data-hk-arrow aria-hidden="true" />
                 </span>
