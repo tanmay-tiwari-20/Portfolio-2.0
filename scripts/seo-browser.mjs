@@ -83,7 +83,7 @@ try {
     await interactive.waitForTimeout(2500);
     assert.equal(await interactive.evaluate(() => window.__transitionContexts), 0, "No speculative transition WebGL on page load");
     assert.equal(await interactive.locator(".site-preloader").count(), 0);
-    const portrait = await interactive.locator(".hero-portrait-frame > img").evaluate((image) => ({ alt: image.alt, sizes: image.sizes, currentSrc: image.currentSrc }));
+    const portrait = await interactive.locator("[data-hero-face] > img").evaluate((image) => ({ alt: image.alt, sizes: image.sizes, currentSrc: image.currentSrc }));
     assert.ok(portrait.alt && portrait.sizes);
     await interactive.emulateMedia({ reducedMotion: "reduce" });
     await interactive.locator('a[href="/contact"]:visible').first().click();

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { published, publicSettings, publicSocials, repos } from "@/lib/db";
 import { ArrowUpRight } from "lucide-react";
+import styles from "@/components/home-hero.module.css";
 import HeroPortrait from "@/components/hero-portrait";
+import HomeIntro, { HeroScatter } from "@/components/home-intro";
 import { MotionLayer } from "@/components/shell";
 import Skiper31Text from "@/components/animations/skiper31-text";
 import HomeProjectShowcase from "@/components/home-project-showcase";
@@ -15,6 +17,7 @@ import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import { resolveHackShastraImages } from "@/lib/hackshastra-images";
 import {
   DEFAULT_PORTRAIT,
+  homePortrait,
   homeFooterDefaults,
   withProjectImages,
 } from "@/lib/page-images";
@@ -57,7 +60,9 @@ export default async function Home() {
     ...DEFAULT_PORTRAIT,
     alt: `Portrait of ${fullName}`,
   };
-  const portrait = settings?.homeImages?.portrait ?? defaultPortrait;
+  const portrait = homePortrait(
+    settings?.homeImages?.portrait ?? defaultPortrait,
+  );
   const footerImages = settings?.homeFooterImages;
   const hackathonMoments = resolveHackathonMoments(
     settings?.homeHackathonMoments ?? settings?.hackathonMoments,
@@ -66,9 +71,10 @@ export default async function Home() {
     ...settings?.hackshastraImages,
     ...settings?.homeHackshastraImages,
   });
-  const nameParts = fullName.split(/\s+/);
-  const firstName = nameParts.shift() || "Tanmay";
-  const lastName = nameParts.join(" ");
+  const title =
+    person?.heroTitle?.trim() || "With great code comes great possibility.";
+  const words = title.split(/\s+/);
+  const split = Math.ceil(words.length / 2);
   const projectTechnologies = Array.from(
     new Set(
       featured.flatMap((project) =>
@@ -88,88 +94,55 @@ export default async function Home() {
     <>
       <SeoJsonLd data={pageGraph("home")} />
 
-      {/* HERO SECTION */}
-      <section className="hero" data-home-hero>
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <p className="hero-kicker">
-              <span className="hero-kicker-dot" />
-              {person?.role || "SOFTWARE ENGINEER & COMMUNITY BUILDER"}
-              <span className="hero-kicker-location">
-                {person?.location || "New Delhi, India"}
-              </span>
-            </p>
-
-            <h1 className="hero-name" aria-label={fullName}>
-              <span className="hero-name-line">{firstName}</span>{" "}
-              {lastName && (
-                <span className="hero-name-line hero-name-accent">
-                  {lastName}
-                  <span className="hero-name-period">.</span>
+      <div className={styles.track} data-home-hero>
+        <section className={styles.pin} data-hero-scene aria-label={fullName}>
+          <div className={styles.intro} data-hero-intro>
+            <h1 className={styles.title}>
+              {words.map((word, i) => (
+                <span key={i} className={i >= split ? styles.soft : undefined}>
+                  {i === split && <br />}
+                  <span data-hero-word>{word}</span>{" "}
                 </span>
-              )}
-            </h1>
-
-            <p className="hero-manifesto">
-              {person?.heroTitle || "With great code comes great possibility."}
-            </p>
-
-            <p className="hero-lede">
-              I’m <strong>{person?.name || "Tanmay Tiwari"}</strong> —{" "}
-              {person?.tagline ||
-                "crafting high-performance digital experiences where thoughtful design meets fluid engineering."}
-            </p>
-
-            <div className="hero-actions">
-              <Link href="/projects" className="button button-primary">
-                Explore my work <ArrowUpRight size={18} />
-              </Link>
-              <Link href="/contact" className="button button-secondary">
-                Let’s talk <ArrowUpRight size={18} />
-              </Link>
-            </div>
-            <div className="hero-metrics-strip">
-              {portfolioMetrics.map((st, i) => (
-                <div key={i} className="hero-metric-item">
-                  <span className="hero-metric-val">
-                    {st.value.toLocaleString()}+
-                  </span>
-                  <span className="hero-metric-lbl">{st.label}</span>
-                </div>
               ))}
+            </h1>
+            <p data-hero-caption>
+              {person?.role || "Creative Developer & Community Builder"}{" "}
+              <span>in {person?.location || "New Delhi, India"}</span>
+            </p>
+          </div>
+          <div className={styles.followUp} data-hero-next>
+            <h2 className={styles.title}>
+              That’s me.
+              <br />
+              <span className={styles.soft}>Here’s how I work.</span>
+            </h2>
+            <div className={styles.links}>
+              <Link href="/projects">
+                Explore my work <ArrowUpRight size={16} />
+              </Link>
+              <Link href="/contact">
+                Let’s talk <ArrowUpRight size={16} />
+              </Link>
             </div>
           </div>
-
-          {/* HERO GRAPHIC - DITHER VEIL PORTRAIT */}
-          <div
-            className="hero-art"
-            role="img"
-            aria-label={portrait.alt || `Portrait of ${fullName}`}
-          >
-            <div className="portrait-note" aria-hidden="true">
-              <svg viewBox="0 0 130 74" fill="none">
-                <path d="M4 5c40 0 81 16 100 42m0 0-18-8m18 8 3-20" />
-              </svg>
-              <span>
-                the person
-                <br />
-                behind the pixels
-              </span>
-            </div>
-            <div className="portrait-index" aria-hidden="true">
-              01 <span>/</span> CREATIVE DEVELOPER
-            </div>
-            <HeroPortrait
-              imageAlt={portrait.alt || `Portrait of ${fullName}`}
-              imageSrc={portrait.url}
-            />
-          </div>
-        </div>
-        <a className="hero-scroll-cue" href="#selected-work">
-          <span className="hero-scroll-line" />
-          Scroll to explore
-        </a>
-      </section>
+          <HeroScatter projects={featured} logo={hackshastraImages.logo} />
+          <HeroPortrait
+            fullName={fullName}
+            email={person?.email || "workwithtakneekitanmay@gmail.com"}
+            tagline={person?.tagline || "Making the web a little more human."}
+            imageAlt={portrait.alt || `Portrait of ${fullName}`}
+            imageSrc={portrait.url}
+          />
+          <a
+            className={styles.cue}
+            data-hero-aside
+            href="#intro"
+            aria-label="Scroll to my introduction"
+          />
+        </section>
+        <HomeIntro projects={featured} logo={hackshastraImages.logo} />
+        <canvas className={styles.fog} data-hero-fog aria-hidden="true" />
+      </div>
 
       {/* TOOLS & TECHNOLOGIES MARQUEE STRIP */}
       <section

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import projects from "@/data/projects.json";
 import legacySettings from "@/data/site-settings.json";
-import { DEFAULT_PORTRAIT, homeFooterDefaults, projectImageKey, withProjectImages } from "@/lib/page-images";
+import { DEFAULT_PORTRAIT, homeFooterDefaults, homePortrait, projectImageKey, withProjectImages } from "@/lib/page-images";
 import { pageMetadata, projectMetadata } from "@/lib/seo";
 import { projectSchema, settingsSchema } from "@/lib/validators/schemas";
 
@@ -11,6 +11,13 @@ const override = {
   alt: "Project image",
 };
 const project = projectSchema.parse(projects[0]);
+
+test("only the original home portrait uses the fitted print", () => {
+  const original = { ...DEFAULT_PORTRAIT, alt: "My portrait" };
+  assert.deepEqual(homePortrait(original), { url: "/hero/portrait.webp", alt: original.alt });
+  assert.equal(homePortrait(override), override);
+  assert.equal(homeFooterDefaults()[0].url, DEFAULT_PORTRAIT.url);
+});
 
 test("project image overrides stay scoped to the selected placement", () => {
   const key = projectImageKey("selected", project.id);

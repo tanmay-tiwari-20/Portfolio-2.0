@@ -81,7 +81,7 @@ function instrument() {
     if (document.querySelector(".site-preloader")) data.seenLoader = true;
     if (
       data.ditherReadyAt === null &&
-      document.querySelector('.hero-portrait-frame [data-dither-state="ready"]')
+      document.querySelector('[data-hero-face] [data-dither-state="ready"]')
     )
       data.ditherReadyAt = performance.now();
   };
@@ -154,12 +154,15 @@ async function makePage(browser, options = {}) {
   });
   let heroRequests = 0;
   await page.route(
-    /^https:\/\/(res\.cloudinary\.com|images\.unsplash\.com)\//,
+    /^https:\/\/(res\.cloudinary\.com|images\.unsplash\.com)\/|(?:%2F|\/)hero(?:%2F|\/)portrait\.webp/i,
     async (route) => {
-      const hero = /hero_ppp8ke/.test(route.request().url());
+      const hero = /(?:%2F|\/)hero(?:%2F|\/)portrait\.webp/i.test(
+        route.request().url(),
+      );
       if (hero) heroRequests += 1;
       if (hero && failHero) return route.abort();
       if (hero && holdHero) await heroGate;
+      if (hero) return route.continue();
       if (!hero && holdNoncritical && route.request().url() !== logoSource)
         await noncriticalGate;
       try {
@@ -245,29 +248,30 @@ function assertSmoothProgress(state, name) {
 }
 
 async function verifyDither(page, name, screenshot = false) {
-  const selector = '.hero-portrait-frame [data-dither-state="ready"] canvas';
+  const selector = '[data-hero-face] [data-dither-state="ready"] canvas';
   // No pointer, synthetic lifecycle event or scroll may wake the first frame.
   await page.waitForFunction(() =>
     document.querySelector(
-      '.hero-portrait-frame [data-dither-state="ready"] canvas',
+      '[data-hero-face] [data-dither-state="ready"] canvas',
     ),
   );
   const ready = await page.evaluate(() => ({
     at: window.__preloaderTest.ditherReadyAt,
-    completeAt: window.__preloaderTest.events.find(
-      ({ name }) => name === "portfolio:preloader-complete",
+    // A fallback can release the cover without the usual reveal event.
+    revealAt: window.__preloaderTest.events.find(
+      ({ name }) =>
+        name === "portfolio:preloader-reveal" ||
+        name === "portfolio:preloader-complete",
     ).at,
   }));
   assert.ok(
-    ready.at >= ready.completeAt,
-    `${name}: first dither frame happens after preloader completion`,
+    ready.at >= ready.revealAt,
+    `${name}: first dither frame waits for the preloader reveal`,
   );
   await page.waitForTimeout(1300);
   const sample = () => {
-    // The existing synchronous capture hook renders without preserveDrawingBuffer.
-    window.dispatchEvent(new Event("portfolio:capture-frame"));
     const canvas = document.querySelector(
-      '.hero-portrait-frame [data-dither-state="ready"] canvas',
+      '[data-hero-face] [data-dither-state="ready"] canvas',
     );
     const sampleCanvas = document.createElement("canvas");
     sampleCanvas.width = 48;
@@ -298,7 +302,7 @@ async function verifyDither(page, name, screenshot = false) {
   const bounds = await page.locator(selector).boundingBox();
   await page.mouse.move(
     bounds.x + bounds.width * 0.5,
-    bounds.y + bounds.height * 0.4,
+    bounds.y + bounds.height * 0.68,
   );
   await page.waitForTimeout(500);
   const after = await page.evaluate(sample);
@@ -308,11 +312,11 @@ async function verifyDither(page, name, screenshot = false) {
   );
   if (screenshot)
     await page
-      .locator(".hero-portrait-frame")
+      .locator("[data-hero-face]")
       .screenshot({ path: `${output}/portrait-dither-hover.png` });
   report.cases.push({
     name: `${name}-dither`,
-    firstFrameAfterCompletion: true,
+    firstFrameAfterReveal: true,
     responsiveToPointer: true,
     size: [before.width, before.height],
   });
@@ -355,8 +359,7 @@ async function screenshotCase(browser, name, viewport) {
           .filter((element) => getComputedStyle(element).display !== "none")
           .map(bounds),
         overflow: document.documentElement.scrollWidth > innerWidth,
-        heroComplete: document.querySelector(".hero-portrait-frame img")
-          ?.complete,
+        heroComplete: document.querySelector("[data-hero-face] img")?.complete,
         logoSources: [
           ...layer.querySelectorAll("[data-preloader-detail] img"),
         ].map((image) => image.getAttribute("src")),
@@ -458,7 +461,277 @@ async function screenshotCase(browser, name, viewport) {
   }
 }
 
+async function verifyTricks(button, target) {
+  const tricks = new Set();
+  for (let i = 0; i < 3; i++) {
+    // Target the visible center so Playwright cannot scroll the sticky hero.
+    const { x, y, width, height } = await button.boundingBox();
+    await button.page().mouse.click(x + width / 2, y + height / 2);
+    tricks.add(
+      await button.locator(target).evaluate(async (element) => {
+        const move = element.getAnimations().find((a) => a.animationName);
+        await move.finished;
+        return move.animationName;
+      }),
+    );
+  }
+  assert.equal(tricks.size, 3);
+  return [...tricks];
+}
+
+async function verifyCopy(page, bubble, shot) {
+  // Never touch the system clipboard. Deny the second write to test recovery.
+  await page.evaluate(() => {
+    const writes = (window.__preloaderTest.writes = []);
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(email) {
+          if (writes.push(email) > 1) throw new Error("Clipboard denied");
+        },
+      },
+    });
+  });
+  const color = () =>
+    bubble.evaluate(async (button) => {
+      await Promise.all(
+        button
+          .getAnimations()
+          .filter((a) => a.transitionProperty === "background-color")
+          .map((a) => a.finished),
+      );
+      return getComputedStyle(button).backgroundColor;
+    });
+  const initial = await color();
+  const email = page.locator('[data-hero-greeting] a[href^="mailto:"]');
+  for (const succeeds of [true, false]) {
+    for (let i = 0; i < 6; i++) await bubble.press("Enter");
+    assert.match(await bubble.getAttribute("aria-label"), /copy my email/i);
+    await bubble.click();
+    await email.waitFor();
+    const writes = await page.evaluate(() => window.__preloaderTest.writes);
+    assert.equal(writes.length, succeeds ? 1 : 2);
+    assert.equal(await email.getAttribute("href"), `mailto:${writes.at(-1)}`);
+    assert.equal(
+      await bubble.getAttribute("data-copied"),
+      succeeds ? "true" : null,
+    );
+    assert.equal((await color()) !== initial, succeeds);
+    if (succeeds) await shot("copied");
+    await bubble.press("Enter");
+    assert.equal(await color(), initial);
+  }
+}
+
+async function sampleFog(page, screens) {
+  await page.evaluate((y) => window.scrollTo(0, y * innerHeight), screens);
+  // Allow the scrub to settle before reading back the canvas once.
+  await page.waitForTimeout(350);
+  return page.evaluate(() => {
+    const fog = document.querySelector("[data-hero-fog]");
+    const scene = document.querySelector("[data-hero-scene]");
+    const story = document.querySelector("[data-intro-story]");
+    const { width, height } = fog;
+    const { data } = fog.getContext("2d").getImageData(0, 0, width, height);
+    const alpha = (x) => data[4 * (Math.floor(height / 2) * width + x) + 3];
+    return {
+      pinned: [fog, scene, story].every(
+        (el) => Math.abs(el.getBoundingClientRect().top) < 1,
+      ),
+      hero: getComputedStyle(scene).visibility === "visible",
+      intro: getComputedStyle(story).visibility === "visible",
+      fullCover:
+        getComputedStyle(fog).visibility === "visible" &&
+        data.every((byte, i) => i % 4 !== 3 || byte === 255),
+      edges: Math.min(alpha(0), alpha(width - 1)),
+      center: alpha(Math.floor(width / 2)),
+      firstLine: story.querySelector("[data-bio-line]").getBoundingClientRect()
+        .top,
+    };
+  });
+}
+
+async function verifyStory(page, shot, suffix = "") {
+  await page.waitForFunction(() => {
+    if (document.documentElement.classList.contains("lenis-smooth"))
+      return false;
+    const cards = [...document.querySelectorAll("[data-hero-scatter]")];
+    return (
+      cards.filter((card) => {
+        const { x, y, width, height } = card.getBoundingClientRect();
+        return (
+          getComputedStyle(card).opacity === "1" &&
+          card.contains(
+            document.elementFromPoint(x + width / 2, y + height / 2),
+          )
+        );
+      }).length >= 2
+    );
+  });
+  await shot(`reveal${suffix}`);
+  const gathering = await sampleFog(page, 1.68);
+  assert.ok(gathering.hero && !gathering.intro && gathering.pinned);
+  assert.ok(gathering.edges > 220 && gathering.center < 20);
+  await shot(`fog-in${suffix}`);
+  const before = await sampleFog(page, 2.23);
+  const after = await sampleFog(page, 2.34);
+  assert.ok(before.fullCover && before.pinned && before.hero && !before.intro);
+  assert.ok(after.fullCover && after.pinned && !after.hero && after.intro);
+  const clearing = await sampleFog(page, 2.72);
+  assert.ok(clearing.intro && !clearing.hero && clearing.pinned);
+  assert.ok(clearing.center < clearing.edges);
+  await shot(`fog-out${suffix}`);
+  const intro = page.locator("#intro");
+  await intro.evaluate((section) => section.scrollIntoView());
+  await page.waitForFunction(() => {
+    const lines = [...document.querySelectorAll("#intro [data-bio-line]")];
+    return (
+      getComputedStyle(document.querySelector("[data-hero-fog]")).visibility ===
+        "hidden" &&
+      [...document.querySelectorAll("#intro a")].every(
+        (badge) => getComputedStyle(badge).opacity === "1",
+      ) &&
+      lines.length > 1 &&
+      lines.every((line) => {
+        const rect = line.getBoundingClientRect();
+        return (
+          getComputedStyle(line).opacity === "1" &&
+          rect.bottom > 0 &&
+          rect.top < innerHeight
+        );
+      })
+    );
+  });
+  const firstLine = await intro
+    .locator("[data-bio-line]")
+    .first()
+    .boundingBox();
+  assert.ok(Math.abs(firstLine.y - clearing.firstLine) < 1);
+  const bio = await intro.innerText();
+  for (const word of [
+    /HackShastra/i,
+    /DevNDez/i,
+    /judg/i,
+    /mentor/i,
+    /projects/i,
+  ]) {
+    assert.match(bio, word);
+  }
+  const logos = intro.locator("a img");
+  assert.equal(await logos.count(), 2);
+  await logos.evaluateAll((images) =>
+    Promise.all(images.map((img) => img.decode())),
+  );
+  await shot(`intro${suffix}`);
+}
+
 async function lifecycleCases(browser) {
+  if (wants("hero")) {
+    const test = await makePage(browser);
+    const { page } = test;
+    try {
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await complete(page, "hero");
+      await verifyDither(page, "hero");
+      const hat = page.getByRole("button", { name: "Tip the hat" });
+      const glasses = page.getByRole("button", {
+        name: "Play with the glasses",
+      });
+      const bubble = page.locator("[data-hero-greeting] button");
+      const greeting = await bubble.innerText();
+      const tricks = await verifyTricks(hat, "img");
+      const restingY = (await glasses.boundingBox()).y;
+      await glasses.hover();
+      await page.waitForFunction(
+        (y) =>
+          document
+            .querySelector("[data-hero-glasses] button")
+            .getBoundingClientRect().top <
+          y - 1,
+        restingY,
+      );
+      const glassesTricks = await verifyTricks(glasses, "span");
+      await page.mouse.move(1, 1);
+      const shot = (name) =>
+        page.screenshot({ path: `${output}/hero-${name}.png` });
+      await verifyCopy(page, bubble, shot);
+      await page.mouse.move(1, 1);
+      for (const [width, height] of [
+        [1440, 900],
+        [390, 844],
+        [320, 568],
+        [768, 1024],
+        [1280, 720],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction((w) => innerWidth === w, width);
+        const note = await page.locator("[data-hero-note]").boundingBox();
+        if (width <= 820)
+          assert.ok(Math.abs(note.x + note.width / 2 - width / 2) < 3);
+        assert.ok(note.y + note.height < height);
+        const bounds = await bubble.boundingBox();
+        assert.ok(bounds.x + bounds.width <= width);
+        await shot(width);
+        if (width === 320) {
+          await bubble.press("Enter");
+          assert.notEqual(await bubble.innerText(), greeting);
+          await shot("reply");
+          await bubble.press("Space");
+          await bubble.press("Enter");
+          assert.ok((await bubble.locator("img").boundingBox()).x < width);
+        }
+      }
+      await bubble.click();
+      assert.notEqual(await bubble.innerText(), greeting);
+      await page.mouse.wheel(0, 400);
+      await page.waitForFunction(
+        () =>
+          scrollY > 395 &&
+          document.querySelector("[data-hero-hat]").getBoundingClientRect()
+            .top < 120,
+      );
+      await shot("lifting");
+      const top = async (layer) =>
+        (await page.locator(`[data-hero-${layer}]`).boundingBox()).y;
+      assert.ok((await top("hat")) < (await top("face")));
+      assert.ok((await top("glasses")) < (await top("face")) + 110);
+      await page.mouse.wheel(0, 490);
+      await page.locator("[data-hero-next]").waitFor({ state: "visible" });
+      await page.waitForFunction(
+        () =>
+          scrollY > 885 &&
+          getComputedStyle(document.querySelector("[data-hero-next]"))
+            .opacity === "1",
+      );
+      assert.equal(await hat.isVisible(), false);
+      await verifyStory(page, shot);
+      await page.mouse.wheel(0, -3000);
+      await page.waitForFunction(
+        () =>
+          scrollY === 0 &&
+          getComputedStyle(document.querySelector("[data-hero-greeting]"))
+            .opacity === "1",
+      );
+      await hat.waitFor({ state: "visible" });
+      assert.ok((await top("glasses")) > (await top("face")) + 110);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.mouse.wheel(0, Math.round(844 * 1.25));
+      await page.waitForFunction(
+        () =>
+          scrollY >= 1050 &&
+          getComputedStyle(document.querySelector("[data-hero-next]"))
+            .opacity === "1",
+      );
+      await verifyStory(page, shot, "-phone");
+      assert.deepEqual(test.errors, []);
+      report.cases.push({ name: "hero", tricks, glassesTricks });
+      console.log(
+        "Hero passed at five widths, including hat, glasses, email, pointer, project cards, pinned fog, bio and reversible scroll.",
+      );
+    } finally {
+      await test.close();
+    }
+  }
+
   for (const kind of [
     "fast",
     "failed-image",
@@ -476,16 +749,19 @@ async function lifecycleCases(browser) {
     try {
       if (kind === "delayed-hydration") {
         const scripts = Promise.withResolvers();
-        await test.page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
-          await scripts.promise;
-          await route.continue();
-        });
+        await test.page.route(
+          /\/_next\/static\/.*\.js(?:\?|$)/,
+          async (route) => {
+            await scripts.promise;
+            await route.continue();
+          },
+        );
         try {
           await test.page.goto(base, { waitUntil: "commit" });
           await test.page.waitForFunction(
             () =>
-              document.querySelector("[data-preloader-progress]")?.textContent ===
-              "99",
+              document.querySelector("[data-preloader-progress]")
+                ?.textContent === "99",
             null,
             { timeout: 5000 },
           );
@@ -538,7 +814,7 @@ async function lifecycleCases(browser) {
         );
         assert.equal(
           await test.page
-            .locator(".hero-portrait-frame img")
+            .locator("[data-hero-face] img")
             .evaluate((image) => image.complete),
           false,
         );
@@ -608,7 +884,10 @@ async function lifecycleCases(browser) {
         await nojs.page.locator(".site-preloader").isVisible(),
         false,
       );
-      assert.equal(await nojs.page.locator(".hero-name").isVisible(), true);
+      assert.equal(
+        await nojs.page.locator("[data-home-hero] h1").isVisible(),
+        true,
+      );
       assert.equal(
         await nojs.page.locator("[data-preloader-page]").getAttribute("inert"),
         null,

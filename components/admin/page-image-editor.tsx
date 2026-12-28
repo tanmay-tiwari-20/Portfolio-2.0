@@ -7,6 +7,7 @@ import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import { resolveHackShastraImages } from "@/lib/hackshastra-images";
 import {
   DEFAULT_PORTRAIT,
+  homePortrait,
   projectImageKey,
   type ImageOverrides,
 } from "@/lib/page-images";
@@ -71,7 +72,7 @@ function placements(
             {
               key: "portrait",
               label: "Hero portrait",
-              fallback: profile?.avatar ?? DEFAULT_PORTRAIT,
+              fallback: homePortrait(profile?.avatar ?? DEFAULT_PORTRAIT),
             },
           ],
         },

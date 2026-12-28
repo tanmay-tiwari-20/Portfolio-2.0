@@ -21,7 +21,7 @@ The portfolio uses an editorial, portrait-led opening and a clear story through 
 ### Motion & Interaction (Awwwards Grade)
 - **Smooth Scrolling:** **Lenis** with **GSAP ScrollTrigger** for eased scrolling, staged section reveals, and a pinned horizontal project showcase on desktop.
 - **Responsive Motion:** Project cards remain swipeable on touch screens; `prefers-reduced-motion` disables the animation layer and pauses decorative motion.
-- **Micro-Animations:** Subtle portrait tilt, image hover lift, arrow cues, and a slow technical-skills ticker.
+- **Micro-Animations:** The [layered homepage portrait](docs/HOME_HERO.md) reacts to the pointer, cycles through hat tricks and replies, and separates on scroll. The technical-skills ticker follows it.
 
 ### Database & Live Dynamic Publishing
 - **Database Engine:** **MongoDB** (with local MongoDB service support and zero-config MongoDB Atlas support via `MONGODB_URI`).

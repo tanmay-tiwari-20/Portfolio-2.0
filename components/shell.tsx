@@ -8,6 +8,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { SocialLink } from "@/lib/validators/schemas";
 
 import StaggeredMenu from "@/components/animations/staggered-menu";
+import { createHeroFog } from "@/components/animations/hero-fog";
 import { useInitialPageEntrance } from "@/components/animations/page-entrance";
 import { waitForPreloaderReveal } from "@/lib/preloader-ready";
 
@@ -24,7 +25,13 @@ const navItems = [
   { label: "Contact", href: "/contact", sublabel: "Direct Communication" },
 ];
 
-export function SiteNav({ socials, brandIcon = "/icon.svg" }: { socials: SocialLink[]; brandIcon?: string }) {
+export function SiteNav({
+  socials,
+  brandIcon = "/icon.svg",
+}: {
+  socials: SocialLink[];
+  brandIcon?: string;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   if (pathname?.startsWith("/secret-admin")) return null;
@@ -159,7 +166,7 @@ export function MotionLayer() {
           { default: Lenis },
           { gsap },
           { ScrollTrigger },
-          { animate, createTimeline, onScroll, stagger },
+          { animate, onScroll },
         ] = await Promise.all([
           import("lenis"),
           import("gsap"),
@@ -200,68 +207,225 @@ export function MotionLayer() {
         gsapCtx = gsap.context(() => {
           const homeHero =
             document.querySelector<HTMLElement>("[data-home-hero]");
-          if (homeHero && initialPageEntrance) {
-            const intro = createTimeline({ defaults: { ease: "out(3)" } });
-            const kicker = homeHero.querySelector<HTMLElement>(".hero-kicker");
-            const names =
-              homeHero.querySelectorAll<HTMLElement>(".hero-name-line");
-            const copy = homeHero.querySelectorAll<HTMLElement>(
-              ".hero-manifesto, .hero-lede, .hero-actions",
-            );
-            const portrait = homeHero.querySelector<HTMLElement>(
-              ".hero-portrait-container",
-            );
-            const note = homeHero.querySelector<HTMLElement>(".portrait-note");
-            const metrics = homeHero.querySelector<HTMLElement>(
-              ".hero-metrics-strip",
-            );
-            const scrollCue =
-              homeHero.querySelector<HTMLElement>(".hero-scroll-cue");
+          const media = gsap.matchMedia();
+          gsapMedia = media;
+          if (homeHero) {
+            const select = gsap.utils.selector(homeHero);
+            if (initialPageEntrance && window.scrollY < 30) {
+              gsap
+                .timeline({ defaults: { ease: "power3.out" } })
+                .from(select("[data-hero-word]"), {
+                  opacity: 0,
+                  yPercent: 46,
+                  rotation: 2,
+                  filter: "blur(6px)",
+                  duration: 0.72,
+                  stagger: 0.035,
+                  clearProps: "all",
+                })
+                .from(
+                  select("[data-hero-caption]"),
+                  {
+                    opacity: 0,
+                    y: 16,
+                    duration: 0.56,
+                    clearProps: "all",
+                  },
+                  0.14,
+                )
+                .from(
+                  select("[data-hero-field] > div"),
+                  { opacity: 0, y: 18, duration: 0.72, clearProps: "all" },
+                  0,
+                )
+                .from(
+                  select("[data-hero-stage]"),
+                  {
+                    opacity: 0,
+                    y: 22,
+                    duration: 0.68,
+                    clearProps: "all",
+                  },
+                  0,
+                )
+                .from(
+                  select("[data-hero-greeting] button"),
+                  {
+                    autoAlpha: 0,
+                    y: 14,
+                    scale: 0.94,
+                    duration: 0.48,
+                    clearProps: "all",
+                  },
+                  0.1,
+                );
+            }
 
-            if (kicker)
-              intro.add(
-                kicker,
-                { y: [12, 0], opacity: [0, 1], duration: 480 },
-                0,
-              );
-            if (names.length)
-              intro.add(
-                names,
-                {
-                  y: [34, 0],
-                  opacity: [0, 1],
-                  duration: 650,
-                  delay: stagger(75),
-                },
-                90,
-              );
-            if (copy.length)
-              intro.add(
-                copy,
-                {
-                  y: [16, 0],
-                  opacity: [0, 1],
-                  duration: 480,
-                  delay: stagger(60),
-                },
-                270,
-              );
-            if (portrait)
-              intro.add(
-                portrait,
-                { y: [22, 0], opacity: [0, 1], duration: 760 },
-                240,
-              );
-            if (note) intro.add(note, { opacity: [0, 1], duration: 420 }, 520);
-            if (metrics)
-              intro.add(
-                metrics,
-                { y: [10, 0], opacity: [0, 1], duration: 420 },
-                600,
-              );
-            if (scrollCue)
-              intro.add(scrollCue, { opacity: [0, 1], duration: 350 }, 680);
-            animeAnimations.push(intro);
+            media.add(
+              "(min-height: 530px) and (prefers-reduced-motion: no-preference)",
+              () => {
+                const hat = select("[data-hero-hat]");
+                const glasses = select("[data-hero-glasses]");
+                const followUp = select("[data-hero-next]");
+                const cards = select("[data-hero-scatter]");
+                const canvas =
+                  homeHero.querySelector<HTMLCanvasElement>("[data-hero-fog]");
+                const story =
+                  homeHero.querySelector<HTMLElement>("[data-intro-story]");
+                if (!canvas || !story) return;
+                const fog = createHeroFog(canvas);
+                const transition = gsap.timeline({
+                  defaults: { ease: "none" },
+                  scrollTrigger: {
+                    trigger: homeHero,
+                    start: "top top",
+                    // Leave the last 6% of the pin for the clear, stationary bio.
+                    end: () =>
+                      `+=${(homeHero.offsetHeight - story.offsetHeight) * 0.94}`,
+                    scrub: 0.2,
+                    onRefresh: fog.resize,
+                    invalidateOnRefresh: true,
+                  },
+                });
+                transition
+                  .to(
+                    select("[data-hero-field]"),
+                    { autoAlpha: 0, y: -32, duration: 0.12 },
+                    0.04,
+                  )
+                  .to(
+                    select("[data-hero-aside]"),
+                    { autoAlpha: 0, y: -20, duration: 0.12 },
+                    0.06,
+                  )
+                  .to(
+                    select("[data-hero-intro]"),
+                    {
+                      autoAlpha: 0,
+                      y: -40,
+                      filter: "blur(8px)",
+                      duration: 0.16,
+                    },
+                    0.06,
+                  )
+                  .to(
+                    select("[data-hero-code]"),
+                    { autoAlpha: 0, duration: 0.28 },
+                    0.01,
+                  )
+                  .to(
+                    hat,
+                    {
+                      yPercent: -240,
+                      xPercent: 8,
+                      rotation: -11,
+                      scale: 1.05,
+                      duration: 0.37,
+                      ease: "power2.inOut",
+                    },
+                    0.03,
+                  )
+                  .to(hat, { autoAlpha: 0, duration: 0.1 }, 0.32)
+                  .to(
+                    glasses,
+                    {
+                      yPercent: -735,
+                      xPercent: -4,
+                      rotation: 9,
+                      scale: 1.14,
+                      duration: 0.32,
+                      ease: "power2.inOut",
+                    },
+                    0.12,
+                  )
+                  .to(glasses, { autoAlpha: 0, duration: 0.08 }, 0.36)
+                  .fromTo(
+                    followUp,
+                    { autoAlpha: 0, scale: 0.96, filter: "blur(8px)" },
+                    {
+                      autoAlpha: 1,
+                      scale: 1,
+                      filter: "blur(0px)",
+                      duration: 0.09,
+                      ease: "power2.out",
+                    },
+                    0.4,
+                  )
+                  .fromTo(
+                    cards,
+                    { autoAlpha: 0, scale: 0.65, y: 24 },
+                    {
+                      autoAlpha: 1,
+                      scale: 1,
+                      xPercent: -50,
+                      yPercent: -50,
+                      y: 0,
+                      duration: 0.13,
+                      stagger: 0.012,
+                      ease: "back.out(1.5)",
+                    },
+                    0.39,
+                  )
+                  .addLabel("fog", 0.7)
+                  .set(canvas, { visibility: "visible" }, "fog")
+                  .fromTo(
+                    fog,
+                    { progress: 0 },
+                    { progress: 1, duration: 1, onUpdate: fog.draw },
+                    "fog",
+                  )
+                  .to(
+                    cards,
+                    { autoAlpha: 0, scale: 0.94, duration: 0.16 },
+                    "fog+=0.19",
+                  )
+                  .to(followUp, { autoAlpha: 0, duration: 0.1 }, "fog+=0.32")
+                  // Swap the stationary scenes only while the fog is opaque.
+                  .addLabel("covered", "fog+=0.5")
+                  .set(select("[data-hero-scene]"), { autoAlpha: 0 }, "covered")
+                  .from(
+                    select("#intro"),
+                    { autoAlpha: 0, duration: 0.01 },
+                    "covered",
+                  )
+                  .fromTo(
+                    select("[data-bio-line] a"),
+                    { "--badge-pop": 0.8, autoAlpha: 0 },
+                    {
+                      "--badge-pop": 1,
+                      autoAlpha: 1,
+                      duration: 0.13,
+                      stagger: { amount: 0.13 },
+                      ease: "back.out(2)",
+                    },
+                    "fog+=0.61",
+                  )
+                  .set(canvas, { visibility: "hidden" }, "fog+=1");
+              },
+            );
+
+            media.add(
+              "(max-height: 529px) and (prefers-reduced-motion: no-preference)",
+              () => {
+                select("[data-bio-line] a").forEach((badge) => {
+                  gsap.fromTo(
+                    badge,
+                    { "--badge-pop": 0.8, opacity: 0 },
+                    {
+                      "--badge-pop": 1,
+                      opacity: 1,
+                      duration: 0.24,
+                      ease: "back.out(2)",
+                      scrollTrigger: {
+                        trigger: badge,
+                        start: "top 94%",
+                        toggleActions: "play none none reset",
+                      },
+                    },
+                  );
+                });
+              },
+            );
           }
 
           const footer = document.querySelector<HTMLElement>(
@@ -271,9 +435,7 @@ export function MotionLayer() {
             "[data-footer-plane]",
           );
           if (footer && footerPlane) {
-            const footerMotion = gsap.matchMedia();
-            gsapMedia = footerMotion;
-            footerMotion.add("(prefers-reduced-motion: no-preference)", () => {
+            media.add("(prefers-reduced-motion: no-preference)", () => {
               gsap.fromTo(
                 footerPlane,
                 { yPercent: -23 },

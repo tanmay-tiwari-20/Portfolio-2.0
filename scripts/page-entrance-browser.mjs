@@ -20,7 +20,7 @@ const browser = await chromium.launch({
 
 function instrument() {
   const selectors = {
-    "/": "[data-home-hero] .hero-kicker, [data-home-hero] .hero-name-line, [data-home-hero] .hero-manifesto, [data-home-hero] .hero-lede, [data-home-hero] .hero-actions, [data-home-hero] .hero-portrait-container, [data-home-hero] .hero-metrics-strip",
+    "/": "[data-hero-word], [data-hero-caption], [data-hero-stage]",
     "/about":
       ".about-hero [data-about-kicker], .about-hero [data-about-intro], .about-hero [data-about-visual], [data-about-details] [data-about-heading], [data-about-details] [data-about-reveal], [data-about-details] [data-about-experience]",
     "/contact": "[data-contact-line], [data-contact-intro]",

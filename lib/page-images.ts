@@ -6,6 +6,13 @@ export const DEFAULT_PORTRAIT: ImageAsset = {
   alt: "Portrait of Tanmay Tiwari",
 };
 
+// The layered portrait is a cropped print of the original profile photo.
+export function homePortrait(image: ImageAsset) {
+  return image.url === DEFAULT_PORTRAIT.url
+    ? { ...image, url: "/hero/portrait.webp" }
+    : image;
+}
+
 export type ImageOverrides = Record<string, ImageAsset>;
 
 export function projectImageKey(placement: string, id: string) {
