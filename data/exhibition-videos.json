@@ -1,0 +1,23 @@
+{
+  "unoverse": {
+    "duration": 20,
+    "arenas": [
+      "Space Station",
+      "Amazon Jungle",
+      "Frozen Glacier",
+      "Cyber City",
+      "Volcano Temple"
+    ],
+    "arenaShowcaseSeconds": 5,
+    "fps": 30
+  },
+  "spools": {
+    "duration": 18
+  },
+  "hackshastra-website": {
+    "duration": 18
+  },
+  "baithak": {
+    "duration": 18
+  }
+}

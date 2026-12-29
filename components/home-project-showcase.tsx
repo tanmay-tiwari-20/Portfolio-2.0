@@ -1,705 +1,617 @@
 "use client";
 
-import { T } from "@/components/site-language";
 import Image from "next/image";
+import unoverse from "@/public/exhibition/unoverse-poster.webp";
+import spools from "@/public/exhibition/spools-poster.webp";
+import hackshastra from "@/public/exhibition/hackshastra-website-poster.webp";
+import baithak from "@/public/exhibition/baithak-poster.webp";
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Code2,
-  Globe,
-  Grid2X2,
-  ImageOff,
-  PanelTop,
+  Heart,
+  MessageCircle,
+  Mic,
+  MicOff,
+  Video,
+  Sparkles,
+  Layers,
+  Play,
+  X,
 } from "lucide-react";
+import type { exhibitionItem } from "@/lib/exhibition";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { cloudinaryLoader } from "@/lib/cloudinary/urls";
-import type { ProjectTone } from "@/lib/work-content";
-import styles from "./home-project-showcase.module.css";
+import { formatVideoDuration } from "@/lib/video-duration";
+import { T, useText } from "./site-language";
+import s from "./home-project-showcase.module.css";
 
-export type ProjectShowcaseItem = {
-  id: string;
-  title: string;
-  slug: string;
-  category: string;
-  description: string;
-  year: string;
-  tone: ProjectTone;
-  cover: {
-    url: string;
-    alt?: string;
-    fit?: "contain" | "cover";
-    position?: string;
-  };
-  tags: string[];
-  featured: boolean;
-  liveUrl?: string;
-  githubUrl?: string;
-};
+type Item = ReturnType<typeof exhibitionItem>;
+const number = (n: number) => String(n).padStart(2, "0");
 
-type Props = {
-  projects: ProjectShowcaseItem[];
-  totalProjectCount: number;
-};
-
-type Direction = "previous" | "next";
-type CoverStatus = "ready" | "error";
-type Swipe = { id: number; x: number; y: number; captured: boolean };
-type Selection = {
-  active: number;
-  previous: number | null;
-  requested: number;
-  direction: Direction;
-  requestedDirection: Direction;
-  covers: Partial<Record<number, CoverStatus>>;
-};
-
-const theaterSizes =
-  "(max-width: 640px) calc(100vw - 58px), (max-width: 959px) calc(100vw - 100px), (max-width: 1344px) calc(56vw - 44px), 710px";
-const gridSizes =
-  "(max-width: 620px) calc(100vw - 34px), (max-width: 1344px) calc(50vw - 44px), 626px";
-
-function projectNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
+// Local monochrome marks from Simple Icons. Unknown tags keep their text label.
+const marks = new Set([
+  "nextdotjs",
+  "react",
+  "threedotjs",
+  "socketdotio",
+  "nodedotjs",
+  "express",
+  "mongodb",
+  "redis",
+  "cloudinary",
+  "clerk",
+  "typescript",
+  "vite",
+  "docker",
+  "framer",
+  "gsap",
+  "tailwindcss",
+  "webrtc",
+]);
+function Mark({ tag }: { tag: string }) {
+  const icon = tag
+    .toLowerCase()
+    .replaceAll(".", "dot")
+    .replaceAll(" ", "")
+    .replace("framermotion", "framer");
+  return marks.has(icon) ? (
+    <i
+      aria-hidden
+      style={{ maskImage: `url(/exhibition/icons/${icon}.svg)` }}
+    />
+  ) : (
+    <Code2 size={16} />
+  );
 }
 
-function getExternalUrl(value?: string) {
-  if (!value) return undefined;
-
-  try {
-    const url = new URL(value);
-    if (url.protocol === "https:" || url.protocol === "http:") return url;
-  } catch {
-    return undefined;
-  }
-}
-
-function ProjectCover({
-  project,
-  sizes,
-  loading = "lazy",
-  priority,
-  status,
-  onSettled,
-}: {
-  project: ProjectShowcaseItem;
-  sizes: string;
-  loading?: "lazy" | "eager";
-  priority?: "high" | "low";
-  status: CoverStatus | undefined;
-  onSettled: (status: CoverStatus) => void;
-}) {
-  const { url, alt, fit, position } = project.cover;
-  const coverFit = fit ?? (/screenshot/i.test(url) ? "contain" : "cover");
-  const description =
-    alt && alt !== project.title ? alt : `Screenshot of ${project.title}`;
-
+function Stack({ item }: { item: Item }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!item.tags.length) return null;
   return (
     <>
-      <Image
-        src={url}
-        loader={isCloudinaryImageUrl(url) ? cloudinaryLoader : undefined}
-        alt={description}
-        fill
-        sizes={sizes}
-        loading={loading}
-        fetchPriority={priority}
-        className={styles.cover}
-        style={{
-          objectFit: coverFit,
-          objectPosition: position || "center",
-          visibility: status === "error" ? "hidden" : undefined,
+      <button
+        type="button"
+        className={s.stack}
+        aria-label={`Explore ${item.title} tech stack`}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {item.tags.slice(0, 4).map((tag) => (
+          <span data-label={tag} key={tag}>
+            <Mark tag={tag} />
+          </span>
+        ))}
+        <strong>Tech stack</strong>
+        <small>({item.tags.length})</small>
+        <ArrowUpRight size={15} />
+      </button>
+      <dialog
+        className={s.stackDialog}
+        ref={dialog}
+        aria-label={`${item.title} tech stack`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
         }}
-        onLoad={(event) =>
-          onSettled(event.currentTarget.naturalWidth ? "ready" : "error")
-        }
-        onError={() => onSettled("error")}
-      />
-      {status === "error" && (
-        <span className={styles.coverFallback}>
-          <ImageOff size={22} aria-hidden="true" />
-          Preview unavailable
-        </span>
-      )}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <div>
+          <button
+            className={s.close}
+            type="button"
+            aria-label="Close tech stack"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={18} />
+          </button>
+          <h4>
+            <Layers size={20} /> {item.title} / Tech stack
+          </h4>
+          {item.stack.map((group) => (
+            <div key={group.label}>
+              <h5>{group.label}</h5>
+              <ul>
+                {group.items.map((tag) => (
+                  <li key={tag}>
+                    <Mark tag={tag} />
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </dialog>
     </>
   );
 }
 
-function ProjectBrowserFrame({
-  project,
-  children,
-}: {
-  project: ProjectShowcaseItem;
-  children: ReactNode;
-}) {
-  const liveUrl = getExternalUrl(project.liveUrl);
-  const address = liveUrl
-    ? liveUrl.host +
-      (liveUrl.pathname === "/" ? "" : liveUrl.pathname) +
-      liveUrl.search +
-      liveUrl.hash
-    : undefined;
+function Souvenir({ slug }: { slug: string }) {
+  const [turn, setTurn] = useState(0);
+  const on = turn % 2 === 1;
+  const toggle = () => setTurn((n) => n + 1);
+  switch (slug) {
+    case "unoverse":
+      return (
+        <button
+          type="button"
+          className={`${s.toy} ${s.deck}`}
+          onClick={toggle}
+          aria-label="Shuffle the cards"
+        >
+          {[0, 1, 2].map((i) => (
+            <span key={i} data-suit={(i + turn) % 4}>
+              {[7, "+2", 3, 9][(i + turn) % 4]}
+            </span>
+          ))}
+        </button>
+      );
+    case "spools":
+      return (
+        <button
+          type="button"
+          className={`${s.toy} ${s.thread}`}
+          onClick={toggle}
+          aria-label="React to sample thread"
+          aria-pressed={on}
+        >
+          <MessageCircle size={18} /> <span>{on ? "♥" : "···"}</span>
+          <Heart size={18} fill={on ? "currentColor" : "none"} />
+        </button>
+      );
+    case "baithak":
+      return (
+        <button
+          type="button"
+          className={`${s.toy} ${s.call}`}
+          onClick={toggle}
+          aria-label="Toggle demo microphone animation"
+          aria-pressed={on}
+        >
+          <Video size={17} />
+          <span>{on ? <Mic size={17} /> : <MicOff size={17} />}</span>
+          <i />
+          <i />
+          <i />
+          <i />
+        </button>
+      );
+    case "hackshastra-website":
+      return (
+        <button
+          type="button"
+          className={`${s.toy} ${s.pass}`}
+          onClick={toggle}
+          aria-label="Flip the event pass"
+          aria-pressed={on}
+        >
+          <Sparkles size={18} />
+          {on ? "BUILDER" : "ADMIT ONE"}
+          <i />
+        </button>
+      );
+    default:
+      return null;
+  }
+}
 
+// Static imports provide tiny inline placeholders and cacheable, versioned WebPs.
+const posters = new Map([
+  ["/exhibition/unoverse-poster.webp", unoverse],
+  ["/exhibition/spools-poster.webp", spools],
+  ["/exhibition/hackshastra-website-poster.webp", hackshastra],
+  ["/exhibition/baithak-poster.webp", baithak],
+]);
+
+function Poster({ item, active }: { item: Item; active: boolean }) {
+  const { cover } = item;
+  const local = posters.get(cover.url);
+  const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   return (
-    <div className={styles.capture}>
-      <div className={styles.browserBar}>
-        <span className={styles.browserDots} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-        {liveUrl ? (
-          <a
-            className={styles.browserAddress}
-            href={liveUrl.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={liveUrl.href}
-            aria-label={`Open live site for ${project.title} at ${address}`}
-            draggable={false}
-          >
-            <Globe size={14} aria-hidden="true" />
-            <span className={styles.addressLabel}>{address}</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        ) : (
-          <span className={styles.browserAddress}>
-            <span className={styles.addressLabel}>Project preview</span>
-          </span>
-        )}
-      </div>
-      <Link
-        href={`/projects/${project.slug}`}
-        className={styles.previewLink}
-        aria-label={`View ${project.title} project`}
-        draggable={false}
-      >
-        <span className={styles.screenshot}>{children}</span>
-      </Link>
+    <div className={s.poster} aria-hidden={!active}>
+      {(!loaded || missing) && <span aria-hidden>{item.title}</span>}
+      {!missing && (
+        <Image
+          fill
+          sizes="(max-width: 800px) 92vw, (max-width: 1500px) 55vw, 820px"
+          src={local ?? cover.url}
+          unoptimized={!!local}
+          placeholder={local ? "blur" : "empty"}
+          onLoad={() => setLoaded(true)}
+          alt={cover.alt || item.title}
+          loader={
+            isCloudinaryImageUrl(cover.url) ? cloudinaryLoader : undefined
+          }
+          style={{
+            objectFit: cover.fit || "contain",
+            objectPosition: cover.position,
+          }}
+          onError={() => setMissing(true)}
+        />
+      )}
     </div>
   );
 }
 
-function ProjectLinks({ project }: { project: ProjectShowcaseItem }) {
-  const liveUrl = getExternalUrl(project.liveUrl)?.href;
-  const githubUrl = getExternalUrl(project.githubUrl)?.href;
-
-  return (
-    <div className={styles.projectLinks}>
-      <Link
-        href={`/projects/${project.slug}`}
-        className={styles.caseLink}
-        aria-label={`Case study for ${project.title}`}
-      >
-        <T>Case study</T> <ArrowUpRight size={16} aria-hidden="true" />
-      </Link>
-      {liveUrl && (
-        <a
-          className={styles.textLink}
-          href={liveUrl}
-          aria-label={`Live site for ${project.title}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <T>Live site</T> <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
-      )}
-      {githubUrl && (
-        <a
-          className={styles.textLink}
-          href={githubUrl}
-          aria-label={`Source code for ${project.title}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Code2 size={15} aria-hidden="true" /> <T>Source code</T>
-        </a>
-      )}
-    </div>
-  );
-}
-
-function ProjectTags({ tags }: { tags: string[] }) {
-  if (tags.length === 0) return null;
-
-  return (
-    <ul className={styles.tags} aria-label="Technology stack">
-      {tags.map((tag, index) => (
-        <li key={index}>{tag}</li>
-      ))}
-    </ul>
-  );
-}
-
-function ProjectTheater({ projects }: { projects: ProjectShowcaseItem[] }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const previousButton = useRef<HTMLButtonElement>(null);
-  const nextButton = useRef<HTMLButtonElement>(null);
-  const swipe = useRef<Swipe | null>(null);
-  const [warmCovers, setWarmCovers] = useState(false);
-  const [selection, setSelection] = useState<Selection>({
-    active: 0,
-    previous: null,
-    requested: 0,
-    direction: "next",
-    requestedDirection: "next",
-    covers: {},
-  });
-  const { active, previous, requested, direction, covers } = selection;
-  const pending = requested !== active;
-  const project = projects[active];
-
+function Player({ item }: { item: Item }) {
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const root = rootRef.current;
-    if (typeof IntersectionObserver === "undefined" || !root) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setWarmCovers(true);
-        observer.disconnect();
-      },
-      { rootMargin: "650px 0px" },
-    );
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, []);
-
-  const requestProject = useCallback(
-    (target: number | Direction) => {
-      setWarmCovers(true);
-      setSelection((current) => {
-        const index =
-          typeof target === "number"
-            ? target
-            : (current.requested +
-                (target === "next" ? 1 : -1) +
-                projects.length) %
-              projects.length;
-        if (index === current.requested) return current;
-
-        const requestedDirection =
-          typeof target === "number"
-            ? index > current.active
-              ? "next"
-              : "previous"
-            : target;
-        const request = { ...current, requested: index, requestedDirection };
-        if (index === current.active || !current.covers[index]) return request;
-
-        return {
-          ...request,
-          active: index,
-          previous: current.active,
-          direction: requestedDirection,
-        };
-      });
-    },
-    [projects.length],
-  );
-
-  useEffect(() => {
-    if (projects.length < 2) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey
-      )
-        return;
-
-      const root = rootRef.current;
-      if (
-        !root ||
-        root.closest("[inert]") ||
-        document.documentElement.matches(
-          ".portfolio-loading, .portfolio-transitioning",
-        )
-      )
-        return;
-
-      const { top, bottom } = root.getBoundingClientRect();
-      const visibleHeight =
-        Math.min(bottom, window.innerHeight) - Math.max(top, 0);
-      if (
-        visibleHeight <= 0 ||
-        document.querySelector(".staggered-menu-overlay.active, dialog[open]")
-      )
-        return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest("input, textarea, select"))
-      )
-        return;
-
-      event.preventDefault();
-      const backwards = event.key === "ArrowLeft";
-      // Keep focus on a control that stays present when the current slide becomes inert.
-      if (
-        target instanceof Element &&
-        target.closest(`.${styles.detailsSlide}, .${styles.mediaSlide}`)
-      ) {
-        (backwards ? previousButton : nextButton).current?.focus({
-          preventScroll: true,
-        });
-      }
-      requestProject(backwards ? "previous" : "next");
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [projects.length, requestProject]);
-
-  function settleCover(index: number, status: CoverStatus) {
-    setSelection((current) => {
-      if (current.covers[index] === status) return current;
-      const next = {
-        ...current,
-        covers: { ...current.covers, [index]: status },
-      };
-      if (index !== current.requested || index === current.active) return next;
-
-      // Release the incoming cover and all of its content in the same render.
-      return {
-        ...next,
-        active: index,
-        previous: current.active,
-        direction: current.requestedDirection,
-      };
+    const element = video.current;
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) element.pause();
     });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [playing]);
+
+  function close() {
+    setPlaying(false);
+    setReady(false);
+    requestAnimationFrame(() =>
+      trigger.current?.focus({ preventScroll: true }),
+    );
   }
 
-  function startSwipe(event: PointerEvent<HTMLDivElement>) {
-    if (
-      projects.length < 2 ||
-      event.pointerType !== "touch" ||
-      !event.isPrimary
-    )
-      return;
-    swipe.current = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      captured: false,
-    };
-  }
-
-  function moveSwipe(event: PointerEvent<HTMLDivElement>) {
-    const start = swipe.current;
-    if (!start || start.id !== event.pointerId || start.captured) return;
-    const x = Math.abs(event.clientX - start.x);
-    const y = Math.abs(event.clientY - start.y);
-    if (x < 12 || x < y * 1.35) return;
-
-    // A horizontal drag ends on the wrapper, so it cannot click the preview link.
-    event.currentTarget.setPointerCapture(event.pointerId);
-    start.captured = true;
-  }
-
-  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
-    const start = swipe.current;
-    if (!start || start.id !== event.pointerId) return;
-    swipe.current = null;
-    const x = event.clientX - start.x;
-    const y = event.clientY - start.y;
-    if (
-      start.captured &&
-      Math.abs(x) >= 42 &&
-      Math.abs(x) >= Math.abs(y) * 1.35
-    ) {
-      requestProject(x < 0 ? "next" : "previous");
-    }
-  }
-
+  const { video: src } = item;
   return (
     <div
-      ref={rootRef}
-      className={styles.theater}
-      data-direction={direction}
-      data-animated={previous !== null || undefined}
+      onKeyDown={(e) => {
+        if (playing && e.key === "Escape") close();
+      }}
     >
-      {projects.length > 1 && (
-        <div
-          className={styles.navigation}
-          role="group"
-          aria-label="Choose a featured project"
-        >
-          <div className={styles.projectIndex}>
-            {projects.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Show ${item.title}`}
-                aria-pressed={index === active}
-                data-pending={(pending && index === requested) || undefined}
-                data-tone={item.tone}
-                className={styles.projectTab}
-                onClick={() => requestProject(index)}
-              >
-                <span className={styles.tabCover} aria-hidden="true">
-                  {warmCovers && covers[index] !== "error" && (
-                    <Image
-                      src={item.cover.url}
-                      loader={
-                        isCloudinaryImageUrl(item.cover.url)
-                          ? cloudinaryLoader
-                          : undefined
-                      }
-                      alt=""
-                      sizes="60px"
-                      fill
-                      loading="lazy"
-                    />
-                  )}
-                </span>
-                <span className={styles.tabLabel}>
-                  <span className={styles.tabNumber}>
-                    {projectNumber(index)}
-                  </span>
-                  <span className={styles.tabTitle}>{item.title}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className={styles.arrows}>
-            <button
-              ref={previousButton}
-              type="button"
-              aria-label="Previous project"
-              aria-keyshortcuts="ArrowLeft"
-              onClick={() => requestProject("previous")}
-            >
-              <ArrowLeft size={19} aria-hidden="true" />
-            </button>
-            <button
-              ref={nextButton}
-              type="button"
-              aria-label="Next project"
-              aria-keyshortcuts="ArrowRight"
-              onClick={() => requestProject("next")}
-            >
-              <ArrowRight size={19} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className={styles.stage} data-tone={project.tone}>
-        <div
-          className={styles.preview}
-          onPointerDown={startSwipe}
-          onPointerMove={moveSwipe}
-          onPointerUp={finishSwipe}
-          onPointerCancel={() => {
-            swipe.current = null;
-          }}
-        >
-          <div className={styles.media}>
-            {projects.map((item, index) => (
-              <div
-                key={item.id}
-                className={styles.mediaSlide}
-                data-tone={item.tone}
-                data-state={
-                  index === active
-                    ? "active"
-                    : index === previous
-                      ? "previous"
-                      : "inactive"
-                }
-                inert={index !== active}
-                aria-hidden={index !== active || undefined}
-              >
-                <ProjectBrowserFrame project={item}>
-                  {(index === 0 || warmCovers) && (
-                    <ProjectCover
-                      project={item}
-                      sizes={theaterSizes}
-                      loading={warmCovers ? "eager" : "lazy"}
-                      priority={
-                        index === requested && pending
-                          ? "high"
-                          : index === active
-                            ? undefined
-                            : "low"
-                      }
-                      status={covers[index]}
-                      onSettled={(status) => settleCover(index, status)}
-                    />
-                  )}
-                </ProjectBrowserFrame>
-              </div>
-            ))}
-            <span className={styles.previewCaption} aria-hidden="true">
-              <span>
-                <strong>{projectNumber(active)}</strong> /{" "}
-                {projectNumber(projects.length - 1)}
+      {src &&
+        (playing ? (
+          <>
+            <video
+              ref={video}
+              src={src}
+              autoPlay
+              muted
+              playsInline
+              controls
+              style={{ opacity: ready ? 1 : 0 }}
+              onLoadedData={() => setReady(true)}
+              onPlaying={() => setReady(true)}
+              aria-label={`${item.title}: ${item.label}`}
+              onError={() => {
+                setFailed(true);
+                close();
+              }}
+            />
+            {!ready && (
+              <span className={s.loading} role="status">
+                Loading demo…
               </span>
-              {projects.length > 1 && (
-                <span className={styles.swipeHint}>Swipe to browse</span>
+            )}
+            <button
+              type="button"
+              className={s.close}
+              onClick={close}
+              aria-label="Close preview"
+            >
+              <X size={18} />
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={s.play}
+            ref={trigger}
+            aria-label={`Play ${item.title} demo: ${item.label}`}
+            onClick={() => {
+              setFailed(false);
+              setPlaying(true);
+            }}
+          >
+            <span>
+              <Play size={15} fill="currentColor" />
+              {failed ? "Retry demo" : item.label}
+              {item.duration !== undefined && (
+                <time dateTime={`PT${item.duration}S`}>
+                  {formatVideoDuration(item.duration)}
+                </time>
               )}
-              <span className={styles.previewArrow}>
-                <ArrowUpRight size={22} />
-              </span>
             </span>
-          </div>
-        </div>
-
-        <div className={styles.details}>
-          {projects.map((item, index) => (
-            <article
-              key={item.id}
-              className={styles.detailsSlide}
-              data-active={index === active || undefined}
-              data-previous={index === previous || undefined}
-              data-tone={item.tone}
-              inert={index !== active}
-              aria-hidden={index !== active || undefined}
-            >
-              <p className={styles.projectMeta}>
-                <span>{item.category}</span>
-                <span>{item.year}</span>
-              </p>
-              <h3>{item.title}</h3>
-              <p className={styles.description}>{item.description}</p>
-              <ProjectTags tags={item.tags} />
-              <ProjectLinks project={item} />
-            </article>
-          ))}
-        </div>
-      </div>
-
-      <p className={styles.visuallyHidden} role="status" aria-atomic="true">
-        {pending
-          ? `Loading ${projects[requested].title}`
-          : `${project.title}, project ${active + 1} of ${projects.length}`}
-      </p>
+          </button>
+        ))}
+      {failed && (
+        <span role="status" className={s.error}>
+          Video unavailable
+        </span>
+      )}
     </div>
   );
 }
 
-function ProjectGridCard({ project }: { project: ProjectShowcaseItem }) {
-  const [status, setStatus] = useState<CoverStatus>();
+const punchlines = new Map([
+  [
+    "unoverse",
+    [
+      "I built the bots. They still beat me.",
+      "Draw four? I wrote your code.",
+      "Multiplayer. Single friendship remaining.",
+    ],
+  ],
+  [
+    "spools",
+    [
+      "I needed less screen time. So I built a feed.",
+      "My first follower? My test account.",
+      "Real-time chat. Replies in 3–5 business days.",
+    ],
+  ],
+  [
+    "hackshastra-website",
+    [
+      "I went to one hackathon. Now I run them.",
+      "I came to code. I left in charge of pizza.",
+      "A 24-hour hackathon. Six months of planning.",
+    ],
+  ],
+  [
+    "baithak",
+    [
+      "This meeting could’ve been a commit.",
+      "I built the mute button. You’re welcome.",
+      "HD video. Still waving goodbye for ten seconds.",
+    ],
+  ],
+]);
 
+function WorkHeading({ slug }: { slug?: string }) {
+  const t = useText();
+  const [line, setLine] = useState(0);
+  const jokes = punchlines.get(slug ?? "");
   return (
-    <article className={styles.gridCard} data-tone={project.tone}>
-      <div className={styles.gridMedia}>
-        <ProjectBrowserFrame project={project}>
-          <ProjectCover
-            project={project}
-            sizes={gridSizes}
-            status={status}
-            onSettled={setStatus}
-          />
-        </ProjectBrowserFrame>
-        <span className={styles.previewArrow} aria-hidden="true">
-          <ArrowUpRight size={22} />
+    <div className={s.heading}>
+      <h2 id="selected-work-title">
+        Selected{" "}
+        <span>
+          work
+          <svg aria-hidden viewBox="0 0 120 14" fill="none">
+            <path pathLength="1" d="M3 10Q49 -1 117 5Q76 6 44 12" />
+          </svg>
         </span>
-      </div>
-      <div className={styles.gridBody}>
-        <p className={styles.projectMeta}>
-          <span>{project.category}</span>
-          <span>{project.year}</span>
-        </p>
-        <h3>{project.title}</h3>
-        <p className={styles.description}>{project.description}</p>
-        <ProjectTags tags={project.tags.slice(0, 4)} />
-        <ProjectLinks project={project} />
-      </div>
-    </article>
+      </h2>
+      {jokes && (
+        <button
+          type="button"
+          className={s.quip}
+          data-line={line}
+          onClick={() => setLine((n) => (n + 1) % jokes.length)}
+          title={t("Show another joke")}
+        >
+          <svg className={s.face} viewBox="-4 -4 40 40" aria-hidden>
+            <path
+              d="M16 -2Q20 -4 22 2Q30 -1 30 7Q38 10 33 16Q38 23 30 25Q30 34 22 30Q16 38 11 31Q2 35 3 25Q-6 23 -1 16Q-6 9 2 7Q1 -1 10 2Q12 -4 16 -2Z"
+              fill="currentColor"
+            />
+            <g
+              stroke="#150e18"
+              fill="none"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            >
+              <path
+                d={
+                  [
+                    "M8 11l5 1m6 0l5 -2",
+                    "M9 12v3m10 -1q2 -4 5 0",
+                    "M8 12h5m6 0h5",
+                  ][line]
+                }
+              />
+              <path
+                d={["M10 21q8 3 13 -3", "M9 19q7 10 14 0", "M11 21h10"][line]}
+              />
+            </g>
+          </svg>
+          <span aria-live="polite" aria-atomic="true">
+            {t(jokes[line])}
+          </span>
+          <span className={s.sr}> — {t("Show another joke")}</span>
+        </button>
+      )}
+    </div>
   );
 }
 
 export default function HomeProjectShowcase({
   projects,
   totalProjectCount,
-}: Props) {
-  const [view, setView] = useState<"theater" | "grid">("theater");
-
+}: {
+  projects: Item[];
+  totalProjectCount: number;
+}) {
+  const [index, select] = useState(0);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  const active = projects[index] ?? projects[0];
+  const count = projects.length;
+  function step(delta: number) {
+    select((i) => (i + delta + count) % count);
+  }
   return (
     <section
       id="selected-work"
-      className={`section-shell ${styles.section}`}
+      className={s.exhibit}
+      data-tone={active?.tone}
+      onPointerMove={(e) => {
+        if (
+          e.pointerType !== "mouse" ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          return;
+        const el = e.currentTarget,
+          box = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - box.left}px`);
+        el.style.setProperty("--my", `${e.clientY - box.top}px`);
+      }}
       aria-labelledby="selected-work-title"
+      onKeyDown={(e) => {
+        if (
+          count < 2 ||
+          e.target instanceof HTMLVideoElement ||
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey
+        )
+          return;
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const next =
+          (index + (e.key === "ArrowRight" ? 1 : -1) + count) % count;
+        select(next);
+        choices.current
+          ?.querySelectorAll("button")
+          [next]?.focus({ preventScroll: true });
+      }}
     >
-      <div className={styles.sectionLabel}>
-        <span aria-hidden="true" />
-        Selected work
-      </div>
-      <div className={styles.heading}>
-        <h2 id="selected-work-title" className="display">
-          <T>Built to</T> <em><T>matter.</T></em>
-        </h2>
-        <div className={styles.headingAside}>
-          <p>
-            Real-time multiplayer, interactive platforms, and modular web
-            architecture.
-          </p>
-          <div className={styles.headingActions}>
-            {projects.length > 0 && (
-              <div
-                className={styles.viewSwitcher}
-                role="group"
-                aria-label="Project display mode"
+      <div className={s.inner}>
+        <header className={s.header}>
+          <WorkHeading key={active?.id} slug={active?.slug} />
+          <Link href="/projects">
+            All projects <span>{number(totalProjectCount)}</span>{" "}
+            <ArrowUpRight size={18} />
+          </Link>
+        </header>
+        {active && (
+          <article
+            className={s.stage}
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              start.current =
+                e.touches.length === 1 &&
+                !(e.target instanceof HTMLVideoElement)
+                  ? { x: t.clientX, y: t.clientY }
+                  : null;
+            }}
+            onTouchEnd={(e) => {
+              if (!start.current || count < 2) return;
+              const t = e.changedTouches[0];
+              const dx = t.clientX - start.current.x;
+              if (
+                Math.abs(dx) >
+                Math.max(55, Math.abs(t.clientY - start.current.y) * 1.6)
+              )
+                step(dx < 0 ? 1 : -1);
+              start.current = null;
+            }}
+          >
+            <div className={s.title}>
+              <span>
+                {number(index + 1)} / {number(count)} <b /> {active.year}
+              </span>
+              <h3
+                style={{
+                  fontSize: `clamp(2rem, ${Math.min(19, 148 / active.title.length)}cqw, 6.8rem)`,
+                }}
               >
-                <button
-                  type="button"
-                  aria-pressed={view === "theater"}
-                  onClick={() => setView("theater")}
-                >
-                  <PanelTop size={15} aria-hidden="true" /> Theater
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === "grid"}
-                  onClick={() => setView("grid")}
-                >
-                  <Grid2X2 size={14} aria-hidden="true" /> Grid
-                </button>
+                {active.title}
+              </h3>
+            </div>
+            <div className={s.visual}>
+              <div className={s.art} aria-hidden>
+                <i />
+                <i />
+                <i />
               </div>
-            )}
-            <Link href="/projects" className={styles.allProjects}>
-              All projects <span>({totalProjectCount})</span>{" "}
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
+              <div className={s.screen}>
+                {projects.map((item) => (
+                  <Poster
+                    key={item.id + item.cover.url}
+                    item={item}
+                    active={item === active}
+                  />
+                ))}
+                <Player key={active.id} item={active} />
+              </div>
+              <Souvenir key={active.id} slug={active.slug} />
+            </div>
+            <div className={s.details}>
+              <p>{active.summary}</p>
+              <Stack item={active} />
+              <div className={s.actions}>
+                <Link href={`/projects/${active.slug}`}>
+                  <T>Case study</T>
+                  <ArrowUpRight size={17} />
+                </Link>
+                {active.links.live && (
+                  <a
+                    href={active.links.live}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <T>Live site</T>
+                    <ArrowUpRight size={15} />
+                  </a>
+                )}
+                {active.links.github && (
+                  <a
+                    href={active.links.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Source code"
+                    title="Source code"
+                  >
+                    <Code2 size={21} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        )}
+        <span className={s.sr} aria-live="polite">
+          {active?.title}
+        </span>
+        {count > 1 && (
+          <div className={s.controls}>
+            <div
+              className={s.index}
+              ref={choices}
+              role="group"
+              aria-label="Select a project"
+            >
+              {projects.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={i === index}
+                  onClick={() => select(i)}
+                >
+                  <span>{number(i + 1)}</span>
+                  <strong>{item.title}</strong>
+                </button>
+              ))}
+            </div>
+            <div className={s.arrows}>
+              <button
+                type="button"
+                aria-label="Previous project"
+                onClick={() => step(-1)}
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next project"
+                onClick={() => step(1)}
+              >
+                <ArrowRight size={20} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
-
-      {projects.length > 0 && (
-        <div hidden={view !== "theater"}>
-          <ProjectTheater
-            key={projects
-              .map(({ id, cover }) => `${id}:${cover.url}`)
-              .join("|")}
-            projects={projects}
-          />
-        </div>
-      )}
-
-      {view === "grid" && (
-        <div className={styles.projectGrid}>
-          {projects.map((project) => (
-            <ProjectGridCard key={project.id} project={project} />
-          ))}
-        </div>
-      )}
     </section>
   );
 }

@@ -3,14 +3,13 @@ import { published, publicSettings, publicSocials, repos } from "@/lib/db";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import styles from "@/components/home-hero.module.css";
 import HeroPortrait from "@/components/hero-portrait";
+import { heroTechnologies } from "@/lib/hero-technologies";
 import HeroBadges from "@/components/hero-badges";
 import { HeroTitle } from "@/components/hero-title";
 import { T } from "@/components/site-language";
 import HomeIntro, { HeroScatter } from "@/components/home-intro";
 import { MotionLayer } from "@/components/shell";
-import Skiper31Text from "@/components/animations/skiper31-text";
 import HomeProjectShowcase from "@/components/home-project-showcase";
-import HomeProfilePhilosophy from "@/components/home-profile-philosophy";
 import HomeExperienceJourney from "@/components/home-experience-journey";
 import HomeHackShastraStory from "@/components/home-hackshastra-story";
 import HomeHackathonsJourney from "@/components/home-hackathons-journey";
@@ -24,8 +23,7 @@ import {
   homeFooterDefaults,
   withProjectImages,
 } from "@/lib/page-images";
-import { getPortfolioMetrics } from "@/lib/profile-metrics";
-import { getProjectArtDirection } from "@/lib/work-content";
+import { exhibitionItem } from "@/lib/exhibition";
 import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
@@ -35,21 +33,17 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const [profile, projects, experience, events, hackathons, socials, settings] =
+  const [profile, projects, experience, hackathons, socials, settings] =
     await Promise.all([
       published(repos.profile),
       published(repos.projects),
       published(repos.experiences),
-      published(repos.events),
       published(repos.hackathons),
       publicSocials(),
       publicSettings(),
     ]);
 
   const person = profile[0];
-  const portfolioMetrics = person?.stats?.length
-    ? person.stats
-    : getPortfolioMetrics(projects, experience);
   const featured = withProjectImages(
     projects.filter((p) => p.featured).slice(0, 4),
     settings?.homeImages,
@@ -77,20 +71,6 @@ export default async function Home() {
   const title =
     person?.heroTitle?.trim() || "With great code comes great possibility.";
   const location = person?.location || "New Delhi, India";
-  const projectTechnologies = Array.from(
-    new Set(
-      featured.flatMap((project) =>
-        project.tags.map((tag) => tag.trim()).filter(Boolean),
-      ),
-    ),
-  ).slice(0, 12);
-  const marqueeTechnologies = projectTechnologies.length
-    ? projectTechnologies
-    : [
-        "Full-stack development",
-        "Interactive experiences",
-        "Open-source software",
-      ];
 
   return (
     <>
@@ -119,6 +99,7 @@ export default async function Home() {
           </div>
           <HeroScatter projects={featured} logo={hackshastraImages.logo} />
           <HeroPortrait
+            technologies={heroTechnologies()}
             fullName={fullName}
             email={person?.email || "workwithtakneekitanmay@gmail.com"}
             imageAlt={portrait.alt || `Portrait of ${fullName}`}
@@ -135,43 +116,9 @@ export default async function Home() {
         <canvas className={styles.fog} data-hero-fog aria-hidden="true" />
       </div>
 
-      {/* TOOLS & TECHNOLOGIES MARQUEE STRIP */}
-      <section
-        className="marquee-strip"
-        aria-label="Tools and technologies used in selected projects"
-      >
-        <div className="marquee-inner">
-          {[...marqueeTechnologies, ...marqueeTechnologies].map((tech, idx) => (
-            <div
-              className="marquee-item"
-              key={idx}
-              aria-hidden={idx >= marqueeTechnologies.length ? true : undefined}
-            >
-              <span>{tech.toUpperCase()}</span>
-              <span className="marquee-dot" />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PROFILE & PHILOSOPHY DOSSIER */}
-      <HomeProfilePhilosophy
-        bio={person?.bio}
-        name={person?.name}
-        role={person?.role}
-        stats={portfolioMetrics}
-        eventsCount={events.length}
-        hackathonsCount={hackathons.length}
-      />
-
-      <Skiper31Text />
-
       {/* SELECTED WORK SHOWCASE */}
       <HomeProjectShowcase
-        projects={featured.map((project) => ({
-          ...project,
-          tone: getProjectArtDirection(project).tone,
-        }))}
+        projects={featured.map(exhibitionItem)}
         totalProjectCount={projects.length}
       />
 

@@ -3999,8 +3999,8 @@ textarea:focus-visible {
 .home-journey {
   width: 100%;
   max-width: none;
-  margin: clamp(70px, 8vw, 112px) 0 0;
-  padding: clamp(72px, 8vw, 108px) max(32px, calc((100vw - 1280px) / 2)) clamp(32px, 4vh, 48px);
+  margin: 0;
+  padding: clamp(32px, 4vw, 56px) max(32px, calc((100vw - 1280px) / 2)) clamp(32px, 4vh, 48px);
   background: var(--theme-dark-950);
   border-top: 1px solid var(--line);
 }
@@ -4267,8 +4267,7 @@ textarea:focus-visible {
 
 @media (max-width: 640px) {
   .home-journey {
-    margin-block: 54px 0;
-    padding: 62px 20px 32px;
+    padding: 32px 20px;
   }
 
   .journey-section-label {

@@ -19,50 +19,30 @@ const handwriting = localFont({
   display: "swap",
 });
 
-const glyphs = [
+const accents = [
   "git push",
   "✦",
   "404",
-  "useState",
-  "⌘ K",
   ".tsx",
-  "01",
-  "npm run dev",
   "=>",
-  "px",
   "{ }",
-  "⌘ Z",
-  "merge",
   "✳",
-  "localhost",
   "</>",
   "∞",
   "200 OK",
   "New Delhi",
-  "npm i",
   "HackShastra",
-  "Δ",
   "0xFF",
-  "⌁",
-  "return",
-  "git init",
   "DevNDez",
-  "async",
   "✧",
-  "hackathon",
-  "npm test",
-  "React",
   "↗",
-  "pull request",
-  "git add .",
-  "Next.js",
-  "[]",
-  "projects",
-  "await",
-  "GSAP",
 ];
 
-function Glyphs() {
+function Glyphs({ technologies }: { technologies: string[] }) {
+  const glyphs = technologies.flatMap((tech, i) => {
+    const accent = accents[i];
+    return accent ? [tech, accent] : [tech];
+  });
   return (
     <div className={styles.field} data-hero-field aria-hidden="true">
       {[0, 1, 2].map((depth) => (
@@ -159,6 +139,7 @@ function Greeting({ name, email }: { name: string; email: string }) {
 }
 
 interface HeroPortraitProps {
+  technologies: string[];
   imageSrc: string;
   imageAlt: string;
   fullName: string;
@@ -166,6 +147,7 @@ interface HeroPortraitProps {
 }
 
 export default function HeroPortrait({
+  technologies,
   imageSrc,
   imageAlt,
   fullName,
@@ -316,7 +298,7 @@ export default function HeroPortrait({
 
   return (
     <>
-      <Glyphs />
+      <Glyphs technologies={technologies} />
       <div className={styles.stage}>
         <div className={styles.portrait} data-hero-stage>
           <div className={styles.face} data-hero-face>

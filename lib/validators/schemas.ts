@@ -7,7 +7,15 @@ export const imageSchema = z.object({ url: imageUrl, publicId: z.string().option
 export const baseRecord = z.object({ id: z.string(), createdAt: z.string(), updatedAt: z.string(), sortOrder: z.number().default(0), isPublished: z.boolean().default(true) });
 export const profileSchema = baseRecord.extend({ name: z.string(), role: z.string(), tagline: z.string(), bio: z.string(), location: z.string(), email: z.string().email(), resumeUrl: z.string().optional(), avatar: imageSchema.optional(), heroTitle: z.string(), stats: z.array(z.object({ label: z.string(), value: z.number() })) });
 export const experienceSchema = baseRecord.extend({ role: z.string(), company: z.string(), period: z.string(), location: z.string(), description: z.string(), achievements: z.array(z.string()), tech: z.array(z.string()) });
-export const projectSchema = baseRecord.extend({ title: z.string(), slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and single hyphens."), category: z.string(), description: z.string(), year: z.string().regex(/^(?:19|20)\d{2}$/), cover: imageSchema, gallery: z.array(imageSchema), tags: z.array(z.string()), featured: z.boolean().default(false), liveUrl: safeUrl.optional(), githubUrl: safeUrl.optional() });
+const projectDemo = z.string().trim().refine((value) => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return url.origin === "https://res.cloudinary.com" && !url.username && !url.password &&
+      /^\/[\w-]+\/video\/upload\/.+\.(mp4|webm)$/i.test(url.pathname);
+  } catch { return false; }
+}, "Use a Cloudinary HTTPS video/upload URL ending in .mp4 or .webm.");
+export const projectSchema = baseRecord.extend({ title: z.string(), slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and single hyphens."), category: z.string(), description: z.string(), year: z.string().regex(/^(?:19|20)\d{2}$/), cover: imageSchema, gallery: z.array(imageSchema), tags: z.array(z.string()), featured: z.boolean().default(false), liveUrl: safeUrl.optional(), githubUrl: safeUrl.optional(), demoUrl: projectDemo.optional() });
 export const eventSchema = baseRecord.extend({
   title: z.string().trim().min(1).max(180),
   date: z.string().trim().min(1).max(120),

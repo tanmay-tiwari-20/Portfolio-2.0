@@ -2228,6 +2228,24 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
+                      <div>
+                        <label className="form-label" htmlFor="project-demo">
+                          Homepage demo · Cloudinary video URL (optional)
+                        </label>
+                        <input
+                          id="project-demo"
+                          type="url"
+                          className="form-input"
+                          value={editingProject.demoUrl || ""}
+                          onChange={(e) => setEditingProject({ ...editingProject, demoUrl: e.target.value })}
+                          placeholder="https://res.cloudinary.com/cloud/video/upload/demo.mp4"
+                          aria-describedby="project-demo-help"
+                        />
+                        <small id="project-demo-help">
+                          Use a 16:9 MP4 or WebM. Clear to restore the bundled preview if available.
+                        </small>
+                      </div>
+
                       <div
                         style={{
                           display: "grid",
