@@ -6,11 +6,18 @@ import spools from "@/public/exhibition/spools-poster.webp";
 import hackshastra from "@/public/exhibition/hackshastra-website-poster.webp";
 import baithak from "@/public/exhibition/baithak-poster.webp";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  BookOpen,
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
+  RefreshCw,
+  Globe,
+  LayoutGrid,
+  Maximize,
+  Minimize,
+  Pointer,
+  Plus,
   Code2,
   Heart,
   MessageCircle,
@@ -79,14 +86,14 @@ function Stack({ item }: { item: Item }) {
         aria-label={`Explore ${item.title} tech stack`}
         onClick={() => dialog.current?.showModal()}
       >
+        <strong>
+          Tech stack <small>({item.tags.length})</small> <Plus size={16} />
+        </strong>
         {item.tags.slice(0, 4).map((tag) => (
           <span data-label={tag} key={tag}>
             <Mark tag={tag} />
           </span>
         ))}
-        <strong>Tech stack</strong>
-        <small>({item.tags.length})</small>
-        <ArrowUpRight size={15} />
       </button>
       <dialog
         className={s.stackDialog}
@@ -127,6 +134,13 @@ function Stack({ item }: { item: Item }) {
     </>
   );
 }
+
+const hints = new Map([
+  ["unoverse", "Shuffle me"],
+  ["spools", "Leave a heart"],
+  ["baithak", "Try the mic"],
+  ["hackshastra-website", "Flip the pass"],
+]);
 
 function Souvenir({ slug }: { slug: string }) {
   const [turn, setTurn] = useState(0);
@@ -216,7 +230,7 @@ function Poster({ item, active }: { item: Item; active: boolean }) {
       {!missing && (
         <Image
           fill
-          sizes="(max-width: 800px) 92vw, (max-width: 1500px) 55vw, 820px"
+          sizes="(max-width: 960px) 92vw, (max-width: 1920px) 60vw, 1160px"
           src={local ?? cover.url}
           unoptimized={!!local}
           placeholder={local ? "blur" : "empty"}
@@ -418,11 +432,17 @@ function WorkHeading({ slug }: { slug?: string }) {
           <span aria-live="polite" aria-atomic="true">
             {t(jokes[line])}
           </span>
+          <RefreshCw size={14} aria-hidden />
           <span className={s.sr}> — {t("Show another joke")}</span>
         </button>
       )}
     </div>
   );
+}
+
+function subscribeFullscreen(notify: () => void) {
+  document.addEventListener("fullscreenchange", notify);
+  return () => document.removeEventListener("fullscreenchange", notify);
 }
 
 export default function HomeProjectShowcase({
@@ -435,6 +455,15 @@ export default function HomeProjectShowcase({
   const [index, select] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const choices = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const [blocked, setBlocked] = useState(false);
+  const fullscreen = useSyncExternalStore(
+    subscribeFullscreen,
+    () =>
+      document.fullscreenEnabled ? (document.fullscreenElement ?? true) : false,
+    () => false,
+  );
+  const expanded = !!fullscreen && fullscreen !== true;
   const active = projects[index] ?? projects[0];
   const count = projects.length;
   function step(delta: number) {
@@ -445,17 +474,6 @@ export default function HomeProjectShowcase({
       id="selected-work"
       className={s.exhibit}
       data-tone={active?.tone}
-      onPointerMove={(e) => {
-        if (
-          e.pointerType !== "mouse" ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
-          return;
-        const el = e.currentTarget,
-          box = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - box.left}px`);
-        el.style.setProperty("--my", `${e.clientY - box.top}px`);
-      }}
       aria-labelledby="selected-work-title"
       onKeyDown={(e) => {
         if (
@@ -481,7 +499,7 @@ export default function HomeProjectShowcase({
           <WorkHeading key={active?.id} slug={active?.slug} />
           <Link href="/projects">
             All projects <span>{number(totalProjectCount)}</span>{" "}
-            <ArrowUpRight size={18} />
+            <LayoutGrid size={16} />
           </Link>
         </header>
         {active && (
@@ -513,19 +531,19 @@ export default function HomeProjectShowcase({
               </span>
               <h3
                 style={{
-                  fontSize: `clamp(2rem, ${Math.min(19, 148 / active.title.length)}cqw, 6.8rem)`,
+                  fontSize: `clamp(1.5rem, ${Math.min(25, 182 / active.title.length)}cqw, 4.6rem)`,
                 }}
               >
                 {active.title}
               </h3>
+              <p>{active.summary}</p>
+              <Link className={s.caseStudy} href={`/projects/${active.slug}`}>
+                <T>Case study</T>
+                <BookOpen size={17} />
+              </Link>
             </div>
             <div className={s.visual}>
-              <div className={s.art} aria-hidden>
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className={s.screen}>
+              <div className={s.screen} ref={screen}>
                 {projects.map((item) => (
                   <Poster
                     key={item.id + item.cover.url}
@@ -534,17 +552,36 @@ export default function HomeProjectShowcase({
                   />
                 ))}
                 <Player key={active.id} item={active} />
+                {fullscreen && !blocked && (
+                  <button
+                    type="button"
+                    className={s.expand}
+                    aria-label={
+                      expanded ? "Exit full screen" : "View full screen"
+                    }
+                    onClick={() => {
+                      const change = expanded
+                        ? document.exitFullscreen()
+                        : screen.current?.requestFullscreen();
+                      change?.catch(() => setBlocked(true));
+                    }}
+                  >
+                    {expanded ? <Minimize size={17} /> : <Maximize size={17} />}
+                  </button>
+                )}
               </div>
-              <Souvenir key={active.id} slug={active.slug} />
             </div>
             <div className={s.details}>
-              <p>{active.summary}</p>
+              {hints.has(active.slug) && (
+                <div className={s.sample}>
+                  <Souvenir key={active.id} slug={active.slug} />
+                  <em aria-hidden>
+                    <Pointer size={14} /> {hints.get(active.slug)}
+                  </em>
+                </div>
+              )}
               <Stack item={active} />
               <div className={s.actions}>
-                <Link href={`/projects/${active.slug}`}>
-                  <T>Case study</T>
-                  <ArrowUpRight size={17} />
-                </Link>
                 {active.links.live && (
                   <a
                     href={active.links.live}
@@ -552,7 +589,7 @@ export default function HomeProjectShowcase({
                     rel="noopener noreferrer"
                   >
                     <T>Live site</T>
-                    <ArrowUpRight size={15} />
+                    <Globe size={16} />
                   </a>
                 )}
                 {active.links.github && (
@@ -563,7 +600,7 @@ export default function HomeProjectShowcase({
                     aria-label="Source code"
                     title="Source code"
                   >
-                    <Code2 size={21} />
+                    Source code <Code2 size={17} />
                   </a>
                 )}
               </div>
@@ -588,6 +625,9 @@ export default function HomeProjectShowcase({
                   aria-pressed={i === index}
                   onClick={() => select(i)}
                 >
+                  <div className={s.thumb} aria-hidden>
+                    <Poster item={item} active />
+                  </div>
                   <span>{number(i + 1)}</span>
                   <strong>{item.title}</strong>
                 </button>
