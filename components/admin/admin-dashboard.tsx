@@ -2909,6 +2909,26 @@ export default function AdminDashboard() {
                         />
                       </div>
 
+                      <div>
+                        <label className="form-label" htmlFor="hackathon-icon">
+                          Timeline icon (optional)
+                        </label>
+                        <input
+                          id="hackathon-icon"
+                          type="url"
+                          value={editingHackathon.iconUrl ?? ""}
+                          onChange={(event) => setEditingHackathon({
+                            ...editingHackathon, iconUrl: event.target.value,
+                          })}
+                          placeholder="https://res.cloudinary.com/your-cloud/image/upload/..."
+                          className="form-input"
+                          aria-describedby="hackathon-icon-help"
+                        />
+                        <small id="hackathon-icon-help">
+                          Use a square Cloudinary image. Leave blank to use the built-in artwork or role icon.
+                        </small>
+                      </div>
+
                       <div className="admin-modal-actions">
                         <button
                           type="button"

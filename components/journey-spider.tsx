@@ -5,17 +5,15 @@ import s from "./home-experience-journey.module.css";
 
 type Props = {
   scroller: RefObject<HTMLDivElement | null>;
-  preview: RefObject<HTMLSpanElement | null>;
-  months: number;
+  clearPreview: () => void;
 };
 
-export default function JourneySpider({ scroller, preview, months }: Props) {
+export default function JourneySpider({ scroller, clearPreview }: Props) {
   const guide = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const rail = scroller.current!;
     const cursor = guide.current!;
     const spider = cursor.querySelector("svg")!;
-    const readout = preview.current!;
     const plot = cursor.parentElement!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const lifetime = new AbortController();
@@ -28,12 +26,6 @@ export default function JourneySpider({ scroller, preview, months }: Props) {
     let animate: ((next: number, delta: number) => void) | undefined;
     let context: { revert: () => void } | undefined;
 
-    // Leave the vertical wheel and native touch gestures alone. Only overflowing
-    // charts need horizontal panning; on a wide viewport the pointer scrubs time.
-    const stops = plot.querySelectorAll<HTMLElement>("[data-preview]:not([data-current])");
-    const cell = plot.clientWidth / months;
-    const first = Math.min(...Array.from(stops, (stop) => stop.offsetLeft));
-    rail.scrollTo(stops.length ? Math.round((first - width * 0.2) / cell) * cell : 0, 0);
     function reset() {
       width = rail.clientWidth;
       x = rail.scrollLeft + width * 0.8;
@@ -43,7 +35,7 @@ export default function JourneySpider({ scroller, preview, months }: Props) {
     const resize = new ResizeObserver(reset);
     resize.observe(rail);
     function move(next: number) {
-      pending = Math.max(24, Math.min(plot.clientWidth - 24, next));
+      pending = Math.max(26, Math.min(plot.clientWidth - 26, next));
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -66,56 +58,57 @@ export default function JourneySpider({ scroller, preview, months }: Props) {
       }, plot);
     }).catch(() => { /* The pointer still follows without easing. */ });
 
-    function inspect(target: EventTarget | null) {
-      const button = target instanceof Element ? target.closest<HTMLElement>("[data-preview]") : null;
-      const text = button?.dataset.preview ?? "";
-      if (text !== readout.textContent) readout.textContent = text;
-      return button;
+    function follow(event: FocusEvent | MouseEvent) {
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      const bounds = plot.getBoundingClientRect();
+      if (event instanceof MouseEvent && (!button || button.hasAttribute("data-current"))) {
+        move(event.clientX - bounds.left);
+      } else if (button) {
+        const rect = button.getBoundingClientRect();
+        const left = Math.max(rect.left - bounds.left, rail.scrollLeft);
+        const right = Math.min(rect.right - bounds.left, rail.scrollLeft + width);
+        move((left + right) / 2);
+      }
     }
-    function center(button: HTMLElement) {
-      const rect = button.getBoundingClientRect();
-      return rect.left - plot.getBoundingClientRect().left + rect.width / 2;
-    }
-    rail.addEventListener("focusin", (event) => {
-      const button = inspect(event.target);
-      if (button) move(center(button));
-    }, { signal });
-    rail.addEventListener("focusout", () => inspect(null), { signal });
+    rail.addEventListener("focusin", follow, { signal });
     rail.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (event.pointerType !== "mouse" || event.button !== 0 || rail.scrollWidth <= width) return;
       drag = { startX: event.clientX, scroll: rail.scrollLeft, moved: false };
     }, { signal });
     rail.addEventListener("pointermove", (event) => {
       if (event.pointerType === "touch") return;
       const delta = drag ? event.clientX - drag.startX : 0;
-      if (drag && event.buttons === 1 && Math.abs(delta) > 5) {
-        if (!drag.moved) rail.setPointerCapture(event.pointerId);
-        drag.moved = true;
+      if (drag && event.buttons === 1 && (drag.moved || Math.abs(delta) > 5)) {
+        if (!drag.moved) {
+          rail.setPointerCapture(event.pointerId);
+          rail.dataset.dragging = "true";
+          clearPreview();
+          drag.moved = true;
+        }
         rail.scrollTo(drag.scroll - delta, 0);
+        return;
       }
-      const button = inspect(event.target);
-      if (!reduced.matches) move(button && !button.hasAttribute("data-current")
-        ? center(button) : event.clientX - plot.getBoundingClientRect().left);
+      if (!reduced.matches) follow(event);
     }, { signal });
     rail.addEventListener("pointerleave", () => {
       if (!drag?.moved) drag = undefined;
-      inspect(null);
     }, { signal });
-    rail.addEventListener("click", (event) => {
-      const button = inspect(event.target);
-      if (button) move(center(button));
-    }, { signal });
-    rail.addEventListener("pointerup", () => { drag = undefined; }, { signal });
-    rail.addEventListener("pointercancel", () => { drag = undefined; }, { signal });
+    function finish() {
+      drag = undefined;
+      delete rail.dataset.dragging;
+    }
+    rail.addEventListener("pointerup", finish, { signal });
+    rail.addEventListener("pointercancel", finish, { signal });
+    rail.addEventListener("lostpointercapture", finish, { signal });
     rail.addEventListener("scroll", () => move(rail.scrollLeft + width / 2), { signal, passive: true });
     return () => {
       lifetime.abort();
       cancelAnimationFrame(frame);
       resize.disconnect();
       context?.revert();
-      readout.textContent = "";
+      finish();
     };
-  }, [preview, scroller, months]);
+  }, [clearPreview, scroller]);
 
   return <div ref={guide} className={s.guide} aria-hidden="true">
     <svg width="52" height="53" viewBox="0 0 52 53" fill="none">

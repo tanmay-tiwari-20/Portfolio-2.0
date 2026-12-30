@@ -125,7 +125,10 @@ export default async function Home() {
       />
 
       {/* THE JOURNEY / EXPERIENCE PEEK */}
-      <HomeExperienceJourney {...homeJourney(experience, events, hackathons)} />
+      <HomeExperienceJourney
+        {...homeJourney(experience, events, hackathons, { projects })}
+        hackshastraLogo={hackshastraImages.logo}
+      />
 
       <HomeHackShastraStory
         founderName={person?.name || "Tanmay Tiwari"}

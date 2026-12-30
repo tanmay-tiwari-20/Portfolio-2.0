@@ -1,16 +1,26 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays,
-  ChevronRight, List, MapPin, MessagesSquare, Star, Users, X,
+  ChevronRight, CodeXml, List, MapPin, MessagesSquare, Star, Users, X,
 } from "lucide-react";
 import { getOptimizedUrl } from "@/lib/cloudinary/urls";
 import type { Destination } from "@/lib/home-journey";
 import s from "./home-experience-journey.module.css";
 
-const icons = { Experience: BriefcaseBusiness, Events: CalendarDays, Mentoring: MessagesSquare, Judging: Star };
+export const journeyIcons = { Experience: BriefcaseBusiness, Projects: CodeXml, Events: CalendarDays, Mentoring: MessagesSquare, Judging: Star };
+
+export function JourneyIcon({ item, className }: { item: Destination; className: string }) {
+  const Icon = journeyIcons[item.lane];
+  return <span className={className} aria-hidden="true">
+    <Icon size={19} fill={item.lane === "Judging" ? "currentColor" : "none"} />
+    {item.image && <Image key={item.image} unoptimized width={112} height={112} alt="" draggable={false}
+      src={getOptimizedUrl(item.image, 112, 112)} onError={(event) => { event.currentTarget.hidden = true; }} />}
+  </span>;
+}
 
 export function EventExperience({ items, className }: { items: Destination[]; className: string }) {
   const [open, setOpen] = useState(false);
@@ -30,7 +40,7 @@ export function JourneyDialog({ items, initial, title = "Milestones", dismiss }:
   const [item, setItem] = useState(initial);
   const index = item ? items.indexOf(item) : -1;
   const previous = useRef(-1);
-  const Icon = item && icons[item.lane];
+  const Icon = item && journeyIcons[item.lane];
 
   useEffect(() => {
     const panel = dialog.current!;
@@ -83,22 +93,27 @@ export function JourneyDialog({ items, initial, title = "Milestones", dismiss }:
               </div>
               {item.organizer && <p className={s.meta}><Users size={16} />{item.organizer}</p>}
               {item.place && item.place !== item.organizer && <p className={s.meta}><MapPin size={16} />{item.place}</p>}
-              <p className={s.description}>{item.description}</p>
+               {item.description && <p className={s.description}>{item.description}</p>}
               {item.achievements?.length ? <ul>{item.achievements.map((line) => <li key={line}>{line}</li>)}</ul> : null}
-              {item.link && <a className={s.more} href={item.link.href} target="_blank" rel="noopener noreferrer">
-                {item.link.label} <ArrowUpRight size={16} />
-              </a>}
+               {item.link && (item.link.href.startsWith("/") ? (
+                 <Link className={s.more} href={item.link.href} onNavigate={() => dialog.current?.close()}>
+                   {item.link.label} <ArrowUpRight size={16} />
+                 </Link>
+               ) : (
+                 <a className={s.more} href={item.link.href} target="_blank" rel="noopener noreferrer">
+                   {item.link.label} <ArrowUpRight size={16} />
+                 </a>
+               ))}
             </article>
           ) : <>
             <h3 id="journey-detail-title">{title}</h3>
-            {items.map((entry) => {
-              const EntryIcon = icons[entry.lane];
-              return <button className={s.entry} key={entry.id} onClick={() => setItem(entry)}>
-                <span className={s.symbol}><EntryIcon size={18} /></span>
+            {items.map((entry) => (
+              <button className={s.entry} key={entry.id} onClick={() => setItem(entry)}>
+                <JourneyIcon item={entry} className={s.symbol} />
                 <span><b>{entry.title}</b><small>{[entry.role, entry.date].filter(Boolean).join(" · ")}</small></span>
                 <ChevronRight size={17} />
-              </button>;
-            })}
+              </button>
+            ))}
           </>}
         </div>
         {item && items.length > 1 && <div className={s.controls}>

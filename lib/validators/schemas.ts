@@ -37,7 +37,12 @@ export const eventSchema = baseRecord.extend({
   }, "Enter a valid HTTPS event URL.").optional(),
   image: imageSchema.optional(),
 });
-export const hackathonSchema = baseRecord.extend({ name: z.string(), role: z.enum(["Judge", "Mentor", "Organizer"]), date: z.string(), organizer: z.string(), description: z.string(), teams: z.number(), link: z.string().optional() });
+export const hackathonSchema = baseRecord.extend({
+  name: z.string(), role: z.enum(["Judge", "Mentor", "Organizer"]), date: z.string(),
+  organizer: z.string(), description: z.string(), teams: z.number(), link: z.string().optional(),
+  iconUrl: z.string().trim().refine((url) => !url || isCloudinaryImageUrl(url),
+    "Use a public HTTPS Cloudinary image URL.").optional(),
+});
 export const socialSchema = baseRecord.extend({ label: z.string(), href: z.string().url().refine((value) => value.startsWith("https://")), handle: z.string(), icon: z.string() });
 export const aboutPopOutImageSchema = z.object({
   id: z.string().min(1).max(160),

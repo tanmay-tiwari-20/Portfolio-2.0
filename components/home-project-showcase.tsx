@@ -35,6 +35,7 @@ import { cloudinaryLoader } from "@/lib/cloudinary/urls";
 import { formatVideoDuration } from "@/lib/video-duration";
 import { T, useText } from "./site-language";
 import s from "./home-project-showcase.module.css";
+import section from "./home-section-title.module.css";
 
 type Item = ReturnType<typeof exhibitionItem>;
 const number = (n: number) => String(n).padStart(2, "0");
@@ -416,7 +417,7 @@ function WorkHeading({ slug }: { slug?: string }) {
   const jokes = punchlines.get(slug ?? "");
   return (
     <div className={s.heading}>
-      <h2 id="selected-work-title">
+      <h2 id="selected-work-title" className={section.title}>
         Selected{" "}
         <span>
           work

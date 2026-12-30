@@ -3,6 +3,7 @@ import type { Hackathon } from "@/lib/validators/schemas";
 type EventResearch = {
   id: string;
   name: string;
+  icon: string;
   organizer: string;
   role: Hackathon["role"];
   date: string;
@@ -15,6 +16,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "hack-01",
     name: "Hack4Delhi",
+    icon: "hack4delhi",
     organizer: "IEEE NSUT and HN India",
     role: "Mentor",
     date: "12 January 2026",
@@ -24,6 +26,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "hack-02",
     name: "hackCBS 8.0",
+    icon: "hackcbs",
     organizer: "Kronos, SSCBS",
     role: "Mentor",
     date: "8–9 November 2025",
@@ -33,6 +36,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "33H5wcpKiTNmzmEFjT0Ii",
     name: "CodePunk v2.0",
+    icon: "codepunk",
     organizer: "Droid & GLA University",
     role: "Judge",
     date: "11–12 April 2026",
@@ -43,6 +47,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "ZQKB-chKlvPHH_bSeaN0g",
     name: "SRM Builds 7.0",
+    icon: "srm-builds",
     organizer: "VERGE 2026",
     role: "Mentor",
     date: "13–14 March 2026",
@@ -53,6 +58,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "4x7Hv-BM5CKVKB0Cjjujv",
     name: "VIBECODE </>",
+    icon: "vibecode",
     organizer: "OSEN",
     role: "Judge",
     date: "24–30 March 2026",
@@ -62,6 +68,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "_UNcQTjOkjutffCsxmzqT",
     name: "AM Hacks 2.0",
+    icon: "am-hacks",
     organizer: "AssetMerkle IGDTUW",
     role: "Mentor",
     date: "16–18 February 2026",
@@ -70,6 +77,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "FZsVWIadYkpK91_Ghbc5w",
     name: "Matrix 3.0",
+    icon: "matrix",
     organizer: "InternWare – Internship Cell, IITM",
     role: "Mentor",
     date: "6–7 April 2026",
@@ -79,6 +87,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "xgMMRuZ_ZHn-VH5kj-xbk",
     name: "NexHack 2.0",
+    icon: "nexhack-2",
     organizer: "NexVerse IITM",
     role: "Mentor",
     date: "5 September 2026",
@@ -88,6 +97,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "hack-03",
     name: "NexHack",
+    icon: "nexhack-gu",
     organizer: "Geeta University",
     role: "Mentor",
     date: "3–4 November 2025",
@@ -97,6 +107,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "iHIBFBaP4UX97_L7E1B-_",
     name: "CODE 1",
+    icon: "code-1",
     organizer: "Collazon and the Department of AI and Machine Learning, ADGIPS",
     role: "Mentor",
     date: "10 April 2026",
@@ -106,6 +117,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "hack-quanta-2025",
     name: "Hack Quanta",
+    icon: "hack-quanta",
     organizer: "Department of CSE and Geek Room JIMS-EMTC",
     role: "Mentor",
     date: "5–6 September 2025",
@@ -115,6 +127,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "ctrl-alt-vibe-2025",
     name: "Ctrl+Alt+Vibe",
+    icon: "ctrl-alt-vibe",
     organizer: "Microsoft Student Chapter, MSIT",
     role: "Mentor",
     date: "21 November 2025",
@@ -124,6 +137,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "nerdz-2026",
     name: "NERDZ ’26 Hackathon",
+    icon: "nerdz",
     organizer: "Department of Computer Science and Engineering, SEST",
     role: "Mentor",
     date: "5 February 2026",
@@ -133,6 +147,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "digital-cyberhunt-2026",
     name: "Digital CyberHunt CTF",
+    icon: "digital-cyberhunt",
     organizer: "GDG IILM University, ThunderCipher and Geek Room MSIT",
     role: "Mentor",
     date: "1 & 7 February 2026",
@@ -142,6 +157,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "m1ng_Uz-M-MoQpF-aAcoL",
     name: "CodeSprint 2026",
+    icon: "codesprint",
     organizer: "Elite Coders & ACM UPES",
     role: "Judge",
     date: "22 November 2026",
@@ -151,6 +167,7 @@ const eventResearch: EventResearch[] = [
   {
     id: "promptwars-tcu-2026",
     name: "PromptWars x TCU",
+    icon: "promptwars",
     organizer: "TCU",
     role: "Judge",
     date: "11 December 2026",
@@ -184,6 +201,12 @@ export function safeHackathonLink(value?: string): string | undefined {
 
 export function hackathonDisplayDate(event: Hackathon): string | undefined {
   return event.date.trim() || undefined;
+}
+
+export function getHackathonIcon(event: Hackathon): string | undefined {
+  if (event.iconUrl) return event.iconUrl;
+  const icon = researchFor(event)?.icon;
+  return icon ? `/journey/hackathons/${icon}.webp` : undefined;
 }
 
 export function getHackathonContext(event: Hackathon):

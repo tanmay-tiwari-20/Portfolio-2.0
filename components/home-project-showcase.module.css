@@ -41,7 +41,6 @@
 .header,
 .controls,
 .header a,
-.header h2,
 .actions,
 .actions a,
 .arrows,
@@ -63,7 +62,6 @@
   align-items: center;
   gap: clamp(12px, 2.3vw, 38px);
   padding-bottom: 10px;
-  --heading-size: clamp(36px, 4vw, 64px);
 }
 .heading {
   display: contents;
@@ -76,11 +74,6 @@
     monospace;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-}
-.header h2 {
-  font: 700 var(--heading-size)/1.1 var(--font-display);
-  letter-spacing: -0.065em;
-  gap: 0.21em;
 }
 .header h2 span {
   position: relative;
@@ -954,7 +947,6 @@
     max-width: min(820px, max(540px, 80svh));
   }
   .header {
-    --heading-size: clamp(24px, 5vw, 40px);
     gap: 18px 4px;
   }
   .quip {
@@ -1079,9 +1071,6 @@
   .inner {
     width: 92%;
     padding: clamp(14px, 2.5svh, 32px) 0;
-  }
-  .header {
-    --heading-size: clamp(20px, 6.5vw, 36px);
   }
   .header a {
     font-size: 12px;

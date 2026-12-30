@@ -1,0 +1,15 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.21em;
+  font: 700 clamp(36px, 4vw, 64px)/1.1 var(--font-display);
+  letter-spacing: -0.065em;
+}
+
+@media (max-width: 960px) {
+  .title { font-size: clamp(24px, 5vw, 40px); }
+}
+
+@media (max-width: 620px) {
+  .title { font-size: clamp(20px, 6.5vw, 36px); }
+}
