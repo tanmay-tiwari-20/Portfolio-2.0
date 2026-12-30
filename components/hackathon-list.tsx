@@ -73,7 +73,7 @@ export default function HackathonList({ items }: { items: Hackathon[] }) {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-end" }}>
-              <span
+              {x.teams > 0 && <span
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -88,8 +88,8 @@ export default function HackathonList({ items }: { items: Hackathon[] }) {
                 }}
               >
                 <Users size={15} color="var(--spidey-blue)" />
-                {x.teams} Teams Evaluated
-              </span>
+                {x.teams} Teams {x.role === "Mentor" ? "Mentored" : "Evaluated"}
+              </span>}
 
               {x.link && (
                 <a

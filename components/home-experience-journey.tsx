@@ -1,288 +1,174 @@
 "use client";
 
-import { T } from "@/components/site-language";
-import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import type { Experience } from "@/lib/validators/schemas";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import {
+  ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays,
+  List, MessagesSquare, MousePointer2, Star,
+} from "lucide-react";
+import { T } from "@/components/site-language";
+import { getOptimizedUrl } from "@/lib/cloudinary/urls";
+import type { Destination } from "@/lib/home-journey";
+import { JourneyDialog, type JourneyPanel } from "./journey-dialog";
+import JourneySpider from "./journey-spider";
+import s from "./home-experience-journey.module.css";
 
-type Props = {
-  experiences: Experience[];
-};
+type Props = { destinations: Destination[]; now: number };
+const lanes = ["Events", "Mentoring", "Judging"] as const;
+const icons = { Events: CalendarDays, Mentoring: MessagesSquare, Judging: Star };
+const monthNames = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const yearOf = (month: number) => Math.floor(month / 12);
+const describe = (item: Destination) =>
+  [item.title, item.role, item.organizer, item.date].filter(Boolean).join(" · ");
 
-export default function HomeExperienceJourney({ experiences }: Props) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const progressRef = useRef<HTMLSpanElement>(null);
-  const companies = Array.from(
-    new Set(experiences.map(({ company }) => company.trim()).filter(Boolean)),
-  );
-  const highlightedCompanies = companies.slice(0, 2);
-  const remainingCompanies = companies.length - highlightedCompanies.length;
-  const overview = companies.length
-    ? `Recent roles with ${highlightedCompanies.join(" and ")}${
-        remainingCompanies ? ` and ${remainingCompanies} more` : ""
-      }.`
-    : "Recent roles and contributions.";
-
+function PanControls({ scroller, months }: { scroller: RefObject<HTMLDivElement | null>; months: number }) {
+  const [edges, setEdges] = useState({ first: true, last: true });
   useEffect(() => {
-    const section = sectionRef.current;
-    const progress = progressRef.current;
-    if (!section || !progress) return;
-
-    const milestones = Array.from(
-      section.querySelectorAll<HTMLElement>(".journey-milestone"),
-    );
-    if (milestones.length === 0) return;
-
-    const companyNames = milestones
-      .map((milestone) =>
-        milestone.querySelector<HTMLElement>(".journey-company-name"),
-      )
-      .filter((companyName): companyName is HTMLElement =>
-        Boolean(companyName),
-      );
-    const detailCopy = Array.from(
-      section.querySelectorAll<HTMLElement>(
-        ".journey-role, .journey-description",
-      ),
-    );
-    const indexMarks = Array.from(
-      section.querySelectorAll<HTMLElement>(".journey-milestone-index"),
-    );
-    const headingLines = Array.from(
-      section.querySelectorAll<HTMLElement>(".journey-heading-line"),
-    );
-    const animatedElements = [
-      ...companyNames,
-      ...detailCopy,
-      ...indexMarks,
-      ...headingLines,
-    ];
-
-    let disposed = false;
-    let context: { revert: () => void } | undefined;
-
-    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([{ gsap }, { ScrollTrigger }]) => {
-        if (disposed) return;
-
-        gsap.registerPlugin(ScrollTrigger);
-        context = gsap.context(() => {
-          const motion = gsap.matchMedia();
-
-          motion.add("(prefers-reduced-motion: no-preference)", () => {
-            gsap.fromTo(
-              progress,
-              { scaleX: 0 },
-              {
-                scaleX: 1,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: section,
-                  start: "top 70%",
-                  end: "bottom 45%",
-                  scrub: 0.45,
-                  invalidateOnRefresh: true,
-                },
-              },
-            );
-
-            headingLines.forEach((line) => {
-              gsap.fromTo(
-                line,
-                { opacity: 0.25, y: 64, rotateX: -14 },
-                {
-                  opacity: 1,
-                  y: 0,
-                  rotateX: 0,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: section,
-                    start: "top 92%",
-                    end: "top 38%",
-                    scrub: 0.55,
-                    invalidateOnRefresh: true,
-                  },
-                },
-              );
-            });
-
-            milestones.forEach((milestone, index) => {
-              const companyName = milestone.querySelector<HTMLElement>(
-                ".journey-company-name",
-              );
-              const indexMark = milestone.querySelector<HTMLElement>(
-                ".journey-milestone-index",
-              );
-              const role =
-                milestone.querySelector<HTMLElement>(".journey-role");
-              const description = milestone.querySelector<HTMLElement>(
-                ".journey-description",
-              );
-              const direction = index % 2 === 0 ? -1 : 1;
-              const isNarrow = () =>
-                window.matchMedia("(max-width: 640px)").matches;
-              const sequence = gsap.timeline({
-                scrollTrigger: {
-                  trigger: milestone,
-                  start: "top 90%",
-                  end: "bottom 64%",
-                  scrub: 0.25,
-                  invalidateOnRefresh: true,
-                },
-              });
-
-              if (indexMark) {
-                sequence.fromTo(
-                  indexMark,
-                  {
-                    opacity: 0.12,
-                    x: () => direction * (isNarrow() ? 24 : 54),
-                    scale: 0.55,
-                    rotate: direction * -14,
-                  },
-                  {
-                    opacity: 0.8,
-                    x: 0,
-                    scale: 1,
-                    rotate: 0,
-                    ease: "none",
-                    duration: 0.75,
-                  },
-                  0,
-                );
-              }
-
-              if (companyName) {
-                sequence.fromTo(
-                  companyName,
-                  {
-                    opacity: 0.25,
-                    y: () => (isNarrow() ? 32 : 48),
-                    scale: 0.92,
-                  },
-                  {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    ease: "none",
-                    duration: 0.68,
-                  },
-                  0.02,
-                );
-              }
-
-              if (role) {
-                sequence.fromTo(
-                  role,
-                  { opacity: 0.2, y: 22 },
-                  {
-                    opacity: 1,
-                    y: 0,
-                    ease: "none",
-                    duration: 0.34,
-                  },
-                  0.3,
-                );
-              }
-
-              if (description) {
-                sequence.fromTo(
-                  description,
-                  { opacity: 0.2, y: 18 },
-                  {
-                    opacity: 1,
-                    y: 0,
-                    ease: "none",
-                    duration: 0.34,
-                  },
-                  0.68,
-                );
-              }
-            });
-          });
-
-          motion.add("(prefers-reduced-motion: reduce)", () => {
-            gsap.set(progress, { scaleX: 1 });
-            gsap.set(animatedElements, { clearProps: "opacity,transform" });
-          });
-
-          return () => motion.revert();
-        }, section);
-
-        ScrollTrigger.refresh();
-        void document.fonts?.ready.then(() => {
-          if (!disposed) ScrollTrigger.refresh();
-        });
-      })
-      .catch(() => {
-        context?.revert();
-        if (disposed) return;
-        progress.style.transform = "scaleX(1)";
-        animatedElements.forEach((element) => {
-          element.style.opacity = "1";
-          element.style.transform = "none";
-        });
-      });
-
+    const rail = scroller.current!;
+    function update() {
+      const first = rail.scrollLeft < 1;
+      const last = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 1;
+      setEdges((old) => old.first === first && old.last === last ? old : { first, last });
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(rail);
+    rail.addEventListener("scroll", update, { passive: true });
     return () => {
-      disposed = true;
-      context?.revert();
+      observer.disconnect();
+      rail.removeEventListener("scroll", update);
     };
-  }, []);
+  }, [scroller, months]);
+  function pan(direction: number) {
+    const rail = scroller.current!;
+    const cell = rail.scrollWidth / months;
+    rail.scrollBy({ left: direction * cell * Math.max(1, Math.floor(rail.clientWidth / cell) - 1),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+  if (edges.first && edges.last) return null;
+  return <div className={s.pan}>
+    <button aria-label="Earlier months" disabled={edges.first} onClick={() => pan(-1)}><ArrowLeft size={17} /></button>
+    <button aria-label="Later months" disabled={edges.last} onClick={() => pan(1)}><ArrowRight size={17} /></button>
+  </div>;
+}
 
+function Marker({ group, open }: { group: Destination[]; open: (items: Destination[]) => void }) {
+  const [item] = group;
+  const label = group.map(describe).join(" / ");
   return (
-    <section
-      ref={sectionRef}
-      id="journey"
-      className="home-journey section-shell"
-      aria-labelledby="journey-title"
-    >
-      <div className="journey-section-label reveal">
-        <span>03 / The journey</span>
-        <span className="journey-label-rule" aria-hidden="true" />
-      </div>
+    <button className={s.marker} aria-haspopup="dialog" aria-label={label} data-preview={label} onClick={() => open(group)}>
+      {item.image ? <span className={s.poster}>
+        <CalendarDays size={16} />
+        <Image unoptimized width={88} height={88} alt="" draggable={false}
+          src={getOptimizedUrl(item.image, 96, 96)} onError={(event) => { event.currentTarget.hidden = true; }} />
+      </span> : item.lane === "Judging" ? <Star className={s.star} size={23} fill="currentColor" />
+        : item.lane === "Events" ? <CalendarDays size={22} /> : <span className={s.dot} />}
+      {group.length > 1 && <span className={s.count}>{group.length}</span>}
+    </button>
+  );
+}
 
-      <div className="journey-heading-row reveal">
-        <h2 className="display" id="journey-title">
-          <span className="journey-heading-line"><T>Shipping software.</T></span>{" "}
-          <em className="journey-heading-line"><T>Building community.</T></em>
-        </h2>
-        <div className="journey-heading-aside">
-          <p className="journey-overview">{overview}</p>
-          <Link href="/about" className="journey-more-link">
-            <T>More About Me</T>
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
-        </div>
+export default function HomeExperienceJourney({ destinations, now }: Props) {
+  const [year, setYear] = useState<number | null>(null);
+  const [panel, setPanel] = useState<JourneyPanel>();
+  const scroller = useRef<HTMLDivElement>(null);
+  const preview = useRef<HTMLSpanElement>(null);
+  const starts = destinations.map((item) => item.start ?? (item.year ? item.year * 12 : now));
+  const ends = destinations.map((item) => item.end ?? (item.year ? item.year * 12 + 11 : now));
+  const first = Math.min(now, ...starts);
+  const last = Math.max(now, ...ends);
+  const years = Array.from({ length: yearOf(last) - yearOf(first) + 1 }, (_, i) => yearOf(first) + i);
+  const start = year ? Math.max(first, year * 12) : first;
+  const end = year ? Math.min(last, year * 12 + 11) : last;
+  const months = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  const visible = destinations.filter((item, i) => !year || (starts[i] <= end && ends[i] >= start));
+  const jobs = visible.filter((item) => item.lane === "Experience" && item.start !== undefined);
+  const undated = visible.filter((item) => item.start === undefined);
+  const tracks = lanes.map((lane) => {
+    const groups = new Map<number, Destination[]>();
+    for (const item of visible) {
+      if (item.lane !== lane || item.start === undefined) continue;
+      const group = groups.get(item.start) ?? [];
+      group.push(item);
+      groups.set(item.start, group);
+    }
+    return { lane, groups, Icon: icons[lane] };
+  }).filter(({ groups }) => groups.size > 0);
+  const title = year ? `${year} milestones` : "Milestones";
+  function open(group: Destination[]) {
+    const [item] = group;
+    setPanel(group.length === 1 ? { items: visible, initial: item, title } : {
+      items: group, title: `${item.lane} · ${monthNames[item.start! % 12]} ${item.year}`,
+    });
+  }
+  const style = { "--months": months.length, "--jobs": Math.max(1, jobs.length) } as CSSProperties;
+  return (
+    <section id="journey" aria-labelledby="journey-title" className={s.journey}>
+      <div className={s.top}>
+        <span>03 / The journey</span><i />
+        {visible.length > 0 && <button aria-haspopup="dialog" onClick={() => setPanel({ items: visible, title })}><List size={16} /> View list</button>}
       </div>
-
-      <div className="journey-progress" aria-hidden="true">
-        <span ref={progressRef} className="journey-progress-fill" />
+      <div className={s.heading}>
+        <h2 id="journey-title" className="display"><T>Shipping software.</T>{" "}<em><T>Building community.</T></em></h2>
+        {years.length > 1 && <div className={s.years} role="group" aria-label="Timeline year">
+          {[null, ...years].map((value) => <button key={value ?? "all"} aria-pressed={year === value}
+            onClick={() => setYear(value)}>{value ?? "All years"}</button>)}
+        </div>}
       </div>
-
-      {experiences.length ? (
-        <div className="journey-stage">
-          {experiences.map((experience, index) => (
-            <article className="journey-milestone reveal" key={experience.id}>
-              <span className="journey-milestone-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="journey-milestone-meta">
-                <p className="journey-period">{experience.period}</p>
-                <p className="journey-location">{experience.location}</p>
+      {destinations.length > 0 && <>
+        <div className={s.chart} style={style}>
+          <div className={s.labels} aria-hidden="true">
+            <div className={s.workLabel}><BriefcaseBusiness />Experience</div>
+            {tracks.map(({ lane, Icon }) => <div key={lane}><Icon />{lane}</div>)}
+          </div>
+          <div ref={scroller} className={s.scroller} role="region" aria-label="Journey by month" tabIndex={0}>
+            <div key={year ?? "all"} className={s.plot}>
+              <div className={s.ruler} aria-hidden="true">
+                {months.map((month, i) => <div key={month} data-major={i === 0 || month % 12 === 0}>
+                  {monthNames[month % 12]}
+                </div>)}
               </div>
-              <h3 className="journey-company-name">{experience.company}</h3>
-              <p className="journey-role">{experience.role}</p>
-              {experience.description.trim() && (
-                <p className="journey-description">{experience.description}</p>
-              )}
-            </article>
-          ))}
+              <div className={s.yearBands} aria-hidden="true">
+                {(year ? [year] : years).map((value) => <div key={value} style={{
+                  gridColumn: `${Math.max(start, value * 12) - start + 1} / ${Math.min(end + 1, (value + 1) * 12) - start + 1}`,
+                }}><b>{value}</b></div>)}
+              </div>
+              <div className={s.jobs}>
+                {jobs.map((job) => {
+                  const from = Math.max(job.start!, start) - start;
+                  const to = Math.min(job.end!, end) - start + 1;
+                  return <div className={s.row} key={job.id}>
+                    <button className={s.bar} aria-haspopup="dialog" data-current={job.current} aria-label={describe(job)} data-preview={describe(job)}
+                      style={{ gridColumn: `${from + 1} / ${to + 1}` }} onClick={() => open([job])}>
+                      <span><b>{job.title}</b><small>{job.role}</small></span>
+                      {job.current && end >= now && <strong>Now</strong>}
+                    </button>
+                  </div>;
+                })}
+              </div>
+              {tracks.map(({ lane, groups }) => <div key={lane} className={s.row} role="group" aria-label={lane}>
+                {[...groups].map(([month, group]) => <div className={s.stop} key={month} style={{ gridColumn: month - start + 1 }}>
+                  <Marker group={group} open={open} />
+                </div>)}
+              </div>)}
+              <JourneySpider scroller={scroller} preview={preview} months={months.length} />
+            </div>
+          </div>
         </div>
-      ) : (
-        <p className="journey-empty">No roles published yet.</p>
-      )}
+        <div className={s.hint}><MousePointer2 size={15} />
+          <span ref={preview} />
+          <span className={s.desktop}>Move along the timeline · Select a milestone</span>
+          <span className={s.mobile}>Swipe or tap a milestone</span>
+          <PanControls scroller={scroller} months={months.length} />
+        </div>
+      </>}
+      <div className={s.footer}>
+        {undated.map((item) => <button key={item.id} onClick={() => open([item])}>
+          {item.year ? `Also in ${item.year}` : "More milestones"} <b>{item.title}</b> · {item.role} <ArrowUpRight size={14} />
+        </button>)}
+        <Link href="/about" className={s.more}><T>More About Me</T> <ArrowUpRight size={16} /></Link>
+      </div>
+      {panel && <JourneyDialog {...panel} dismiss={() => setPanel(undefined)} />}
     </section>
   );
 }

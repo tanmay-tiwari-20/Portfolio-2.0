@@ -8,7 +8,7 @@ import { eventSchema, type CommunityEvent } from "../lib/validators/schemas";
 const seed = sourceEvents.map((event) => eventSchema.parse(event));
 const firstHackathon = seed.find((event) => event.id === "event-01")!;
 const grandHack = seed.find((event) => event.title === "Grand Hack IPEC")!;
-const orientation = seed.find((event) => event.title === "HI-O")!;
+const orientation = seed.find((event) => event.title.startsWith("HI-O:"))!;
 
 function newEvent(overrides: Partial<CommunityEvent> = {}): CommunityEvent {
   return {
@@ -42,10 +42,10 @@ test("archive keeps every published record and orders dates independently of adm
     [
       "HackShastra Pre-Meetup",
       "HackShastra 1.0",
-      "HI-O",
+      "HI-O: HackShastra IPEC Orientation",
       "SnowHackIPEC",
       "TEXPO'26",
-      "ShubhShastra",
+      "ShubhShastra AI Hackathon",
       "Grand Hack IPEC",
     ],
   );
@@ -57,7 +57,7 @@ test("archive keeps every published record and orders dates independently of adm
   assert.deepEqual(resolveHackShastraEvents([]), []);
 });
 
-test("original records receive researched copy and month-only evidence without losing live fields", () => {
+test("the first hackathon includes the finale date and both roles without losing live fields", () => {
   const [event] = resolveHackShastraEvents([firstHackathon]);
   const research = hackshastraEvents.find(
     (item) => item.href === firstHackathon.link,
@@ -69,8 +69,8 @@ test("original records receive researched copy and month-only evidence without l
   assert.equal(event.imageAlt, firstHackathon.image?.alt);
   assert.equal(event.href, firstHackathon.link);
   assert.equal(event.description, research.description);
-  assert.equal(event.date, "September 2025");
-  assert.equal(event.role, research.role);
+  assert.equal(event.date, "20 September 2025");
+  assert.equal(event.role, "Organizer and Mentor");
   assert.equal(event.category, "Hackathon");
 });
 
@@ -78,7 +78,7 @@ test("HI-O receives source-backed orientation metadata without replacing saved e
   const [event] = resolveHackShastraEvents([orientation]);
   assert.equal(event.id, orientation.id);
   assert.equal(event.category, "Campus orientation");
-  assert.equal(event.role, "HackShastra IPEC chapter");
+  assert.equal(event.role, "Organizer");
   assert.equal(event.date, "30 October 2025");
   assert.equal(event.href, "https://luma.com/6vc2jiem");
   assert.equal(event.image, orientation.image?.url);
@@ -105,7 +105,7 @@ test("HI-O receives source-backed orientation metadata without replacing saved e
     { ...orientation, link: "https://example.com/another-event" },
   ]);
   assert.equal(repurposed.category, undefined);
-  assert.equal(repurposed.role, "Community event");
+  assert.equal(repurposed.role, orientation.role);
   assert.equal(repurposed.description, orientation.description);
 });
 
@@ -128,7 +128,7 @@ test("saved title, venue, date, description and artwork edits override original 
   assert.equal(event.image, image);
   assert.equal(event.imageAlt, "Updated poster");
   assert.equal(event.href, edited.link);
-  assert.equal(event.role, "Organised with IPEC");
+  assert.equal(event.role, "Organizer");
 });
 
 test("description and date enhancements are guarded independently", () => {
@@ -147,7 +147,7 @@ test("description and date enhancements are guarded independently", () => {
 
 test("a changed or removed event URL cannot retain research claims from the old event", () => {
   for (const link of ["https://example.com/replacement", undefined, ""]) {
-    const [event] = resolveHackShastraEvents([{ ...grandHack, link }]);
+    const [event] = resolveHackShastraEvents([{ ...grandHack, role: undefined, link }]);
     assert.equal(event.role, "Community event");
     assert.equal(event.category, undefined);
     assert.equal(event.description, grandHack.description);

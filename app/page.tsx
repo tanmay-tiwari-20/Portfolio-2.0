@@ -11,6 +11,7 @@ import HomeIntro, { HeroScatter } from "@/components/home-intro";
 import { MotionLayer } from "@/components/shell";
 import HomeProjectShowcase from "@/components/home-project-showcase";
 import HomeExperienceJourney from "@/components/home-experience-journey";
+import { homeJourney } from "@/lib/home-journey";
 import HomeHackShastraStory from "@/components/home-hackshastra-story";
 import HomeHackathonsJourney from "@/components/home-hackathons-journey";
 import CinematicFooter from "@/components/cinematic-footer";
@@ -33,11 +34,12 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const [profile, projects, experience, hackathons, socials, settings] =
+  const [profile, projects, experience, events, hackathons, socials, settings] =
     await Promise.all([
       published(repos.profile),
       published(repos.projects),
       published(repos.experiences),
+      published(repos.events),
       published(repos.hackathons),
       publicSocials(),
       publicSettings(),
@@ -123,7 +125,7 @@ export default async function Home() {
       />
 
       {/* THE JOURNEY / EXPERIENCE PEEK */}
-      <HomeExperienceJourney experiences={experience} />
+      <HomeExperienceJourney {...homeJourney(experience, events, hackathons)} />
 
       <HomeHackShastraStory
         founderName={person?.name || "Tanmay Tiwari"}

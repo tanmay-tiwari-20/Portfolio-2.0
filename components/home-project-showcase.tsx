@@ -20,11 +20,11 @@ import {
   Plus,
   Code2,
   Heart,
+  Check,
   MessageCircle,
   Mic,
   MicOff,
   Video,
-  Sparkles,
   Layers,
   Play,
   X,
@@ -139,8 +139,51 @@ const hints = new Map([
   ["unoverse", "Shuffle me"],
   ["spools", "Leave a heart"],
   ["baithak", "Try the mic"],
-  ["hackshastra-website", "Flip the pass"],
 ]);
+
+function RegistrationTicket() {
+  const [torn, setTorn] = useState(false);
+
+  return (
+    <div className={`${s.sample} ${s.ticketSample}`}>
+      <button
+        type="button"
+        className={s.ticket}
+        data-torn={torn}
+        aria-label={
+          torn
+            ? "HackShastra ticket collected. Reset ticket"
+            : "Tear off the HackShastra registration ticket stub"
+        }
+        onClick={() => setTorn((value) => !value)}
+      >
+        <span className={s.ticketPaper} aria-hidden="true">
+          <strong>HackShastra</strong>
+          <small>Registration ticket</small>
+          <span className={s.ticketStamp}>
+            {torn ? (
+              <>
+                <Check size={11} strokeWidth={3} /> Ticket collected
+              </>
+            ) : (
+              "Admit one"
+            )}
+          </span>
+        </span>
+        <span className={s.ticketStub} aria-hidden="true">
+          <small>01</small>
+          <i className={s.barcode} />
+        </span>
+      </button>
+      <em aria-hidden="true">
+        <Pointer size={14} /> {torn ? "Reset ticket" : "Tear the stub"}
+      </em>
+      <span className={s.sr} role="status">
+        {torn ? "Ticket collected." : ""}
+      </span>
+    </div>
+  );
+}
 
 function Souvenir({ slug }: { slug: string }) {
   const [turn, setTurn] = useState(0);
@@ -189,20 +232,6 @@ function Souvenir({ slug }: { slug: string }) {
           <i />
           <i />
           <i />
-          <i />
-        </button>
-      );
-    case "hackshastra-website":
-      return (
-        <button
-          type="button"
-          className={`${s.toy} ${s.pass}`}
-          onClick={toggle}
-          aria-label="Flip the event pass"
-          aria-pressed={on}
-        >
-          <Sparkles size={18} />
-          {on ? "BUILDER" : "ADMIT ONE"}
           <i />
         </button>
       );
@@ -465,6 +494,7 @@ export default function HomeProjectShowcase({
   );
   const expanded = !!fullscreen && fullscreen !== true;
   const active = projects[index] ?? projects[0];
+  const hint = hints.get(active?.slug ?? "");
   const count = projects.length;
   function step(delta: number) {
     select((i) => (i + delta + count) % count);
@@ -572,14 +602,16 @@ export default function HomeProjectShowcase({
               </div>
             </div>
             <div className={s.details}>
-              {hints.has(active.slug) && (
+              {active.slug === "hackshastra-website" ? (
+                <RegistrationTicket key={active.id} />
+              ) : hint ? (
                 <div className={s.sample}>
                   <Souvenir key={active.id} slug={active.slug} />
                   <em aria-hidden>
-                    <Pointer size={14} /> {hints.get(active.slug)}
+                    <Pointer size={14} /> {hint}
                   </em>
                 </div>
-              )}
+              ) : null}
               <Stack item={active} />
               <div className={s.actions}>
                 {active.links.live && (

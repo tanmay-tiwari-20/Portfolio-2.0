@@ -1321,7 +1321,7 @@ export default function AdminDashboard() {
                           date: "2024",
                           organizer: "",
                           description: "",
-                          teams: 20,
+                          teams: 0,
                           link: "",
                           isPublished: true,
                         });
@@ -1394,7 +1394,7 @@ export default function AdminDashboard() {
                               color: "var(--spidey-text-dim)",
                             }}
                           >
-                            Hosted by {h.organizer} · {h.teams} Teams
+                            Hosted by {h.organizer}{h.teams > 0 && ` · ${h.teams} Teams`}
                           </div>
                         </div>
 
@@ -2858,7 +2858,9 @@ export default function AdminDashboard() {
                           <input
                             id="editor-field-18"
                             type="number"
-                            value={editingHackathon.teams ?? 15}
+                            value={editingHackathon.teams || ""}
+                            min={1}
+                            placeholder="Unknown"
                             onChange={(e) =>
                               setEditingHackathon({
                                 ...editingHackathon,
@@ -2866,7 +2868,6 @@ export default function AdminDashboard() {
                               })
                             }
                             className="form-input"
-                            required
                           />
                         </div>
                       </div>

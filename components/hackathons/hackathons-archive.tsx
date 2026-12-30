@@ -131,7 +131,7 @@ export default function HackathonsArchive({ events }: { events: Hackathon[] }) {
                       </a>
                     )}
                     {source &&
-                      context &&
+                      context?.officialUrl &&
                       context.officialUrl !== source.href && (
                         <a
                           href={context.officialUrl}

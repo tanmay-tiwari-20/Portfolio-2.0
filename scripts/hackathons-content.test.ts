@@ -44,10 +44,10 @@ test("event links accept ordinary HTTPS and reject executable, insecure or crede
   }
 });
 
-test("the disputed NexHack month becomes year precision while confirmed Matrix April remains visible", () => {
+test("mentoring dates retain the confirmed day or range and respect later edits", () => {
   const before = JSON.stringify(events);
-  assert.equal(hackathonDisplayDate(nexhack), "2026");
-  assert.equal(hackathonDisplayDate(matrix), "April 2026");
+  assert.equal(hackathonDisplayDate(nexhack), "5 September 2026");
+  assert.equal(hackathonDisplayDate(matrix), "6–7 April 2026");
   assert.equal(hackathonDisplayDate({ ...matrix, date: "  " }), undefined);
   assert.equal(
     hackathonDisplayDate({ ...nexhack, date: "September 2026" }),
@@ -64,7 +64,7 @@ test("research guards do not transfer a known date correction or location to ano
     { role: "Judge" as const },
   ]) {
     const changed = { ...nexhack, ...edit };
-    assert.equal(hackathonDisplayDate(changed), "Aug 2026");
+    assert.equal(hackathonDisplayDate(changed), nexhack.date);
     assert.equal(getHackathonContext(changed), undefined);
   }
   assert.equal(
@@ -72,8 +72,8 @@ test("research guards do not transfer a known date correction or location to ano
     undefined,
   );
   assert.equal(
-    getHackathonContext(events.find((event) => event.name === "Code 1")!),
-    undefined,
+    getHackathonContext(events.find((event) => event.name === "CODE 1")!)?.location,
+    "Dr. Akhilesh Das Gupta Institute of Professional Studies, New Delhi",
   );
 });
 
@@ -85,16 +85,25 @@ test("official context enriches matching records without upgrading their roles o
   });
   for (const event of events) {
     const context = getHackathonContext(event);
-    if (context)
+    assert.ok(context?.location, event.name);
+    if (context.officialUrl)
       assert.equal(safeHackathonLink(context.officialUrl), context.officialUrl);
   }
   assert.equal(JSON.stringify(events), before);
 });
 
-test("only the disputed original NexHack post is replaced; saved source edits and removals remain authoritative", () => {
+test("online mentoring keeps the saved post when there is no official event page", () => {
+  const event = events.find((entry) => entry.name === "AM Hacks 2.0")!;
+  const html = render([event]);
+  assert.ok(html.includes("Online · IGDTUW, New Delhi"));
+  assert.ok(html.includes(event.link!));
+  assert.ok(!html.includes("Official event"));
+});
+
+test("NexHack points to the mentor lineup and respects saved source edits and removals", () => {
   assert.deepEqual(getHackathonSource(nexhack), {
-    href: "https://nexhack-2.devfolio.co/",
-    label: "Official event",
+    href: "https://www.nexverse-iitm.com/mentors",
+    label: "Mentor lineup",
   });
   assert.equal(getHackathonSource(matrix)?.href, matrix.link);
   assert.equal(
@@ -117,7 +126,7 @@ test("initial archive stays compact with correctly labelled, independently reusa
   const html = render(events);
   assert.equal((html.match(/aria-expanded="true"/g) ?? []).length, 0);
   assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 4);
-  assert.ok(html.includes("Page 1 of 3"));
+  assert.ok(html.includes("Page 1 of 4"));
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, target] of html.matchAll(/aria-controls="([^"]+)"/g))

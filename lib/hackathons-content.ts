@@ -7,7 +7,7 @@ type EventResearch = {
   role: Hackathon["role"];
   date: string;
   location: string;
-  officialUrl: string;
+  officialUrl?: string;
 };
 
 /** Exact source identities keep researched details from surviving unrelated admin edits. */
@@ -15,19 +15,19 @@ const eventResearch: EventResearch[] = [
   {
     id: "hack-01",
     name: "Hack4Delhi",
-    organizer: "IEEE NSUT, HN & Delhi Government",
+    organizer: "IEEE NSUT and HN India",
     role: "Mentor",
-    date: "Jan 2026",
-    location: "Civic Centre, New Delhi",
+    date: "12 January 2026",
+    location: "MCD Civic Centre, New Delhi",
     officialUrl: "https://events.vtools.ieee.org/m/527107",
   },
   {
     id: "hack-02",
-    name: "HackCBS 8.0",
-    organizer: "Shaheed Sukhdev College of Business Studies & Kronos",
+    name: "hackCBS 8.0",
+    organizer: "Kronos, SSCBS",
     role: "Mentor",
-    date: "Nov 2025",
-    location: "New Delhi",
+    date: "8–9 November 2025",
+    location: "Shaheed Sukhdev College of Business Studies, New Delhi",
     officialUrl: "https://hackcbs-8.devfolio.co/",
   },
   {
@@ -35,7 +35,7 @@ const eventResearch: EventResearch[] = [
     name: "CodePunk v2.0",
     organizer: "Droid & GLA University",
     role: "Judge",
-    date: "April 2026",
+    date: "11–12 April 2026",
     location: "GLA University, Mathura",
     officialUrl:
       "https://unstop.com/hackathons/codepunk-v20-gla-university-glau-uttar-pradesh-1649328/amp",
@@ -43,10 +43,10 @@ const eventResearch: EventResearch[] = [
   {
     id: "ZQKB-chKlvPHH_bSeaN0g",
     name: "SRM Builds 7.0",
-    organizer: "SRM University, Delhi NCR, Sonipat",
+    organizer: "VERGE 2026",
     role: "Mentor",
-    date: "March 2026",
-    location: "SRM University Delhi-NCR, Sonepat",
+    date: "13–14 March 2026",
+    location: "SRM University Delhi-NCR, Sonipat",
     officialUrl:
       "https://unstop.com/hackathons/srm-builds-70-verge-2026-srm-university-delhi-ncr-sonepat-1648620/amp",
   },
@@ -55,27 +55,107 @@ const eventResearch: EventResearch[] = [
     name: "VIBECODE </>",
     organizer: "OSEN",
     role: "Judge",
-    date: "March 2026",
+    date: "24–30 March 2026",
     location: "Online",
     officialUrl: "https://luma.com/hn0ak2z3",
+  },
+  {
+    id: "_UNcQTjOkjutffCsxmzqT",
+    name: "AM Hacks 2.0",
+    organizer: "AssetMerkle IGDTUW",
+    role: "Mentor",
+    date: "16–18 February 2026",
+    location: "Online · IGDTUW, New Delhi",
   },
   {
     id: "FZsVWIadYkpK91_Ghbc5w",
     name: "Matrix 3.0",
     organizer: "InternWare – Internship Cell, IITM",
     role: "Mentor",
-    date: "April 2026",
+    date: "6–7 April 2026",
     location: "IITM Janakpuri, New Delhi",
     officialUrl: "https://matrix-3.devfolio.co/",
   },
   {
     id: "xgMMRuZ_ZHn-VH5kj-xbk",
-    name: "Nexhack 2.0",
-    organizer: "Nexverse IITM",
+    name: "NexHack 2.0",
+    organizer: "NexVerse IITM",
     role: "Mentor",
-    date: "Aug 2026",
-    location: "IITM Janakpuri, New Delhi",
+    date: "5 September 2026",
+    location: "Online · IITM Janakpuri, New Delhi",
     officialUrl: "https://nexhack-2.devfolio.co/",
+  },
+  {
+    id: "hack-03",
+    name: "NexHack",
+    organizer: "Geeta University",
+    role: "Mentor",
+    date: "3–4 November 2025",
+    location: "Geeta University, Panipat",
+    officialUrl: "https://nexhackgu.devfolio.co/",
+  },
+  {
+    id: "iHIBFBaP4UX97_L7E1B-_",
+    name: "CODE 1",
+    organizer: "Collazon and the Department of AI and Machine Learning, ADGIPS",
+    role: "Mentor",
+    date: "10 April 2026",
+    location: "Dr. Akhilesh Das Gupta Institute of Professional Studies, New Delhi",
+    officialUrl: "https://unstop.com/hackathons/code-1-dr-akhilesh-das-gupta-institute-of-professional-studies-1655695",
+  },
+  {
+    id: "hack-quanta-2025",
+    name: "Hack Quanta",
+    organizer: "Department of CSE and Geek Room JIMS-EMTC",
+    role: "Mentor",
+    date: "5–6 September 2025",
+    location: "JIMS Engineering Management Technical Campus, Greater Noida",
+    officialUrl: "https://hack-quanta.vercel.app/",
+  },
+  {
+    id: "ctrl-alt-vibe-2025",
+    name: "Ctrl+Alt+Vibe",
+    organizer: "Microsoft Student Chapter, MSIT",
+    role: "Mentor",
+    date: "21 November 2025",
+    location: "Maharaja Surajmal Institute of Technology, New Delhi",
+    officialUrl: "https://ctrlaltvibe.devfolio.co/",
+  },
+  {
+    id: "nerdz-2026",
+    name: "NERDZ ’26 Hackathon",
+    organizer: "Department of Computer Science and Engineering, SEST",
+    role: "Mentor",
+    date: "5 February 2026",
+    location: "Jamia Hamdard University, New Delhi",
+    officialUrl: "https://www.linkedin.com/posts/jamiahamdard-sest_nerdz-jamiahamdard-nerdz2026-activity-7424122089961615360-1v1K",
+  },
+  {
+    id: "digital-cyberhunt-2026",
+    name: "Digital CyberHunt CTF",
+    organizer: "GDG IILM University, ThunderCipher and Geek Room MSIT",
+    role: "Mentor",
+    date: "1 & 7 February 2026",
+    location: "IILM University, Greater Noida",
+    officialUrl: "https://unstop.com/hackathons/digital-cyberhunt-ctf-geek-room-msit-1612526",
+  },
+  {
+    id: "m1ng_Uz-M-MoQpF-aAcoL",
+    name: "CodeSprint 2026",
+    organizer: "Elite Coders & ACM UPES",
+    role: "Judge",
+    date: "22 November 2026",
+    location: "UPES, Bidholi campus, Dehradun",
+    officialUrl: "https://codesprint-by-elitecoders.devpost.com/",
+  },
+  {
+    id: "promptwars-tcu-2026",
+    name: "PromptWars x TCU",
+    organizer: "TCU",
+    role: "Judge",
+    date: "11 December 2026",
+    location: "Online",
+    officialUrl: "https://hack2skill.com/event/promptwars-x-technicalcommunityuniversity",
   },
 ];
 
@@ -102,17 +182,14 @@ export function safeHackathonLink(value?: string): string | undefined {
   }
 }
 
-/** Research: docs/hackathons-research.md. Conflicting months stay absent;
- * the original, editable source records are never overwritten. */
 export function hackathonDisplayDate(event: Hackathon): string | undefined {
-  if (researchFor(event)?.id === "xgMMRuZ_ZHn-VH5kj-xbk") return "2026";
   return event.date.trim() || undefined;
 }
 
 export function getHackathonContext(event: Hackathon):
   | {
       location: string;
-      officialUrl: string;
+      officialUrl?: string;
     }
   | undefined {
   const research = researchFor(event);
@@ -121,22 +198,16 @@ export function getHackathonContext(event: Hackathon):
     : undefined;
 }
 
-/** Preserve supplied posts except the specifically disputed NexHack edition link. */
 export function getHackathonSource(event: Hackathon):
   | {
       href: string;
       label: string;
     }
   | undefined {
-  const research = researchFor(event);
-  if (
-    research?.id === "xgMMRuZ_ZHn-VH5kj-xbk" &&
-    event.link === "https://www.instagram.com/p/Dcnhm6IBGN1/"
-  ) {
-    return { href: research.officialUrl, label: "Official event" };
-  }
   const href = safeHackathonLink(event.link);
-  if (href) return { href, label: "View event post" };
-  // An explicitly removed link remains removed in the public page.
-  return undefined;
+  if (!href) return undefined;
+  if (href === researchFor(event)?.officialUrl) return { href, label: "Official event" };
+  if (href.endsWith(".pdf#page=2")) return { href, label: "University report" };
+  if (href.endsWith("/mentors")) return { href, label: "Mentor lineup" };
+  return { href, label: "View event post" };
 }

@@ -2,6 +2,7 @@ import { T } from "@/components/site-language";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { published, publicSettings, repos } from "@/lib/db";
+import { homeJourney } from "@/lib/home-journey";
 import { aboutPracticeProjects } from "@/lib/page-images";
 import {
   resolveAboutMoments,
@@ -27,13 +28,14 @@ export async function generateMetadata() {
 }
 
 export default async function AboutPage() {
-  const [profiles, settings, experiences, hackathons, projects] =
+  const [profiles, settings, experiences, hackathons, projects, events] =
     await Promise.all([
       published(repos.profile),
       publicSettings(),
       published(repos.experiences),
       published(repos.hackathons),
       published(repos.projects),
+      published(repos.events),
     ]);
 
   const profile = profiles[0];
@@ -194,6 +196,7 @@ export default async function AboutPage() {
         location={location}
         moments={moments}
         experiences={experiences}
+        eventExperience={homeJourney([], events, hackathons).destinations}
         hackathons={featuredHackathons}
         practiceImage={practiceImage}
         practiceImage2={practiceImage2}

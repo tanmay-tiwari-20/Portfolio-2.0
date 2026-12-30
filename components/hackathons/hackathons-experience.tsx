@@ -78,7 +78,7 @@ export default function HackathonsExperience({
   const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
   const mentoringMoment = mentoring ?? hackathonMoments[0];
   const mentors = events.filter((event) => event.role === "Mentor");
-  const mentorNames = ["HackCBS 8.0", "Hack4Delhi", "SRM Builds 7.0"];
+  const mentorNames = ["hackCBS 8.0", "Hack4Delhi", "SRM Builds 7.0"];
   const featuredMentors = mentorNames
     .map((name) => mentors.find((event) => event.name === name))
     .filter((event): event is Hackathon => Boolean(event));

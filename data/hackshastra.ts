@@ -37,7 +37,7 @@ export const hackshastraEvents: HackShastraEvent[] = [
     date: "27 July 2025",
     location: "IIIT Delhi",
     category: "Meetup",
-    role: "Community meetup",
+    role: "Organizer",
     description:
       "The community’s first tech gathering brought students together to connect, exchange ideas and begin building something together.",
     image:
@@ -48,12 +48,12 @@ export const hackshastraEvents: HackShastraEvent[] = [
   {
     id: "hackshastra-1",
     title: "HackShastra 1.0",
-    date: "September 2025",
+    date: "20 September 2025",
     location: "Gurugram",
     category: "Hackathon",
-    role: "Community hackathon",
+    role: "Organizer and Mentor",
     description:
-      "The first HackShastra hackathon. An idea that began with bringing people together became a space to build, compete and collaborate.",
+      "I helped organize HackShastra’s first hackathon and mentored teams at the Gurugram finale. The tracks included AI, green technology, cybersecurity and Web3.",
     image:
       "https://res.cloudinary.com/dunacoujw/image/upload/v1772462046/hackshastra2026_03_02_20_03_0106133100-147b-42e1-a4ca-ee5310eee7ae.jpg_wbipcz.webp",
     imageAlt: "HackShastra 1.0 poster",
@@ -61,11 +61,11 @@ export const hackshastraEvents: HackShastraEvent[] = [
   },
   {
     id: "hi-o",
-    title: "HI-O",
+    title: "HI-O: HackShastra IPEC Orientation",
     date: "30 October 2025",
     location: "IPEC, Ghaziabad",
     category: "Campus orientation",
-    role: "HackShastra IPEC chapter",
+    role: "Organizer",
     description:
       "An introduction to the campus community, hosted by HackShastra and its IPEC chapter at Inderprastha Engineering College.",
     image:
@@ -79,7 +79,7 @@ export const hackshastraEvents: HackShastraEvent[] = [
     date: "31 January – 1 February 2026",
     location: "IPEC, Ghaziabad",
     category: "Winter hackathon",
-    role: "HackShastra IPEC chapter",
+    role: "Organizer",
     description:
       "A winter hackathon and 24-hour sprint from the IPEC chapter, bringing practical problem-solving into the campus community.",
     image:
@@ -103,13 +103,13 @@ export const hackshastraEvents: HackShastraEvent[] = [
   },
   {
     id: "shubhshastra",
-    title: "ShubhShastra",
+    title: "ShubhShastra AI Hackathon",
     date: "28–29 March 2026",
     location: "Subharti University, Meerut",
     category: "AI hackathon",
-    role: "Event collaboration",
+    role: "Organizer and Mentor",
     description:
-      "HackShastra and Subharti University came together for a 24-hour national AI hackathon centred on building solutions to real challenges.",
+      "I helped organize this 24-hour AI hackathon with Subharti University and mentored teams as they built prototypes for real-world problems.",
     image:
       "https://res.cloudinary.com/dunacoujw/image/upload/v1774202755/NATIONAL_AI_HACKATHON_qjhiue.png",
     imageAlt: "ShubhShastra poster",
@@ -121,7 +121,7 @@ export const hackshastraEvents: HackShastraEvent[] = [
     date: "26–27 September 2026",
     location: "IPEC, Ghaziabad",
     category: "National hackathon",
-    role: "Organised with IPEC",
+    role: "Organizer",
     description:
       "A national 24-hour hackathon organised by HackShastra with IPEC. An online mentorship phase preceded the in-person build, connecting preparation with execution.",
     image:

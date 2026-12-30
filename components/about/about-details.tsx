@@ -11,6 +11,8 @@ import type {
 } from "@/lib/validators/schemas";
 import { getOptimizedUrl } from "@/lib/cloudinary/urls";
 import { hackathonMoments } from "@/data/hackathon-moments";
+import type { Destination } from "@/lib/home-journey";
+import { EventExperience } from "../journey-dialog";
 import AboutPracticeStory from "./about-practice-story";
 import styles from "./about-details.module.css";
 
@@ -27,6 +29,7 @@ type AboutDetailsProps = {
   location: string;
   moments: AboutMoment[];
   experiences: Experience[];
+  eventExperience?: Destination[];
   hackathons: Hackathon[];
   practiceImage?: ImageAsset;
   practiceImage2?: ImageAsset;
@@ -40,6 +43,7 @@ export default function AboutDetails({
   location,
   moments,
   experiences,
+  eventExperience,
   hackathons,
   practiceImage,
   practiceImage2,
@@ -292,7 +296,8 @@ export default function AboutDetails({
             )}
           </div>
           <div className={styles.workLink} data-about-reveal>
-            <span>The work puts it into practice.</span>
+            {eventExperience?.length ? <EventExperience items={eventExperience} className={styles.textLink} />
+              : <span>The work puts it into practice.</span>}
             <Link className={styles.textLink} href="/projects">
               <T>Explore my projects</T> <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
