@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import {
   ArrowUpRight,
   Check,
@@ -8,7 +9,7 @@ import {
   LoaderCircle,
   Mail,
   PenLine,
-  Send,
+  Stamp,
 } from "lucide-react";
 import { T, useText } from "@/components/site-language";
 import {
@@ -57,19 +58,16 @@ function storeDraft(draft?: Draft) {
 const fields = {
   name: {
     label: "Your name",
-    placeholder: "Jane Doe",
     autoComplete: "name",
     type: "text",
   },
   email: {
     label: "Reply email",
-    placeholder: "jane@example.com",
     autoComplete: "email",
     type: "email",
   },
   subject: {
     label: "Subject",
-    placeholder: "What’s on your mind?",
     type: "text",
   },
 } as const;
@@ -84,10 +82,12 @@ export default function ContactLetterComposer({
   recipient,
   email,
   canSend,
+  date,
 }: {
   recipient: string;
   email: string;
   canSend: boolean;
+  date: string;
 }) {
   const t = useText();
   const [letter, setLetter] = useState(emptyLetter);
@@ -108,6 +108,7 @@ export default function ContactLetterComposer({
   const hasDraft = letterFields.some((field) => letter[field]);
   const busy = phase === "sending";
   const fallback = !canSend || error ? letterMailto(email, letter) : null;
+  const firstName = recipient.split(/\s+/)[0];
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -246,11 +247,15 @@ export default function ContactLetterComposer({
       aria-labelledby="letter-title"
       data-letter-state={phase}
     >
+      <div className="desk-pen" aria-hidden="true">
+        <i />
+      </div>
       <div className="letter-paper">
         <header className="letter-header">
           <div>
             <p className="letter-kicker">
               <span aria-hidden="true" /> <T>From your desk</T>
+              <span className="letter-date">{date}</span>
             </p>
             <h2 id="letter-title">
               <T>Write me a letter.</T>
@@ -279,8 +284,14 @@ export default function ContactLetterComposer({
             </svg>
             <div className="letter-stamp">
               <span>
-                <Mail size={22} strokeWidth={1.55} />
-                <small>TT / 01</small>
+                <Image
+                  src="/hero/contact-stamp.webp"
+                  alt=""
+                  width={152}
+                  height={162}
+                  unoptimized
+                />
+                <small>INDIA · TT</small>
               </span>
             </div>
           </div>
@@ -288,9 +299,23 @@ export default function ContactLetterComposer({
 
         {phase === "sent" ? (
           <div className="letter-confirmation">
-            <div className="letter-seal" aria-hidden="true">
-              <Mail size={31} />
-              <Check size={15} />
+            <div className="letter-flight" aria-hidden="true">
+              <svg viewBox="0 0 260 88" fill="none">
+                <path
+                  d="M35 61 C115 101 150 3 223 25"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeDasharray="4 6"
+                />
+              </svg>
+              <div className="letter-packet">
+                <div className="letter-slip" />
+                <div className="letter-pocket" />
+                <div className="letter-flap" />
+                <div className="letter-seal">
+                  <Check size={16} />
+                </div>
+              </div>
             </div>
             <h3 ref={confirmation} tabIndex={-1}>
               <T>Letter sent.</T>
@@ -298,6 +323,7 @@ export default function ContactLetterComposer({
             <p>
               <T>Thanks for writing. I can reply to the email you left.</T>
             </p>
+            <p className="letter-signature">— {firstName}</p>
             <button
               type="button"
               className="letter-send"
@@ -351,7 +377,6 @@ export default function ContactLetterComposer({
                               ? detail.autoComplete
                               : undefined
                           }
-                          placeholder={t(detail.placeholder)}
                           maxLength={letterLimits[field]}
                           value={letter[field]}
                           onChange={(event) =>
@@ -388,7 +413,6 @@ export default function ContactLetterComposer({
                     id="contact-message"
                     name="message"
                     rows={5}
-                    placeholder={t("Hi Tanmay, …")}
                     maxLength={letterLimits.message}
                     value={letter.message}
                     onChange={(event) => update("message", event.target.value)}
@@ -436,9 +460,9 @@ export default function ContactLetterComposer({
                       aria-hidden="true"
                     />
                   ) : (
-                    <Send size={16} aria-hidden="true" />
+                    <Stamp size={18} aria-hidden="true" />
                   )}
-                  {busy ? <T>Sending…</T> : <T>Send letter</T>}
+                  {busy ? <T>Sending…</T> : <T>Seal &amp; send</T>}
                   {!busy && (
                     <ArrowUpRight
                       size={16}
@@ -542,6 +566,11 @@ export default function ContactLetterComposer({
                 <T>
                   Your draft opens in your email app so you can send it there.
                 </T>
+              ) : hasDraft ? (
+                <span className="letter-saved">
+                  <Check size={15} aria-hidden="true" />
+                  <T>Draft saved in this tab.</T>
+                </span>
               ) : (
                 <T>
                   Your draft stays in this tab until you send or discard it.

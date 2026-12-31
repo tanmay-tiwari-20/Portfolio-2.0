@@ -1,4 +1,4 @@
-// Run against a test server with dummy delivery settings; Playwright intercepts every send.
+// Playwright intercepts every send; use a server with delivery enabled.
 // Contact base URLs, module, and Chromium executable can be set via the environment.
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -17,11 +17,17 @@ const browser = await chromium.launch({
     : {}),
 });
 
-async function open(url, viewport, reducedMotion = "reduce") {
+async function open(
+  url,
+  viewport,
+  { reducedMotion = "no-preference", touch = false } = {},
+) {
   const page = await browser.newPage({
     viewport,
     reducedMotion,
     locale: "en-US",
+    hasTouch: touch,
+    isMobile: touch,
   });
   await page.addInitScript(() =>
     localStorage.setItem("portfolio:language", "en"),
@@ -41,12 +47,33 @@ async function open(url, viewport, reducedMotion = "reduce") {
 }
 
 const draftKey = "portfolio:contact-letter:v1";
+const linkedIn = "https://www.linkedin.com/in/tanmay-tiwari20/";
+
+async function verifyBlankLetter(page) {
+  const form = page.locator(".letter-form");
+  assert.equal(await form.locator("[placeholder]").count(), 0);
+  assert.equal(
+    await page
+      .locator(".contact-layout")
+      .getByText(/hire me|collaboration|project idea|say hello/i)
+      .count(),
+    0,
+  );
+  for (const name of ["Your name", "Reply email", "Subject", "Your message"]) {
+    assert.equal(await form.getByLabel(name, { exact: true }).inputValue(), "");
+  }
+}
 
 try {
-  const page = await open(base, { width: 1440, height: 900 }, "no-preference");
+  const page = await open(base, { width: 1440, height: 900 });
   const sent = [];
+  let accept;
+  const pending = new Promise((resolve) => {
+    accept = resolve;
+  });
   await page.route("**/api/contact", async (route) => {
     sent.push(route.request().postDataJSON());
+    if (sent.length === 2) await pending;
     await route.fulfill(
       sent.length === 1
         ? { status: 502, json: { code: "failed" } }
@@ -67,6 +94,12 @@ try {
       );
     }),
   );
+  await verifyBlankLetter(page);
+  assert.equal(
+    await page.locator(".contact-social-linkedin").getAttribute("href"),
+    linkedIn,
+  );
+  await page.locator(".letter-stamp img").evaluate((image) => image.decode());
   if (screenshotDir)
     await page.screenshot({
       path: path.join(screenshotDir, "contact-desktop.png"),
@@ -74,7 +107,7 @@ try {
 
   const name = page.getByLabel("Your name");
   const message = page.getByLabel("Your message");
-  const send = page.getByRole("button", { name: "Send letter" });
+  const send = page.getByRole("button", { name: "Seal & send", exact: true });
   await send.click();
   await page.getByText("Enter your name.").waitFor();
   await page.waitForFunction(
@@ -106,7 +139,14 @@ try {
   assert.match(await sendError.innerText(), /Couldn’t send your letter/);
   await page.getByRole("button", { name: "Copy letter" }).waitFor();
   assert.ok(await message.inputValue());
+  assert.equal(await page.locator(".letter-flight").count(), 0);
   await send.click();
+  try {
+    await page.getByRole("button", { name: "Sending…" }).waitFor();
+    assert.equal(await page.locator(".letter-flight").count(), 0);
+  } finally {
+    accept();
+  }
   await page.getByRole("heading", { name: "Letter sent." }).waitFor();
   await page.waitForFunction(
     () => document.activeElement?.textContent === "Letter sent.",
@@ -118,12 +158,20 @@ try {
     await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
     null,
   );
+  assert.equal(
+    await page
+      .locator(".letter-packet")
+      .evaluate((packet) => getComputedStyle(packet).animationName),
+    "letter-post",
+  );
   if (screenshotDir) {
     await page
-      .locator(".letter-seal")
-      .evaluate((seal) =>
+      .locator(".letter-flight")
+      .evaluate((flight) =>
         Promise.all(
-          seal.getAnimations().map((animation) => animation.finished),
+          flight
+            .getAnimations({ subtree: true })
+            .map((animation) => animation.finished),
         ),
       );
     await page.screenshot({
@@ -137,12 +185,18 @@ try {
   assert.equal(await message.inputValue(), "");
   await page.close();
 
-  const mobile = await open(fallback || base, { width: 390, height: 844 });
+  const mobile = await open(
+    fallback || base,
+    { width: 390, height: 844 },
+    { reducedMotion: "reduce", touch: true },
+  );
+  await verifyBlankLetter(mobile);
   assert.ok(
     await mobile.evaluate(() => {
       const rect = (selector) =>
         document.querySelector(selector).getBoundingClientRect();
       return (
+        matchMedia("(pointer: coarse) and (hover: none)").matches &&
         window.innerWidth >= document.documentElement.scrollWidth &&
         rect(".contact-hero").bottom < rect(".letter-envelope").top &&
         rect(".letter-envelope").bottom < rect(".contact-panel").top &&
@@ -151,6 +205,23 @@ try {
       );
     }),
   );
+  for (const selector of [
+    ".letter-field input",
+    ".letter-send",
+    ".contact-copy",
+    ".contact-social",
+    ".contact-colophon a",
+  ]) {
+    const heights = await mobile
+      .locator(selector)
+      .evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().height),
+      );
+    assert.ok(
+      heights.length > 0 && heights.every((height) => height >= 44),
+      selector,
+    );
+  }
   if (screenshotDir)
     await mobile.screenshot({
       path: path.join(screenshotDir, "contact-mobile.png"),
@@ -167,7 +238,7 @@ try {
       new URL(await openEmail.getAttribute("href")).searchParams.get("body"),
       "A draft kept locally.",
     );
-    await mobile.getByRole("button", { name: "Copy letter" }).click();
+    await mobile.getByRole("button", { name: "Copy letter" }).tap();
     await mobile.getByText("Letter copied.", { exact: false }).waitFor();
     assert.equal(
       await mobile.evaluate(() => navigator.clipboard.readText()),
@@ -181,12 +252,50 @@ try {
   } else {
     await mobile.getByLabel("Your message").fill("A draft kept locally.");
   }
-  await mobile.getByRole("button", { name: "Discard draft" }).click();
-  await mobile.getByRole("button", { name: "Discard", exact: true }).click();
+  await mobile.getByRole("button", { name: "Discard draft" }).tap();
+  await mobile.getByRole("button", { name: "Discard", exact: true }).tap();
   assert.equal(await mobile.getByLabel("Your message").inputValue(), "");
   assert.equal(
     await mobile.evaluate((key) => sessionStorage.getItem(key), draftKey),
     null,
+  );
+  await mobile.close();
+
+  const small = await open(
+    base,
+    { width: 320, height: 740 },
+    { reducedMotion: "reduce", touch: true },
+  );
+  await small.route("**/api/contact", (route) =>
+    route.fulfill({ json: { ok: true } }),
+  );
+  for (const [label, value] of Object.entries({
+    "Your name": "Sam Jones",
+    "Reply email": "sam@example.com",
+    Subject: "A letter from touch",
+    "Your message":
+      "Hello from a small screen.\n\nThis draft must remain easy to write.",
+  })) {
+    const textbox = small.getByLabel(label, { exact: true });
+    await textbox.tap();
+    await textbox.fill(value);
+    assert.equal(
+      await textbox.evaluate((control) => getComputedStyle(control).fontSize),
+      "16px",
+    );
+  }
+  await small.getByRole("button", { name: "Seal & send", exact: true }).tap();
+  await small.getByRole("heading", { name: "Letter sent." }).waitFor();
+  assert.equal(
+    await small
+      .locator(".letter-flight")
+      .evaluate((flight) => flight.getAnimations({ subtree: true }).length),
+    0,
+  );
+  assert.ok(
+    await small.evaluate(
+      () => innerWidth >= document.documentElement.scrollWidth,
+    ),
   );
   console.log("Contact desktop and mobile checks passed.");
 } finally {

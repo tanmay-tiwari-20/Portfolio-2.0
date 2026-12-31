@@ -123,8 +123,12 @@ export default function ContactChannels({
       {socials.length > 0 && (
         <nav className="contact-socials" aria-label={t("Elsewhere")}>
           <div className="contact-social-list">
-            {socials.map(({ platform, label, href }) => {
+            {socials.map(({ platform, label, href, detail }) => {
               const Icon = icons[platform];
+              const handle = new URL(href).pathname
+                .split("/")
+                .filter(Boolean)
+                .at(-1);
               return (
                 <a
                   key={href}
@@ -133,14 +137,21 @@ export default function ContactChannels({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-contact-action
-                  aria-label={`${label} — opens in a new tab`}
+                  aria-label={`${label} — ${t("opens in a new tab")}`}
                 >
                   <Icon
                     className="contact-brand-icon"
                     size={17}
                     aria-hidden="true"
                   />
-                  <span className="contact-social-name">{label}</span>
+                  <span className="contact-social-name">
+                    {label}
+                    <small>
+                      {platform === "website" || !handle
+                        ? detail
+                        : `@${handle.replace(/^@/, "")}`}
+                    </small>
+                  </span>
                   <ArrowUpRight
                     className="contact-social-arrow"
                     size={14}

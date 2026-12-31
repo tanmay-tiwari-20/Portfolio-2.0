@@ -68,6 +68,18 @@ test("unpublished records and homepages without an owner source are omitted", ()
   );
 });
 
+test("the legacy LinkedIn CMS URL resolves to the owner's profile", () => {
+  const canonical = "https://www.linkedin.com/in/tanmay-tiwari20/";
+  const unrelated = "https://www.linkedin.com/company/hackshastraa";
+  const links = resolveContactLinks([
+    social("https://linkedin.com/tanmay-tiwari20"),
+    social("https://in.linkedin.com/tanmay-tiwari20/?trk=portfolio"),
+    social(canonical),
+    social(unrelated),
+  ]);
+  assert.deepEqual(links.map(({ href }) => href), [canonical, unrelated]);
+});
+
 test("saved profiles replace homepage fallbacks while distinct profiles on one platform remain visible", () => {
   const savedGithub = "https://github.com/current-profile";
   const resolved = resolveContactLinks([

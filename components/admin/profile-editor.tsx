@@ -37,6 +37,9 @@ export default function ProfileEditor({
   const [email, setEmail] = useState(
     profile?.email ?? "workwithtakneekitanmay@gmail.com",
   );
+  const [availableForWork, setAvailableForWork] = useState(
+    profile?.availableForWork ?? false,
+  );
   const [avatarUrl, setAvatarUrl] = useState(
     profile?.avatar?.url ?? DEFAULT_AVATAR_URL,
   );
@@ -47,11 +50,11 @@ export default function ProfileEditor({
   const initialSnapshot = JSON.stringify({
     name: profile?.name ?? "Tanmay Tiwari",
     role: profile?.role ?? "Creative Developer & Community Builder",
-    heroTitle:
-      profile?.heroTitle ?? "With great code comes great possibility.",
+    heroTitle: profile?.heroTitle ?? "With great code comes great possibility.",
     tagline: profile?.tagline ?? "Making the web a little more human.",
     location: profile?.location ?? "New Delhi, India",
     email: profile?.email ?? "workwithtakneekitanmay@gmail.com",
+    availableForWork: profile?.availableForWork ?? false,
     avatarUrl: profile?.avatar?.url ?? DEFAULT_AVATAR_URL,
     avatarAlt: profile?.avatar?.alt ?? "Tanmay Tiwari — Creative Developer",
   });
@@ -63,6 +66,7 @@ export default function ProfileEditor({
     tagline,
     location,
     email,
+    availableForWork,
     avatarUrl,
     avatarAlt,
   });
@@ -87,19 +91,24 @@ export default function ProfileEditor({
     setTagline(profile?.tagline ?? "Making the web a little more human.");
     setLocation(profile?.location ?? "New Delhi, India");
     setEmail(profile?.email ?? "workwithtakneekitanmay@gmail.com");
+    setAvailableForWork(profile?.availableForWork ?? false);
     setAvatarUrl(profile?.avatar?.url ?? DEFAULT_AVATAR_URL);
     setAvatarAlt(profile?.avatar?.alt ?? "Tanmay Tiwari — Creative Developer");
   }
 
   return (
-    <section className="admin-content-card" aria-labelledby="profile-editor-title">
+    <section
+      className="admin-content-card"
+      aria-labelledby="profile-editor-title"
+    >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="profile-editor-title" className="display text-2xl">
             Profile details & default portrait
           </h2>
           <p className="form-help-text mt-1">
-            Update your profile and the default portrait used by sections without a custom image.
+            Update your profile and the default portrait used by sections
+            without a custom image.
           </p>
         </div>
         {dirty && (
@@ -131,6 +140,7 @@ export default function ProfileEditor({
             tagline: tagline.trim(),
             location: location.trim(),
             email: email.trim(),
+            availableForWork,
             avatar: {
               url: trimmedAvatar,
               alt: avatarAlt.trim() || `Portrait of ${name.trim()}`,
@@ -266,6 +276,17 @@ export default function ProfileEditor({
                   />
                 </label>
               </div>
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5"
+                  checked={availableForWork}
+                  onChange={(event) =>
+                    setAvailableForWork(event.target.checked)
+                  }
+                />
+                Show “Available for work” on the contact page
+              </label>
             </div>
           </div>
 

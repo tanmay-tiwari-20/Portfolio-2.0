@@ -153,7 +153,15 @@ export function resolveContactLinks(socials: SocialLink[]): ContactLink[] {
         : undefined;
       if (!brand && isLookalike(hostname)) continue;
       const fallback = Boolean(brand && !url.pathname.replace(/\//g, ""));
-      const href = fallback ? verifiedProfiles[brand!.platform] : social.href;
+      // Older CMS records omitted /in/ from the owner's LinkedIn URL.
+      const legacyLinkedIn =
+        brand?.platform === "linkedin" &&
+        /^\/tanmay-tiwari20\/?$/i.test(url.pathname);
+      const href = legacyLinkedIn
+        ? verifiedProfiles.linkedin
+        : fallback
+          ? verifiedProfiles[brand!.platform]
+          : social.href;
       if (!href) continue;
       candidates.push({
         fallback,

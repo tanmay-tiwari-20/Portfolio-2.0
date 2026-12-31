@@ -1,6 +1,8 @@
 import { T } from "@/components/site-language";
-import { MapPin } from "lucide-react";
-import ContactMotion from "@/components/contact/contact-motion";
+import { MapPin, Undo2 } from "lucide-react";
+import Link from "next/link";
+import localFont from "next/font/local";
+import ContactTime from "@/components/contact/contact-time";
 import ContactChannels from "@/components/contact/contact-channels";
 import ContactLetterComposer from "@/components/contact/contact-letter-composer";
 import { published, publicSettings, publicSocials, repos } from "@/lib/db";
@@ -12,6 +14,11 @@ import { pageMetadata, pageGraph } from "@/lib/seo";
 import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
+const handwriting = localFont({
+  src: "../fonts/reenie-beanie-latin.woff2",
+  variable: "--contact-script",
+  display: "swap",
+});
 export async function generateMetadata() {
   return pageMetadata(
     "contact",
@@ -34,7 +41,7 @@ export default async function Contact() {
     : DEFAULT_CONTACT_EMAIL;
 
   return (
-    <ContactMotion className="contact-page">
+    <div className={`contact-page ${handwriting.variable}`}>
       <SeoJsonLd data={pageGraph("contact")} />
       <div className="contact-container">
         <div className="contact-layout">
@@ -52,19 +59,48 @@ export default async function Contact() {
               </span>{" "}
               <em data-contact-line>
                 <T>hello.</T>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 224 19"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M3 14Q80 -2 221 6Q125 4 53 17"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </em>
             </h1>
-            <p className="contact-hero-copy" data-contact-intro>
-              <T>A project, a collaboration, or an idea to share.</T>
-              <br />
-              <T>I’d love to hear from you.</T>
-            </p>
+            <div className="contact-meta">
+              {person?.location && (
+                <span className="contact-location">
+                  <MapPin size={15} aria-hidden="true" />
+                  {person.location}
+                </span>
+              )}
+              <ContactTime />
+              {person?.availableForWork && (
+                <span className="contact-available">
+                  <T>Available for work</T>
+                </span>
+              )}
+            </div>
           </section>
 
           <ContactLetterComposer
             recipient={name}
             email={email}
             canSend={canSend}
+            date={new Intl.DateTimeFormat("en-GB", {
+              timeZone: "Asia/Kolkata",
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }).format(new Date())}
           />
 
           <aside
@@ -82,15 +118,14 @@ export default async function Contact() {
         </div>
 
         <footer className="contact-colophon">
-          <p>{name}</p>
-          {person?.location && (
-            <p className="contact-location">
-              <MapPin size={14} strokeWidth={1.6} aria-hidden="true" />
-              {person.location}
-            </p>
-          )}
+          <p>
+            <T>That’s all, folks.</T>
+          </p>
+          <Link href="/" prefetch={false} data-contact-action>
+            <Undo2 size={17} aria-hidden="true" /> <T>Back to home</T>
+          </Link>
         </footer>
       </div>
-    </ContactMotion>
+    </div>
   );
 }
