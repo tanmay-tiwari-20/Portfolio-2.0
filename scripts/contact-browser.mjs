@@ -59,6 +59,11 @@ async function verifyBlankLetter(page) {
       .count(),
     0,
   );
+  assert.doesNotMatch(await page.title(), /collaboration|hire me/i);
+  assert.doesNotMatch(
+    await page.locator('meta[name="description"]').getAttribute("content"),
+    /collaboration|hire me/i,
+  );
   for (const name of ["Your name", "Reply email", "Subject", "Your message"]) {
     assert.equal(await form.getByLabel(name, { exact: true }).inputValue(), "");
   }

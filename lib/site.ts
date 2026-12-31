@@ -51,9 +51,9 @@ export const publicPages = {
   contact: {
     path: "/contact",
     label: "Contact",
-    title: "Contact Tanmay Tiwari | Projects & Collaborations",
+    title: "Contact Tanmay Tiwari",
     description:
-      "Contact Tanmay Tiwari for software projects, creative collaborations or community conversations. Find his email and official professional profiles.",
+      "Write to Tanmay Tiwari, find his email address, or connect with him on LinkedIn and other platforms.",
   },
 } as const;
 
