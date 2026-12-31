@@ -300,12 +300,19 @@ export default function SitePreloader(details: IntroDetails) {
         <div className={styles.edition}>{details.location}</div>
         <div className={styles.center}>
           <div className={styles.meter}>
-            <span>Just hanging out…</span>
-            <span className={styles.counter}>
-              <span data-preloader-progress suppressHydrationWarning>
-                00
+            <span className={styles.meterLabel} data-preloader-meter-label>
+              Just hanging out…
+            </span>
+            <span className={styles.counter} data-preloader-counter>
+              <span className={styles.counterSizer} aria-hidden="true">
+                000%
               </span>
-              %
+              <span>
+                <span data-preloader-progress suppressHydrationWarning>
+                  00
+                </span>
+                %
+              </span>
             </span>
           </div>
           <div className={styles.track}>

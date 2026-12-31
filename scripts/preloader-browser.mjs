@@ -2,6 +2,7 @@
  * PRELOADER_BASE_URL defaults to http://127.0.0.1:3000.
  * PRELOADER_PLAYWRIGHT_MODULE accepts an existing playwright-core/index.mjs.
  * PRELOADER_BROWSERS=chromium,firefox,webkit selects installed engines.
+ * PRELOADER_CASE=meter,home runs the meter and homepage checks in Chromium.
  * External image bytes are fixtures; application and animation code are real.
  */
 import assert from "node:assert/strict";
@@ -104,6 +105,310 @@ function instrument() {
         data.events.push({ name, at: performance.now() }),
       ),
   );
+}
+
+function instrumentMeter() {
+  const results = (window.__meterTest = { live: {}, frozen: null });
+  const box = (rect) => ({
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+  });
+  const measure = () => {
+    const digits = document.querySelector(
+      ".site-preloader [data-preloader-progress]",
+    );
+    const value = digits?.textContent.trim();
+    if ((value !== "99" && value !== "100") || results.live[value]) return;
+    const label = document.querySelector("[data-preloader-meter-label]");
+    const counter = document.querySelector("[data-preloader-counter]");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    results.live[value] = {
+      label: box(label.getBoundingClientRect()),
+      lines: range.getClientRects().length,
+      counter: box(counter.getBoundingClientRect()),
+      nowrap: getComputedStyle(label).whiteSpace,
+    };
+  };
+  const observer = new MutationObserver(measure);
+  observer.observe(document, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+
+  const serialize = XMLSerializer.prototype.serializeToString;
+  XMLSerializer.prototype.serializeToString = function (node) {
+    const digits = node.querySelector?.("[data-preloader-progress]");
+    if (digits && !results.frozen) {
+      const label = node.querySelector("[data-preloader-meter-label]");
+      const counter = node.querySelector("[data-preloader-counter]");
+      results.frozen = {
+        progress: digits.textContent.trim(),
+        label: label.textContent.trim(),
+        nowrap: label.style.whiteSpace,
+        width: parseFloat(counter.style.width),
+        numeric: counter.style.fontVariantNumeric,
+      };
+    }
+    return serialize.call(this, node);
+  };
+}
+
+async function meterCases(browser) {
+  for (const [name, viewport, hasTouch, reducedMotion] of [
+    ["meter-small", { width: 320, height: 568 }, true, "no-preference"],
+    ["meter-desktop", { width: 1440, height: 900 }, false, "no-preference"],
+    ["meter-reduced", { width: 320, height: 568 }, true, "reduce"],
+  ]) {
+    const test = await makePage(browser, { viewport, hasTouch, reducedMotion });
+    try {
+      await test.page.addInitScript(instrumentMeter);
+      await test.page.goto(base, { waitUntil: "domcontentloaded" });
+      const state = await complete(test.page, name);
+      const meter = await test.page.evaluate(() => window.__meterTest);
+      const { live, frozen } = meter;
+      assert.equal(live[100]?.lines, 1, `${name}: one line at 100%`);
+      assert.equal(live[100]?.nowrap, "nowrap");
+      if (reducedMotion === "reduce") {
+        assert.equal(frozen, null, `${name}: no texture capture`);
+        assert.equal(state.transitionResult, "reduced-motion");
+      } else {
+        assert.equal(live[99]?.lines, 1, `${name}: one line at 99%`);
+        assert.deepEqual(live[99].label, live[100].label, `${name}: stable label`);
+        assert.deepEqual(
+          live[99].counter,
+          live[100].counter,
+          `${name}: stable counter`,
+        );
+        assert.equal(frozen?.progress, "100");
+        assert.equal(frozen?.label, "Just hanging out…");
+        assert.equal(frozen?.nowrap, "nowrap");
+        assert.equal(frozen?.numeric, "tabular-nums");
+        assert.ok(
+          Math.abs(frozen.width - live[100].counter.width) < 2,
+          `${name}: matching texture width`,
+        );
+        assert.equal(
+          state.transitionResult,
+          "complete",
+          `${name}: canvas handoff finishes`,
+        );
+      }
+      assert.deepEqual(test.errors, []);
+      report.cases.push({ name, meter, state });
+      console.log(`${name}: meter geometry and handoff passed`);
+    } finally {
+      await test.close();
+    }
+  }
+}
+
+function centerInViewport(target) {
+  return target.evaluate((node) =>
+    node.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+}
+
+async function touchSwipe(client, target, dx, dy) {
+  const { x, y, width, height } = await target.boundingBox();
+  const startX = x + (width - dx) / 2;
+  const startY = y + (height - dy) / 2;
+  const dispatch = (type, touchPoints) =>
+    client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await dispatch("touchStart", [{ x: startX, y: startY }]);
+  for (let i = 1; i <= 8; i++) {
+    await dispatch("touchMove", [
+      { x: startX + (dx * i) / 8, y: startY + (dy * i) / 8 },
+    ]);
+  }
+  await dispatch("touchEnd", []);
+}
+
+async function homeCases(browser) {
+  const name = "home-interactions";
+  const test = await makePage(browser, {
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  });
+  const { page } = test;
+  let showPoster;
+  let showPhoto;
+  const posterGate = new Promise((resolve) => {
+    showPoster = resolve;
+  });
+  const photoGate = new Promise((resolve) => {
+    showPhoto = resolve;
+  });
+  await page.route(
+    /unoverse_landscape|(?:unoverse|spools)-poster.*\.webp/i,
+    async (route) => {
+      const url = route.request().url();
+      if (/spools-poster.*\.webp/.test(url)) return route.abort();
+      await posterGate;
+      await route.fallback();
+    },
+  );
+  let nextPhoto;
+  await page.route(/\/image\/upload\/[^/]*w_\d{3,}\//, async (route) => {
+    if (nextPhoto && route.request().url().endsWith(nextPhoto)) await photoGate;
+    await route.fallback();
+  });
+
+  try {
+    const client = await page.context().newCDPSession(page);
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await complete(page, name);
+    const hero = page.locator("[data-home-hero]");
+    const pin = await hero.evaluate((node) => ({
+      coarse: matchMedia("(pointer: coarse)").matches,
+      position: getComputedStyle(node.firstElementChild).position,
+      height: node.offsetHeight / innerHeight,
+    }));
+    assert.equal(pin.coarse, true);
+    assert.equal(pin.position, "sticky");
+    assert.ok(pin.height > 2 && pin.height < 3, `touch hero: ${JSON.stringify(pin)}`);
+
+    const work = page.locator("#selected-work");
+    const selector = work.getByRole("group", { name: "Select a project" });
+    const activeProject = () => selector.locator('[aria-pressed="true"]');
+    const screen = work.locator('[class*="-module"][class*="__screen"]');
+    const poster = screen.locator('[aria-hidden="false"]').first();
+    await screen.scrollIntoViewIfNeeded();
+    const unloaded = await poster.locator("img").evaluate((img) => ({
+      width: img.naturalWidth,
+      background: getComputedStyle(img).backgroundImage,
+    }));
+    assert.deepEqual(unloaded, { width: 0, background: "none" });
+    assert.ok(await poster.locator("span").isVisible(), "poster title while loading");
+    const project = await activeProject().innerText();
+    const pageScrolled = async (target) => {
+      await centerInViewport(target);
+      const before = await page.evaluate(() => scrollY);
+      await touchSwipe(client, target, 0, -110);
+      await page.waitForFunction((start) => scrollY > start + 20, before);
+    };
+    await pageScrolled(screen);
+    assert.equal(await activeProject().innerText(), project, "vertical swipe keeps project");
+    await centerInViewport(screen);
+    await touchSwipe(client, screen, -120, 0);
+    assert.notEqual(await activeProject().innerText(), project);
+    await poster.locator("img").waitFor({ state: "detached" });
+    assert.match(await poster.innerText(), /spools/i, "title remains after poster failure");
+    const button = selector.getByRole("button");
+    await button.nth(1).press("Home");
+    assert.equal(await button.first().getAttribute("aria-pressed"), "true");
+    assert.ok(await button.first().evaluate((node) => node === document.activeElement));
+    await button.first().press("End");
+    assert.equal(await button.last().getAttribute("aria-pressed"), "true");
+    await button.last().press("ArrowRight");
+    assert.equal(await button.first().getAttribute("aria-pressed"), "true");
+    showPoster();
+    await poster.locator("span").waitFor({ state: "detached" });
+    assert.ok(await poster.locator("img").evaluate((node) => node.naturalWidth > 0));
+
+    const expand = work.getByRole("button", { name: "View full screen" });
+    await expand.click();
+    await page.waitForFunction(() => document.fullscreenElement !== null);
+    await work.getByRole("button", { name: "Exit full screen" }).click();
+    await page.waitForFunction(() => document.fullscreenElement === null);
+
+    const play = work.getByRole("button", { name: /^Play .* demo:/ });
+    await play.press("Enter");
+    const video = screen.locator("video");
+    await page.waitForFunction(() => {
+      const node = document.querySelector("#selected-work video");
+      return node?.controls && node.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    });
+    await video.press("ArrowRight");
+    assert.equal(await activeProject().innerText(), project, "video keys keep project");
+    await video.press("Escape");
+    await video.waitFor({ state: "detached" });
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label")?.startsWith("Play "));
+
+    const timeline = page.getByRole("region", { name: "Journey by month" });
+    await centerInViewport(timeline);
+    await touchSwipe(client, timeline, -120, 0);
+    await page.waitForFunction(
+      () => document.querySelector('#journey [aria-label="Journey by month"]').scrollLeft > 10,
+    );
+
+    const gallery = page.locator("#hackathon-photo-collection");
+    const print = gallery.locator("[data-hackathon-print]");
+    const photo = print.locator("img");
+    const surface = print.locator("button");
+    const filmstrip = gallery.getByRole("group", { name: "Choose a hackathon photo" });
+    nextPhoto = await filmstrip.locator("img").nth(1).evaluate((img) => img.src.split("/").at(-1));
+    const frame = () => filmstrip.locator('[aria-current="true"]');
+    await surface.scrollIntoViewIfNeeded();
+    await print.locator('img[data-loaded="true"]').waitFor();
+    await pageScrolled(surface);
+    assert.match(await frame().getAttribute("aria-label"), /Frame 1:/);
+    await centerInViewport(surface);
+    await touchSwipe(client, surface, -110, 0);
+    await filmstrip.locator('[aria-label^="Frame 2:"][aria-current="true"]').waitFor();
+    assert.deepEqual(await photo.evaluate((node) => ({
+      opacity: getComputedStyle(node).opacity,
+      background: getComputedStyle(node).backgroundImage,
+      frame: getComputedStyle(node.previousElementSibling).backgroundColor,
+    })), { opacity: "0", background: "none", frame: "rgb(241, 233, 226)" });
+    await centerInViewport(surface);
+    await touchSwipe(client, surface, 110, 0);
+    await filmstrip.locator('[aria-label^="Frame 1:"][aria-current="true"]').waitFor();
+    await filmstrip.getByRole("button", { name: /^Frame 2:/ }).click();
+    showPhoto();
+    await print.locator('img[data-loaded="true"]').waitFor();
+    await surface.press("ArrowRight");
+    await filmstrip.locator('[aria-label^="Frame 3:"][aria-current="true"]').waitFor();
+    assert.ok(await surface.evaluate((node) => node === document.activeElement));
+    await centerInViewport(filmstrip);
+    await filmstrip.evaluate((node) => node.scrollTo({ left: 0, behavior: "instant" }));
+    await touchSwipe(client, filmstrip, -110, 0);
+    await page.waitForFunction(() =>
+      document.querySelector('#hackathon-photo-collection [data-lenis-prevent-horizontal]').scrollLeft > 10,
+    );
+    assert.match(await frame().getAttribute("aria-label"), /Frame 3:/);
+    assert.deepEqual(test.errors, []);
+    report.cases.push({ name, pin });
+    console.log(`${name}: touch scroll, project and photo controls, and loading states passed`);
+  } finally {
+    showPoster();
+    showPhoto();
+    await test.close();
+  }
+}
+
+async function desktopScrollCase(browser) {
+  const name = "home-desktop-scroll";
+  const test = await makePage(browser, { viewport: { width: 1024, height: 900 } });
+  try {
+    const { page } = test;
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await complete(page, name);
+    await page.locator("html.lenis").waitFor();
+    const timeline = page.getByRole("region", { name: "Journey by month" });
+    await centerInViewport(timeline);
+    assert.ok(
+      await timeline.evaluate((node) => node.scrollWidth > node.clientWidth + 10),
+      "desktop timeline has room to scroll",
+    );
+    const { x, y, width, height } = await timeline.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.wheel(180, 2);
+    await page.waitForFunction(
+      () => document.querySelector('#journey [aria-label="Journey by month"]').scrollLeft > 10,
+    );
+    const before = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 240);
+    await page.waitForFunction((start) => scrollY > start + 80, before);
+    assert.deepEqual(test.errors, []);
+    report.cases.push({ name });
+    console.log(`${name}: trackpad and wheel scroll on their intended axes`);
+  } finally {
+    await test.close();
+  }
 }
 
 async function makePage(browser, options = {}) {
@@ -1034,6 +1339,11 @@ try {
         timeout: 30000,
       });
       if (engineName === "chromium") {
+        if (wants("meter")) await meterCases(browser);
+        if (wants("home")) {
+          await homeCases(browser);
+          await desktopScrollCase(browser);
+        }
         for (const [name, width, height] of [
           ["desktop", 1440, 900],
           ["phone", 390, 844],

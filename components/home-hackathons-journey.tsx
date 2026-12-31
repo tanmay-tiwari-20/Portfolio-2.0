@@ -326,11 +326,8 @@ function ScrapbookTitle({
 
 function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
   const t = useText();
-  const [selection, setSelection] = useState<{
-    index: number;
-    preview?: string;
-  } | null>(null);
-  const index = selection?.index ?? 0;
+  const [selection, setSelection] = useState<number | null>(null);
+  const index = selection ?? 0;
   const [motionAllowed, setMotionAllowed] = useState(false);
   const [loaded, setLoaded] = useState<{ id: string; url: string } | null>(
     null,
@@ -351,16 +348,16 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
     y: number;
     gripX: number;
     gripY: number;
+    paper: boolean;
     samples: { x: number; time: number }[];
   } | null>(null);
   const holdTimer = useRef<number | undefined>(undefined);
   const heldKey = useRef<string | null>(null);
+  const dragged = useRef(false);
   const moment = moments[index];
+  const photoLoaded = loaded?.id === moment.id;
   const ready =
-    motionAllowed &&
-    !staticOnly &&
-    loaded?.id === moment.id &&
-    prepared === loaded;
+    motionAllowed && !staticOnly && photoLoaded && prepared === loaded;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -496,15 +493,9 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
   function show(next: number) {
     if (index === next) return;
     cancelPress();
-    // Reuse the chosen frame's thumbnail on the incoming image itself while
-    // it decodes. No other photograph is mounted beneath the moving paper.
-    const thumbnail = stripRef.current?.querySelectorAll("img")[next];
     setLoaded(null);
     setStaticOnly(false);
-    setSelection({
-      index: next,
-      preview: thumbnail?.naturalWidth ? thumbnail.currentSrc : undefined,
-    });
+    setSelection(next);
   }
 
   function step(offset: number) {
@@ -563,10 +554,14 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
   }
 
   function hold(event: PointerEvent<HTMLButtonElement>) {
+    if (!event.isPrimary) {
+      flatten();
+      return;
+    }
+    dragged.current = false;
     if (
-      !ready ||
-      !event.isPrimary ||
       event.button !== 0 ||
+      (!ready && (moments.length < 2 || event.pointerType === "mouse")) ||
       heldKey.current !== null ||
       printRef.current?.dataset.phase === "throwing"
     )
@@ -578,9 +573,11 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
       y: event.clientY,
       gripX: (event.clientX - rect.left) / rect.width - 0.5,
       gripY: (event.clientY - rect.top) / rect.height - 0.5,
+      paper: ready,
       samples: [{ x: event.clientX, time: event.timeStamp }],
     };
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (!ready) return;
     // Leave ordinary vertical swipes entirely to the browser.
     if (event.pointerType === "touch") {
       holdTimer.current = window.setTimeout(() => crumple(), 130);
@@ -592,10 +589,12 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
     if (active?.id !== event.pointerId) return;
     const dx = event.clientX - active.x;
     const dy = event.clientY - active.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 7) dragged.current = true;
     if (printRef.current?.dataset.phase !== "holding") {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+      if (!dragged.current) return;
       if (Math.abs(dy) >= Math.abs(dx)) return cancelPress();
     }
+    if (!active.paper || !ready) return;
     const { samples } = active;
     while (samples.length > 1 && event.timeStamp - samples[1].time > 95)
       samples.shift();
@@ -607,9 +606,20 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
     const active = press.current;
     if (active?.id !== event.pointerId) return;
     cancelPress();
-    if (printRef.current?.dataset.phase !== "holding") return;
     const dx = event.clientX - active.x;
     const dy = event.clientY - active.y;
+    const horizontalSwipe =
+      event.type === "pointerup" &&
+      event.pointerType !== "mouse" &&
+      moments.length > 1 &&
+      Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.6);
+    if (horizontalSwipe) {
+      dragged.current = true;
+      if (active.paper && ready) flick(Math.sign(dx));
+      else step(dx < 0 ? 1 : -1);
+      return;
+    }
+    if (printRef.current?.dataset.phase !== "holding") return;
     const latest = active.samples.at(-1)!;
     const recent =
       active.samples.find(({ time }) => event.timeStamp - time <= 110) ??
@@ -689,6 +699,7 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
               className={styles.paperCanvas}
               aria-hidden="true"
             />
+            <div className={styles.frame} aria-hidden="true" />
             <Image
               key={`${moment.id}:${staticOnly}`}
               ref={imageRef}
@@ -699,12 +710,8 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
               loader={printLoader}
               sizes={printSizes(moment)}
               loading={selection === null ? "lazy" : "eager"}
-              data-entering={selection !== null}
-              style={
-                !loaded && selection?.preview
-                  ? { backgroundImage: `url("${selection.preview}")` }
-                  : undefined
-              }
+              data-loaded={photoLoaded}
+              data-entering={selection !== null && photoLoaded}
               className={styles.image}
               crossOrigin={staticOnly ? undefined : "anonymous"}
               draggable={false}
@@ -743,10 +750,10 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
                 onKeyDown={(event) => {
                   const key = event.key;
                   if (
-                    key !== " " &&
-                    key !== "Enter" &&
-                    key !== "ArrowLeft" &&
-                    key !== "ArrowRight"
+                    event.altKey ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    ![" ", "Enter", "ArrowLeft", "ArrowRight"].includes(key)
                   )
                     return;
                   if (!ready && (key === " " || key === "Enter")) return;
@@ -776,7 +783,8 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
                   if (heldKey.current) flatten();
                 }}
                 onClick={(event) => {
-                  if (!ready || event.detail === 0) step(1);
+                  if (event.detail === 0 || (!ready && !dragged.current))
+                    step(1);
                 }}
               />
             )}
@@ -805,6 +813,7 @@ function PhotoStory({ moments }: { moments: ResolvedHackathonMoment[] }) {
             <div
               ref={stripRef}
               className={styles.filmstrip}
+              data-lenis-prevent-horizontal
               role="group"
               aria-label={t("Choose a hackathon photo")}
             >

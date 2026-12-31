@@ -29,7 +29,8 @@ export const PRELOADER_BOOTSTRAP = String.raw`(() => {
       // Ease toward 99 on slow loads, leaving room for the final ready event.
       const target = resourcesReady ? Math.min(100, linear)
         : linear < 82 ? linear : 99 - 17 * Math.exp((82 - linear) / 24);
-      const next = skipMotion ? 100 : Math.min(target, progress + 2);
+      // Paint the final two-digit frame even if readiness arrives between ticks.
+      const next = skipMotion ? 100 : Math.min(target, progress + 2, progress < 99 ? 99 : 100);
       if (next !== progress || bar !== previousBar) bar.style.transform = 'scaleX(' + next / 100 + ')';
       const value = Math.floor(next);
       if (value !== Math.floor(progress) || number !== previousNumber) {

@@ -47,6 +47,16 @@ When `MONGODB_URI` is configured, private session/throttle state is kept in the 
 
 After deployment, test correct/incorrect login, refresh and direct access to `/secret-admin`, a content save, and logout on the actual HTTPS domain. Local tests do not verify production environment variables, proxy routing, or live MongoDB/Cloudinary credentials. Existing cookies from the old hash-based login are invalidated by this migration. `ADMIN_PASSWORD_HASH` is no longer read and can be removed from deployment settings.
 
+### Contact form delivery
+
+1. Verify a sending domain in [Resend](https://resend.com/domains) and create an API key with sending permission.
+2. Set `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` (a plain address on the verified domain) in the server environment. Keep both unprefixed by `NEXT_PUBLIC_`. Set `CONTACT_ORIGIN` to the exact public origin if a reverse proxy changes the incoming request URL's origin.
+3. Restart or redeploy, then send a test letter from `/contact`. It should arrive at the published profile email, and replying should address the visitor. If no published profile is available, the page and endpoint use the portfolio's default public email.
+
+Without delivery settings, visitors can open their draft in an email app or copy longer letters before opening it. The site keeps drafts in the browser tab's session storage and clears them after a successful direct send or when the visitor discards one. The endpoint sends plain text through Resend and stores no letter contents in the site's database. It uses a hidden spam field and limits send attempts per client and across the site. Deployments with MongoDB share those limits via the `contact_rate_limits` collection; give the database user permission to create its expiration index. Without MongoDB, limits apply per Node process and reset on restart. At a self-hosted proxy, have the proxy set `X-Forwarded-For` from the trusted connection; the site-wide cap still applies across varying addresses.
+
+Run `npm run test:contact` to check validation, provider responses, and rate limits with a simulated provider. `scripts/contact-browser.mjs` checks desktop and mobile in Playwright. Set `CONTACT_BASE_URL` to a local instance with dummy delivery settings and optionally set `CONTACT_FALLBACK_URL` to a second instance without delivery settings. The browser script intercepts submissions.
+
 ## Theme and motion
 
 The GitHub contribution city has a daily refresh workflow at `.github/workflows/refresh-github-contributions.yml` (08:17 IST). Add the existing public-profile token as the repository Actions secret `GH_CONTRIBUTIONS_TOKEN`, and publish the workflow with the city files to `main`. It refreshes and validates the snapshot, commits only changed calendar data, and the connected Vercel Git integration deploys the new snapshot. A failed refresh leaves the last good city intact. See [the city setup report](docs/GITHUB_CONTRIBUTION_CITY.md) for one-time activation and verification.

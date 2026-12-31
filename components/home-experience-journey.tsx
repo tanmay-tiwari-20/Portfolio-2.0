@@ -310,7 +310,7 @@ const Timeline = memo(function Timeline({ destinations, now, hackshastraLogo, pr
             </div>}
             {tracks.map(({ lane, style }) => <LaneLabel key={lane} lane={lane} style={style} />)}
           </div>
-          <div ref={scroller} className={s.scroller} role="region" aria-label="Journey by month" tabIndex={0}>
+          <div ref={scroller} className={s.scroller} role="region" aria-label="Journey by month" tabIndex={0} data-lenis-prevent-horizontal>
             <div key={year ?? "all"} className={s.plot}>
               <div className={s.ruler} aria-hidden="true">
                 {months.map((month, i) => <div key={month} data-major={i === 0 || month % 12 === 0}>{monthNames[month % 12]}</div>)}

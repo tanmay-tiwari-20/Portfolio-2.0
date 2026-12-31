@@ -17,12 +17,12 @@ import styles from "./home-hero.module.css";
 const landmarks = [
   {
     tips: {
-      "hi-Latn": "India Gate · Chal, ice cream khaate hain!",
-      hi: "इंडिया गेट · चल, आइसक्रीम खाते हैं!",
-      en: "India Gate · Fancy an ice cream?",
-      es: "Puerta de la India · ¿Un helado?",
-      fr: "Porte de l’Inde · Une petite glace ?",
-      de: "India Gate · Lust auf ein Eis?",
+      "hi-Latn": "India Gate · Dilli ka gateway, entry sabki!",
+      hi: "इंडिया गेट · दिल्ली का गेटवे, एंट्री सबकी!",
+      en: "India Gate · The gateway to Delhi. No authentication required!",
+      es: "Puerta de la India · La entrada a Delhi, sin autenticación.",
+      fr: "Porte de l’Inde · L’entrée de Delhi, sans authentification.",
+      de: "India Gate · Das Tor zu Delhi, ganz ohne Anmeldung!",
     },
     sky: "#ffcb47",
     shape:
@@ -31,12 +31,12 @@ const landmarks = [
   },
   {
     tips: {
-      "hi-Latn": "Lotus Temple · Bhai, thoda shaant!",
-      hi: "कमल मंदिर · भाई, थोड़ा शांत!",
-      en: "Lotus Temple · Shh, keep it down, mate!",
-      es: "Templo del Loto · ¡Chist, bajito!",
-      fr: "Temple du Lotus · Chut, tout doux !",
-      de: "Lotustempel · Psst, etwas leiser!",
+      "hi-Latn": "Lotus Temple · Kabhi-kabhi dimaag ko bhi idle mode chahiye!",
+      hi: "कमल मंदिर · कभी-कभी दिमाग को भी आइडल मोड चाहिए!",
+      en: "Lotus Temple · Even my brain needs a peaceful runtime sometimes.",
+      es: "Templo del Loto · Hasta mi cerebro necesita un descanso.",
+      fr: "Temple du Lotus · Même mon cerveau a besoin d'une pause.",
+      de: "Lotustempel · Auch mein Gehirn braucht mal eine Pause.",
     },
     sky: "#9fdde9",
     shape:
@@ -46,12 +46,12 @@ const landmarks = [
   },
   {
     tips: {
-      "hi-Latn": "Qutub Minar · Kya height hai, yaar!",
-      hi: "कुतुब मीनार · क्या हाइट है, यार!",
-      en: "Qutub Minar · That’s tall, mate!",
-      es: "Qutub Minar · ¡Qué altura!",
-      fr: "Qutub Minar · Quelle hauteur !",
-      de: "Qutub Minar · Ganz schön hoch!",
+      "hi-Latn": "Qutub Minar · Centuries purana, par abhi bhi top-tier!",
+      hi: "कुतुब मीनार · सदियों पुराना, पर अभी भी टॉप-टियर!",
+      en: "Qutub Minar · Built different. Literally, in another century.",
+      es: "Qutub Minar · Construido diferente, desde hace siglos.",
+      fr: "Qutub Minar · Construit différemment, depuis des siècles.",
+      de: "Qutub Minar · Seit Jahrhunderten einfach anders gebaut.",
     },
     sky: "#ffb397",
     shape:
@@ -60,12 +60,12 @@ const landmarks = [
   },
   {
     tips: {
-      "hi-Latn": "Red Fort · Chal, paranthe maarte hain!",
-      hi: "लाल किला · चल, परांठे मारते हैं!",
-      en: "Red Fort · Let’s grab some parathas!",
-      es: "Fuerte Rojo · ¡Vamos por parathas!",
-      fr: "Fort Rouge · On va manger des parathas ?",
-      de: "Rotes Fort · Auf zu den Parathas!",
+      "hi-Latn": "Red Fort · OG command centre, jab terminal bhi nahi tha!",
+      hi: "लाल किला · ओजी कमांड सेंटर, जब टर्मिनल भी नहीं था!",
+      en: "Red Fort · The OG command centre. Since before command lines!",
+      es: "Fuerte Rojo · El centro de mando original.",
+      fr: "Fort Rouge · Le centre de commande original.",
+      de: "Rotes Fort · Das ursprüngliche Kommandozentrum.",
     },
     sky: "#ffbb62",
     shape:
@@ -77,26 +77,26 @@ const landmarks = [
 const developer = [
   {
     title: "AI Model Watcher",
-    text: "Oh great, which AI model just dropped now?",
+    text: "Oh great, which AI model just dropped now? ",
     icon: BrainCircuit,
   },
   {
     title: "Alignment Perfectionist",
-    text: "Looks perfectly aligned… if I tilt my head.",
+    text: "It's 2px off. I can feel it in my soul. 🧐",
     icon: AlignCenterHorizontal,
   },
-  { title: "Local Legend", text: "Works on my machine 😅", icon: Laptop },
+  { title: "Local Legend", text: "Works on my machine. Sounds like a you problem. 😅", icon: Laptop },
 ];
 const builder = [
-  { title: "Co-founder", text: "Co-founder at HackShastra", icon: UsersRound },
+  { title: "Co-founder", text: "Co-founder at HackShastra. Yes, I voluntarily chose more problems.", icon: UsersRound },
   {
     title: "Hackathon Host",
-    text: "First hackathon? Pull up a chair!",
+    text: "First hackathon? Don't worry, sleep deprivation is included.",
     icon: Armchair,
   },
   {
     title: "Team Connector",
-    text: "I know someone you should meet.",
+    text: "I know a guy. Actually, I know several. It's becoming a problem.",
     icon: Handshake,
   },
 ];

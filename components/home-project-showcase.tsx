@@ -241,7 +241,7 @@ function Souvenir({ slug }: { slug: string }) {
   }
 }
 
-// Static imports provide tiny inline placeholders and cacheable, versioned WebPs.
+// Static imports keep the WebPs versioned and cacheable.
 const posters = new Map([
   ["/exhibition/unoverse-poster.webp", unoverse],
   ["/exhibition/spools-poster.webp", spools],
@@ -263,7 +263,6 @@ function Poster({ item, active }: { item: Item; active: boolean }) {
           sizes="(max-width: 960px) 92vw, (max-width: 1920px) 60vw, 1160px"
           src={local ?? cover.url}
           unoptimized={!!local}
-          placeholder={local ? "blur" : "empty"}
           onLoad={() => setLoaded(true)}
           alt={cover.alt || item.title}
           loader={
@@ -346,17 +345,16 @@ function Player({ item }: { item: Item }) {
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            className={s.play}
-            ref={trigger}
-            aria-label={`Play ${item.title} demo: ${item.label}`}
-            onClick={() => {
-              setFailed(false);
-              setPlaying(true);
-            }}
-          >
-            <span>
+          <div className={s.play}>
+            <button
+              type="button"
+              ref={trigger}
+              aria-label={`Play ${item.title} demo: ${item.label}`}
+              onClick={() => {
+                setFailed(false);
+                setPlaying(true);
+              }}
+            >
               <Play size={15} fill="currentColor" />
               {failed ? "Retry demo" : item.label}
               {item.duration !== undefined && (
@@ -364,8 +362,8 @@ function Player({ item }: { item: Item }) {
                   {formatVideoDuration(item.duration)}
                 </time>
               )}
-            </span>
-          </button>
+            </button>
+          </div>
         ))}
       {failed && (
         <span role="status" className={s.error}>
@@ -483,8 +481,7 @@ export default function HomeProjectShowcase({
   totalProjectCount: number;
 }) {
   const [index, select] = useState(0);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const choices = useRef<HTMLDivElement>(null);
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const [blocked, setBlocked] = useState(false);
   const fullscreen = useSyncExternalStore(
@@ -506,24 +503,6 @@ export default function HomeProjectShowcase({
       className={s.exhibit}
       data-tone={active?.tone}
       aria-labelledby="selected-work-title"
-      onKeyDown={(e) => {
-        if (
-          count < 2 ||
-          e.target instanceof HTMLVideoElement ||
-          e.altKey ||
-          e.metaKey ||
-          e.ctrlKey
-        )
-          return;
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault();
-        const next =
-          (index + (e.key === "ArrowRight" ? 1 : -1) + count) % count;
-        select(next);
-        choices.current
-          ?.querySelectorAll("button")
-          [next]?.focus({ preventScroll: true });
-      }}
     >
       <div className={s.inner}>
         <header className={s.header}>
@@ -534,28 +513,7 @@ export default function HomeProjectShowcase({
           </Link>
         </header>
         {active && (
-          <article
-            className={s.stage}
-            onTouchStart={(e) => {
-              const t = e.touches[0];
-              start.current =
-                e.touches.length === 1 &&
-                !(e.target instanceof HTMLVideoElement)
-                  ? { x: t.clientX, y: t.clientY }
-                  : null;
-            }}
-            onTouchEnd={(e) => {
-              if (!start.current || count < 2) return;
-              const t = e.changedTouches[0];
-              const dx = t.clientX - start.current.x;
-              if (
-                Math.abs(dx) >
-                Math.max(55, Math.abs(t.clientY - start.current.y) * 1.6)
-              )
-                step(dx < 0 ? 1 : -1);
-              start.current = null;
-            }}
-          >
+          <article className={s.stage}>
             <div className={s.title}>
               <span>
                 {number(index + 1)} / {number(count)} <b /> {active.year}
@@ -574,7 +532,37 @@ export default function HomeProjectShowcase({
               </Link>
             </div>
             <div className={s.visual}>
-              <div className={s.screen} ref={screen}>
+              <div
+                className={s.screen}
+                ref={screen}
+                onPointerDown={(e) => {
+                  start.current = null;
+                  if (
+                    count < 2 ||
+                    expanded ||
+                    !e.isPrimary ||
+                    e.button !== 0 ||
+                    e.pointerType === "mouse" ||
+                    (e.target instanceof Element &&
+                      e.target.closest("button, video"))
+                  )
+                    return;
+                  start.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+                }}
+                onPointerCancel={() => {
+                  start.current = null;
+                }}
+                onPointerUp={(e) => {
+                  const origin = start.current;
+                  start.current = null;
+                  if (origin?.id !== e.pointerId) return;
+                  const dx = e.clientX - origin.x;
+                  const dy = e.clientY - origin.y;
+                  if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.6)) {
+                    step(dx < 0 ? 1 : -1);
+                  }
+                }}
+              >
                 {projects.map((item) => (
                   <Poster
                     key={item.id + item.cover.url}
@@ -647,9 +635,26 @@ export default function HomeProjectShowcase({
           <div className={s.controls}>
             <div
               className={s.index}
-              ref={choices}
               role="group"
               aria-label="Select a project"
+              onKeyDown={(e) => {
+                if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                 const buttons = Array.from(
+                   e.currentTarget.querySelectorAll("button"),
+                 );
+                const current = buttons.indexOf(e.target as HTMLButtonElement);
+                if (current === -1) return;
+                 const next = {
+                   Home: 0,
+                   End: count - 1,
+                   ArrowLeft: (current - 1 + count) % count,
+                   ArrowRight: (current + 1) % count,
+                 }[e.key];
+                 if (next === undefined) return;
+                e.preventDefault();
+                select(next);
+                buttons[next]?.focus({ preventScroll: true });
+              }}
             >
               {projects.map((item, i) => (
                 <button

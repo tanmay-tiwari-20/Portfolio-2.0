@@ -164,6 +164,10 @@
   justify-content: space-between;
   font: 700 clamp(16px, 4.8vw, 23px)/1.2 var(--display);
   letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.meterLabel {
+  flex: none;
 }
 .track {
   margin-top: 12px;
@@ -181,11 +185,20 @@
   transform: scaleX(0);
 }
 .counter {
+  display: grid;
+  flex: none;
   color: #ffd466;
   font-variant-numeric: tabular-nums;
   text-align: right;
   font-size: 1.3em;
   letter-spacing: -0.03em;
+}
+.counter > span {
+  grid-area: 1 / 1;
+}
+.counterSizer {
+  /* Reserve three digits in both the live cover and the frozen snapshot. */
+  visibility: hidden;
 }
 .caption,
 .stamp {

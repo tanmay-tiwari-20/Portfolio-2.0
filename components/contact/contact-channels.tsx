@@ -1,6 +1,6 @@
 "use client";
 
-import { T, useText } from "@/components/site-language";
+import { useText } from "@/components/site-language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import {
@@ -21,6 +21,7 @@ import {
   FaLink,
 } from "react-icons/fa6";
 import type { ContactLink, ContactPlatform } from "@/lib/contact-links";
+import { contactMailto } from "@/lib/contact-letter";
 
 const icons = {
   github: FaGithub,
@@ -79,27 +80,29 @@ export default function ContactChannels({
     <>
       {email && (
         <div className="contact-email-block">
-          <p className="contact-small-label"><T>DROP ME A LINE</T></p>
-          <p className="contact-email-address">
-            {email.split("@")[0]}
-            <wbr />@{email.split("@").slice(1).join("@")}
-          </p>
           <div className="contact-email-actions">
             <a
-              className="contact-email-button"
-              href={`mailto:${email}`}
+              className="contact-email-address"
+              href={contactMailto(email)}
               data-contact-action
             >
-              <Mail size={18} aria-hidden="true" />
-              <span><T>Say hello</T></span>
-              <ArrowUpRight size={19} data-contact-arrow aria-hidden="true" />
+              <Mail size={16} aria-hidden="true" />
+              <span>
+                {email.split("@")[0]}
+                <wbr />@{email.split("@").slice(1).join("@")}
+              </span>
+              <ArrowUpRight size={14} data-contact-arrow aria-hidden="true" />
             </a>
             <button
               type="button"
               className="contact-copy"
               onClick={copyEmail}
-              aria-label={t(copyState === "copied" ? "Email copied" : "Copy email address")}
-              title={t(copyState === "copied" ? "Email copied" : "Copy email address")}
+              aria-label={t(
+                copyState === "copied" ? "Email copied" : "Copy email address",
+              )}
+              title={t(
+                copyState === "copied" ? "Email copied" : "Copy email address",
+              )}
             >
               {copyState === "copied" ? (
                 <Check size={18} aria-hidden="true" />
@@ -118,11 +121,7 @@ export default function ContactChannels({
         </div>
       )}
       {socials.length > 0 && (
-        <nav
-          className="contact-socials"
-          aria-label="Connect with me on social platforms"
-        >
-          <p className="contact-small-label"><T>Elsewhere</T></p>
+        <nav className="contact-socials" aria-label={t("Elsewhere")}>
           <div className="contact-social-list">
             {socials.map(({ platform, label, href }) => {
               const Icon = icons[platform];

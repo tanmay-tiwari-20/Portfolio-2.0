@@ -209,6 +209,7 @@
   aspect-ratio: var(--ratio);
   rotate: -2deg;
 }
+.frame,
 .image,
 .photoHit {
   position: absolute;
@@ -216,16 +217,26 @@
   width: 100%;
   height: 100%;
 }
+.frame,
 .image {
   pointer-events: none;
-  object-fit: cover;
   border: clamp(6px, 0.8vw, 12px) solid white;
   border-radius: 3px;
+}
+.frame {
   outline: 1.5px solid var(--ink);
-  background: #f1e9e2 center / cover no-repeat;
+  background: #f1e9e2;
   box-shadow:
     0 4px var(--ink),
     0 16px 22px -12px #43261f38;
+}
+.image {
+  object-fit: cover;
+}
+@media (scripting: enabled) {
+  .image[data-loaded="false"] {
+    opacity: 0;
+  }
 }
 .photoHit {
   border-radius: 4px;
@@ -254,7 +265,7 @@
 [data-paper-ready="true"] .paperCanvas[data-active] {
   visibility: visible;
 }
-[data-paper-ready="true"] .paperCanvas[data-active] + .image {
+[data-paper-ready="true"] .paperCanvas[data-active] ~ :is(.frame, .image) {
   visibility: hidden;
 }
 
@@ -523,8 +534,7 @@
   }
   @keyframes arrive {
     from {
-      opacity: 0.55;
-      transform: translateY(9px) scale(0.968) rotate(1.5deg);
+      opacity: 0;
     }
   }
   .photoNav button,

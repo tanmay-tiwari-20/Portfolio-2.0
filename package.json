@@ -16,7 +16,8 @@
     "format:check": "prettier --check .",
     "test:auth": "tsx --test scripts/admin-auth.test.ts",
     "audit:seo": "node scripts/seo-audit.mjs",
-    "test:seo": "tsx --test scripts/seo.test.ts scripts/image-delivery.test.ts"
+    "test:seo": "tsx --test scripts/seo.test.ts scripts/image-delivery.test.ts",
+    "test:contact": "tsx --test scripts/contact.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -299,4 +299,10 @@
     min-height: 100dvh;
     padding-block: 7svh;
   }
+
+  @media (pointer: coarse) {
+    .intro {
+      --pin-distance: 125svh;
+    }
+  }
 }

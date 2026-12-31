@@ -99,6 +99,10 @@ const shorthandFallbacks: Record<string, readonly string[]> = {
   flex: ["flex-grow", "flex-shrink", "flex-basis"],
   "grid-column": ["grid-column-start", "grid-column-end"],
   "grid-row": ["grid-row-start", "grid-row-end"],
+  "font-variant": [
+    "font-variant-ligatures", "font-variant-caps", "font-variant-numeric",
+    "font-variant-east-asian", "font-variant-alternates", "font-variant-position",
+  ],
   gap: ["row-gap", "column-gap"],
   background: ["background-color", "background-image", "background-position", "background-size", "background-repeat", "background-origin", "background-clip", "background-attachment"],
 };
