@@ -3,12 +3,52 @@ import test from "node:test";
 import sourceEvents from "../data/community-events.json";
 import { hackshastraEvents } from "../data/hackshastra";
 import { resolveHackShastraEvents } from "../lib/hackshastra-content";
+import {
+  homeStoryCaption,
+  resolveHackShastraImages,
+} from "../lib/hackshastra-images";
 import { eventSchema, type CommunityEvent } from "../lib/validators/schemas";
 
 const seed = sourceEvents.map((event) => eventSchema.parse(event));
 const firstHackathon = seed.find((event) => event.id === "event-01")!;
 const grandHack = seed.find((event) => event.title === "Grand Hack IPEC")!;
 const orientation = seed.find((event) => event.title.startsWith("HI-O:"))!;
+
+test("home captions follow confirmed assets without changing shared badges or naming replacements", () => {
+  const { storyPhotos, boardMoments } = resolveHackShastraImages();
+  const [first, second] = storyPhotos;
+  const replacement = { ...first, url: boardMoments[0].url };
+  const configured = resolveHackShastraImages({
+    storyPhotos: [
+      replacement,
+      { ...second, url: first.url },
+      { ...first, url: second.url },
+    ],
+  });
+  assert.deepEqual(configured.storyPhotos.map(homeStoryCaption), [
+    first.label,
+    "SnowHackIPEC · Ghaziabad",
+    "HackShastra 1.0 · Gurugram",
+  ]);
+  assert.equal(
+    homeStoryCaption({ ...replacement, label: "Campus meetup" }),
+    "Campus meetup",
+  );
+  assert.equal(
+    homeStoryCaption({ ...replacement, label: homeStoryCaption(first) }),
+    "HackShastra community",
+  );
+  assert.equal(
+    homeStoryCaption({ ...second, label: homeStoryCaption(first) }),
+    "HackShastra 1.0 · Gurugram",
+  );
+  assert.equal(
+    homeStoryCaption({ ...replacement, label: "" }),
+    "HackShastra community",
+  );
+  assert.equal(first.label, "BUILT TOGETHER");
+  assert.equal(second.label, "MILESTONES, TOGETHER");
+});
 
 function newEvent(overrides: Partial<CommunityEvent> = {}): CommunityEvent {
   return {

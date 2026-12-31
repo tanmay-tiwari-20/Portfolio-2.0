@@ -1,16 +1,12 @@
 "use client";
 
+import { createFooterBands } from "@/components/animations/footer-bands";
+import { observeInView } from "@/components/animations/observe-in-view";
 import { T, useText } from "@/components/site-language";
 import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUp, ArrowUpRight, Pause, Play } from "lucide-react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cloudinaryLoader, getOptimizedUrl } from "@/lib/cloudinary/urls";
 import {
   isLightHexColor,
@@ -26,9 +22,83 @@ const defaultRows = [
   ["MAKE AN", "IMPACT"],
   ["LEARN BY", "BUILDING"],
 ];
-const facesPerPhrase = 16;
-const faceCount = facesPerPhrase * 3;
-const sliceWidth = 80;
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
+function trackPortrait(frame: HTMLSpanElement, card: HTMLSpanElement) {
+  const motion = matchMedia(reducedMotion);
+  let pointer: { x: number; y: number } | null = null;
+  let targetX = 0;
+  let targetY = 0;
+  let x = 0;
+  let y = 0;
+  let lastTime = 0;
+  let raf = 0;
+
+  function update(now: number) {
+    raf = 0;
+    if (pointer) {
+      // Measure the stationary frame, once per rendered frame when input changes.
+      const { left, top, width, height } = frame.getBoundingClientRect();
+      const normalize = (value: number) =>
+        Math.max(-0.5, Math.min(0.5, value - 0.5));
+      targetX = -normalize((pointer.y - top) / height) * 14;
+      targetY = normalize((pointer.x - left) / width) * 18;
+      frame.toggleAttribute("data-tilting", true);
+      pointer = null;
+    }
+    const dt = lastTime ? Math.min(now - lastTime, 50) : 16;
+    const blend = 1 - Math.exp(-dt / 85);
+    x += (targetX - x) * blend;
+    y += (targetY - y) * blend;
+    const settled = Math.abs(targetX - x) + Math.abs(targetY - y) < 0.035;
+    if (settled) {
+      x = targetX;
+      y = targetY;
+    }
+    if (x || y)
+      card.style.transform = `perspective(900px) rotateX(${x}deg) rotateY(${y}deg)`;
+    else card.style.removeProperty("transform");
+    lastTime = settled ? 0 : now;
+    if (!settled) schedule();
+  }
+
+  function schedule() {
+    if (!raf && !motion.matches) raf = requestAnimationFrame(update);
+  }
+
+  function move(event: PointerEvent) {
+    if (event.pointerType === "touch" || motion.matches) return;
+    pointer = { x: event.clientX, y: event.clientY };
+    schedule();
+  }
+
+  function leave() {
+    frame.removeAttribute("data-tilting");
+    pointer = null;
+    targetX = targetY = 0;
+    if (raf || x || y) schedule();
+  }
+
+  function reset() {
+    cancelAnimationFrame(raf);
+    frame.removeAttribute("data-tilting");
+    pointer = null;
+    raf = lastTime = targetX = targetY = x = y = 0;
+    card.style.removeProperty("transform");
+  }
+
+  frame.addEventListener("pointermove", move, { passive: true });
+  frame.addEventListener("pointerleave", leave);
+  frame.addEventListener("pointercancel", leave);
+  motion.addEventListener("change", reset);
+  return () => {
+    frame.removeEventListener("pointermove", move);
+    frame.removeEventListener("pointerleave", leave);
+    frame.removeEventListener("pointercancel", leave);
+    motion.removeEventListener("change", reset);
+    reset();
+  };
+}
 
 function portraitLoader({ src, width }: ImageLoaderProps) {
   return getOptimizedUrl(src, width, Math.round(width * 1.25));
@@ -51,160 +121,162 @@ export default function CinematicFooter({
   });
   const [paused, setPaused] = useState(false);
   const t = useText();
-  const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLSpanElement>(null);
-  const colorReveal = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLSpanElement>(null);
   const lettering = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const bands = useRef<ReturnType<typeof createFooterBands>>(undefined);
   const textTransition = useRef<Animation | null>(null);
+  const pendingSlide = useRef<symbol | null>(null);
   const hasGallery = images.length > 1;
   const portrait = images[active] ?? images[0];
   const defaults = defaultRows[active % defaultRows.length];
-  const rows = [
-    portrait?.topText || defaults[0],
-    portrait?.bottomText || defaults[1],
-  ];
+  const topText = portrait?.topText || defaults[0];
+  const bottomText = portrait?.bottomText || defaults[1];
+  const rows = [topText, bottomText];
   const hasDistinctText =
     active > 0 || Boolean(portrait?.topText || portrait?.bottomText);
-  const slideBackgrounds = images.map((image, index) =>
-    resolveHomeFooterBackground(image.backgroundColor, index),
+  const activeBackground = resolveHomeFooterBackground(
+    portrait?.backgroundColor,
+    active,
   );
-  const activeBackground =
-    slideBackgrounds[active] ?? resolveHomeFooterBackground(undefined, active);
   const previousBackground =
     previous >= 0
-      ? (slideBackgrounds[previous] ??
-        resolveHomeFooterBackground(undefined, previous))
+      ? resolveHomeFooterBackground(images[previous]?.backgroundColor, previous)
       : activeBackground;
 
-  useEffect(() => {
+  // Changing the mask or pausing the rings doesn't change any image URLs.
+  const slides = useMemo(
+    () =>
+      images.map((image, index) => (
+        <Image
+          key={index}
+          loader={
+            image.fit === "contain" || image.position
+              ? cloudinaryLoader
+              : portraitLoader
+          }
+          src={image.url}
+          alt={images.length === 1 ? image.alt : ""}
+          fill
+          sizes="(max-width: 640px) 46vw, (max-width: 1600px) 22vw, 352px"
+          style={{ objectFit: image.fit, objectPosition: image.position }}
+          data-footer-photo={index}
+        />
+      )),
+    [images],
+  );
+
+  useLayoutEffect(() => {
     const element = stage.current;
-    if (!element) return;
-
-    // The first face sits straight back; its projected width must shrink.
-    const face = element.querySelector<HTMLElement>("[data-footer-ring] > div");
-    if (
-      face?.offsetWidth &&
-      face.getBoundingClientRect().width < face.offsetWidth * 0.9
-    ) {
-      element.setAttribute("data-3d-bands", "");
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      element.toggleAttribute("data-in-view", entry.isIntersecting);
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
+    if (!element || !canvas.current) return;
+    const motion = matchMedia(reducedMotion);
+    const renderer = createFooterBands(canvas.current, element, motion);
+    bands.current = renderer;
+    const stopObserving = observeInView(element, renderer?.sync);
+    function stopMotion() {
+      if (!motion.matches) return;
       textTransition.current?.cancel();
+      setSlide(({ active }) => ({ active, previous: -1 }));
+    }
+    motion.addEventListener("change", stopMotion);
+    return () => {
+      stopObserving?.();
+      renderer?.dispose();
+      bands.current = undefined;
+      motion.removeEventListener("change", stopMotion);
+      textTransition.current?.cancel();
+      pendingSlide.current = null;
     };
   }, []);
 
-  function nextImage() {
-    if (
-      textTransition.current?.playState === "running" ||
-      colorReveal.current
-        ?.getAnimations()
-        .some(({ playState }) => playState === "running")
-    ) {
+  useLayoutEffect(() => {
+    bands.current?.setText(topText, bottomText);
+  }, [topText, bottomText, activeBackground]);
+
+  useLayoutEffect(() => {
+    bands.current?.sync();
+  }, [paused]);
+
+  useEffect(() => {
+    if (frame.current && card.current)
+      return trackPortrait(frame.current, card.current);
+  }, [hasGallery]);
+
+  useLayoutEffect(() => {
+    pendingSlide.current = null;
+    textTransition.current?.cancel();
+    textTransition.current = null;
+
+    // The new words are in the DOM now, and the ring keeps the same rotation.
+    if (previous >= 0 && lettering.current) {
+      textTransition.current = lettering.current.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 460, delay: 65, easing: "ease-out", fill: "backwards" },
+      );
+    }
+  }, [active, previous]);
+
+  async function nextImage() {
+    if (!hasGallery || !card.current || pendingSlide.current || previous >= 0)
       return;
-    }
-
-    const advance = () => {
-      setSlide(({ active }) => ({
-        active: (active + 1) % images.length,
-        previous: active,
-      }));
-    };
-    const element = lettering.current;
-    if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      advance();
-      return;
-    }
-
-    const surface = panel.current;
-    const portraitFrame = frame.current;
-    if (surface && portraitFrame) {
-      const bounds = surface.getBoundingClientRect();
-      const photo = portraitFrame.getBoundingClientRect();
-      const x = (photo.left + photo.width / 2 - bounds.left) / bounds.width;
-      const y = (photo.top + photo.height / 2 - bounds.top) / bounds.height;
-      surface.style.setProperty("--reveal-origin", `${x * 100}% ${y * 100}%`);
-    }
-
-    const fadeOut = element.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 105,
-      easing: "ease-in",
-      fill: "forwards",
-    });
-    textTransition.current = fadeOut;
-    void fadeOut.finished.then(
-      () => {
-        advance();
-        textTransition.current = element.animate(
-          [{ opacity: 0 }, { opacity: 1 }],
-          {
-            duration: 485,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          },
-        );
-        fadeOut.cancel();
-      },
-      () => undefined,
+    const request = Symbol();
+    pendingSlide.current = request;
+    const photos = card.current.querySelectorAll<HTMLImageElement>(
+      "[data-footer-photo]",
     );
-  }
-
-  function tiltPortrait(event: PointerEvent<HTMLSpanElement>) {
-    if (
-      event.pointerType === "touch" ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    let next = active;
+    // Keep the current slide in place until a usable photo is ready.
+    for (let step = 1; step < photos.length; step++) {
+      const index = (active + step) % photos.length;
+      const photo = photos[index];
+      photo.loading = "eager";
+      try {
+        await photo.decode();
+        next = index;
+        break;
+      } catch {
+        if (pendingSlide.current !== request) return;
+      }
+    }
+    if (pendingSlide.current !== request) return;
+    if (next === active) {
+      pendingSlide.current = null;
       return;
     }
-    const target = event.currentTarget;
-    const { left, top, width, height } = target.getBoundingClientRect();
-    const x = (event.clientX - left) / width - 0.5;
-    const y = (event.clientY - top) / height - 0.5;
-    target.style.setProperty("--tilt-x", `${-y * 20}deg`);
-    target.style.setProperty("--tilt-y", `${x * 24}deg`);
-    target.setAttribute("data-tilting", "");
-  }
 
-  function resetTilt(event: PointerEvent<HTMLSpanElement>) {
-    const target = event.currentTarget;
-    target.style.removeProperty("--tilt-x");
-    target.style.removeProperty("--tilt-y");
-    target.removeAttribute("data-tilting");
+    const motion = matchMedia(reducedMotion);
+    if (lettering.current && !motion.matches) {
+      const fadeOut = lettering.current.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        {
+          duration: 165,
+          easing: "ease-in-out",
+          fill: "forwards",
+        },
+      );
+      textTransition.current = fadeOut;
+      await fadeOut.finished.catch(() => {});
+    }
+    if (pendingSlide.current === request) {
+      setSlide({ active: next, previous: motion.matches ? -1 : active });
+    }
   }
 
   const photos = (
-    <span
-      className={styles.portraitFrame}
-      data-footer-portrait
-      ref={frame}
-      onPointerMove={tiltPortrait}
-      onPointerLeave={resetTilt}
-      onPointerCancel={resetTilt}
-    >
-      <span className={styles.photos} data-footer-card>
-        {images.map((image, index) => (
-          <Image
+    <span className={styles.portraitFrame} data-footer-portrait ref={frame}>
+      <span className={styles.photos} data-footer-card ref={card}>
+        {slides.map((image, index) => (
+          <span
             key={index}
-            loader={
-              image.fit === "contain" || image.position
-                ? cloudinaryLoader
-                : portraitLoader
-            }
-            src={image.url}
-            alt={index === active && !hasGallery ? image.alt : ""}
-            fill
-            sizes="(max-width: 640px) 46vw, (max-width: 1600px) 22vw, 352px"
             className={styles.photo}
-            style={{ objectFit: image.fit, objectPosition: image.position }}
             data-current={index === active}
             data-previous={index === previous}
-            data-wipe={index === active && previous >= 0}
-          />
+            data-entering={index === active && previous >= 0}
+          >
+            {image}
+          </span>
         ))}
       </span>
     </span>
@@ -214,19 +286,13 @@ export default function CinematicFooter({
     <footer
       aria-labelledby="home-footer-title"
       className={styles.footer}
+      style={{ backgroundColor: previousBackground }}
       data-cinematic-footer
     >
       <div
         className={styles.panel}
         data-light-bg={isLightHexColor(activeBackground) ? "true" : undefined}
-        style={
-          {
-            "--footer-background":
-              previous < 0 ? activeBackground : previousBackground,
-          } as CSSProperties
-        }
         data-footer-plane
-        ref={panel}
       >
         {previous >= 0 && (
           <div
@@ -234,7 +300,7 @@ export default function CinematicFooter({
             className={styles.colorReveal}
             data-footer-background
             key={active}
-            ref={colorReveal}
+            onAnimationEnd={() => setSlide({ active, previous: -1 })}
             style={{ backgroundColor: activeBackground }}
           />
         )}
@@ -253,47 +319,7 @@ export default function CinematicFooter({
             aria-hidden="true"
             ref={lettering}
           >
-            <svg className={styles.definitions} width="0" height="0">
-              <defs>
-                {rows.map((phrase, row) => (
-                  <text
-                    key={row}
-                    id={`home-footer-phrase-${row}`}
-                    data-footer-text
-                    fill="currentColor"
-                    x="12"
-                    y="96"
-                    fontSize="130"
-                    textLength={sliceWidth * facesPerPhrase - 48}
-                    lengthAdjust="spacingAndGlyphs"
-                  >
-                    {`${phrase.toUpperCase()} •`}
-                  </text>
-                ))}
-              </defs>
-            </svg>
-            {rows.map((_, row) => (
-              <div className={styles.ring} data-footer-ring key={row}>
-                {Array.from({ length: faceCount }, (_, face) => (
-                  <div
-                    className={styles.face}
-                    key={face}
-                    style={
-                      {
-                        "--angle": `${(face * -360) / faceCount}deg`,
-                      } as CSSProperties
-                    }
-                  >
-                    <svg
-                      viewBox={`${(face % facesPerPhrase) * sliceWidth} 0 ${sliceWidth} 100`}
-                      preserveAspectRatio="none"
-                    >
-                      <use href={`#home-footer-phrase-${row}`} />
-                    </svg>
-                  </div>
-                ))}
-              </div>
-            ))}
+            <canvas className={styles.curvedBands} ref={canvas} />
             <div className={styles.flatBands}>
               {rows.map((phrase, row) => (
                 <div className={styles.flatTrack} key={row}>
@@ -368,7 +394,9 @@ export default function CinematicFooter({
             <button
               type="button"
               className={styles.motion}
-              aria-label={paused ? "Play text rotation" : "Pause text rotation"}
+              aria-label={t(
+                paused ? "Play text rotation" : "Pause text rotation",
+              )}
               title={t(paused ? "Play text rotation" : "Pause text rotation")}
               onClick={() => setPaused(!paused)}
             >
@@ -384,7 +412,9 @@ export default function CinematicFooter({
               aria-label={t("Back to top")}
               title={t("Back to top")}
             >
-              <span className={styles.topLabel}><T>Back to top</T></span>
+              <span className={styles.topLabel}>
+                <T>Back to top</T>
+              </span>
               <ArrowUp size={16} aria-hidden="true" />
             </a>
           </div>

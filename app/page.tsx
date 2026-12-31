@@ -17,11 +17,16 @@ import HomeHackathonsJourney from "@/components/home-hackathons-journey";
 import CinematicFooter from "@/components/cinematic-footer";
 import footerStyles from "@/components/cinematic-footer.module.css";
 import { resolveHackathonMoments } from "@/lib/hackathon-moments";
-import { resolveHackShastraImages } from "@/lib/hackshastra-images";
+import { getHackathonIcon, safeHackathonLink } from "@/lib/hackathons-content";
+import { resolveHackShastraEvents } from "@/lib/hackshastra-content";
+import {
+  homeStoryCaption,
+  resolveHackShastraImages,
+} from "@/lib/hackshastra-images";
 import {
   DEFAULT_PORTRAIT,
-  homePortrait,
   homeFooterDefaults,
+  homePortrait,
   withProjectImages,
 } from "@/lib/page-images";
 import { exhibitionItem } from "@/lib/exhibition";
@@ -51,9 +56,14 @@ export default async function Home() {
     settings?.homeImages,
     "selected",
   );
-  const hackathonStoryEvents = hackathons
-    .filter((event) => event.role === "Judge" || event.role === "Mentor")
-    .map(({ id, name, role, link }) => ({ id, name, role, link }));
+  const hackathonStoryEvents = hackathons.map((event) => ({
+    id: event.id,
+    name: event.name,
+    role: event.role,
+    date: event.date,
+    link: safeHackathonLink(event.link),
+    icon: getHackathonIcon(event),
+  }));
   const fullName = (person?.name || "Tanmay Tiwari").trim() || "Tanmay Tiwari";
   const defaultPortrait = person?.avatar ?? {
     ...DEFAULT_PORTRAIT,
@@ -62,6 +72,7 @@ export default async function Home() {
   const portrait = homePortrait(
     settings?.homeImages?.portrait ?? defaultPortrait,
   );
+  const email = person?.email || "workwithtakneekitanmay@gmail.com";
   const footerImages = settings?.homeFooterImages;
   const hackathonMoments = resolveHackathonMoments(
     settings?.homeHackathonMoments ?? settings?.hackathonMoments,
@@ -103,7 +114,7 @@ export default async function Home() {
           <HeroPortrait
             technologies={heroTechnologies()}
             fullName={fullName}
-            email={person?.email || "workwithtakneekitanmay@gmail.com"}
+            email={email}
             imageAlt={portrait.alt || `Portrait of ${fullName}`}
             imageSrc={portrait.url}
           />
@@ -131,15 +142,19 @@ export default async function Home() {
       />
 
       <HomeHackShastraStory
-        founderName={person?.name || "Tanmay Tiwari"}
+        founderName={fullName}
+        eventCount={resolveHackShastraEvents(events).length}
         logo={hackshastraImages.logo}
-        storyPhotos={hackshastraImages.storyPhotos}
+        storyPhotos={hackshastraImages.storyPhotos.map((photo) => ({
+          ...photo,
+          label: homeStoryCaption(photo),
+        }))}
       />
 
       <div className={footerStyles.handoff}>
         <HomeHackathonsJourney
           events={hackathonStoryEvents}
-          email={person?.email || "workwithtakneekitanmay@gmail.com"}
+          email={email}
           moments={hackathonMoments}
         />
         <CinematicFooter

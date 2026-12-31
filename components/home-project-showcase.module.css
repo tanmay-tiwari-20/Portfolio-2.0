@@ -795,7 +795,7 @@
   font-size: 11px;
   opacity: 0.74;
 }
-.play:hover span {
+:global(html:not(.lenis-scrolling)) .play:hover span {
   transform: scale(1.05);
 }
 .play:focus-visible {
@@ -855,7 +855,9 @@
   translate: 0 -50%;
   font-size: 12px;
 }
-.index button:is(:hover, [aria-pressed="true"]) .thumb {
+/* A stationary cursor sweeps the thumbnail filters as Journey scrolls in. */
+:global(html:not(.lenis-scrolling)) .index button:hover .thumb,
+.index button[aria-pressed="true"] .thumb {
   opacity: 1;
   filter: none;
   transform: translateY(-3px);
@@ -871,7 +873,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.index button:is(:hover, [aria-pressed="true"]) {
+:global(html:not(.lenis-scrolling)) .index button:hover,
+.index button[aria-pressed="true"] {
   color: white;
 }
 .index button[aria-pressed="true"] span {

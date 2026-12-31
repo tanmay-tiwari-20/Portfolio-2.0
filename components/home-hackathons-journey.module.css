@@ -1,0 +1,643 @@
+.journey {
+  --ink: var(--theme-dark-900);
+  --paper: var(--theme-paper);
+  --accent: var(--theme-red-dark);
+  --gold: #ffda86;
+  --muted: #5d5250;
+  --rule: #27161330;
+  --spring: cubic-bezier(0.25, 1.48, 0.52, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--paper);
+  color: var(--ink);
+  scroll-margin-top: 54px;
+}
+
+.inner {
+  width: min(90%, 1280px);
+  margin-inline: auto;
+  padding-block: clamp(64px, 9svh, 116px) clamp(52px, 7svh, 90px);
+}
+
+.title {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em 0.27em;
+  text-align: center;
+  font: 800 clamp(44px, 5.4vw, 81px) / 1.08 var(--display);
+  letter-spacing: -0.04em;
+}
+.lead {
+  white-space: nowrap;
+  word-spacing: 0.08em;
+}
+.badgeGroup {
+  position: relative;
+}
+.titleAction {
+  display: flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sticker {
+  padding: 0.07em 0.48em 0.17em 0.35em;
+  border: max(1.5px, 0.027em) solid var(--ink);
+  border-radius: 2em;
+  background: linear-gradient(#fc5e50, #c62d2a 80%);
+  box-shadow:
+    0 0.065em var(--ink),
+    inset 0 0.04em 0.12em #ffffff45;
+  color: white;
+  rotate: -4deg;
+}
+.camera {
+  position: relative;
+  width: 1.34em;
+  margin: 0.16em 0.1em 0 -0.25em;
+  rotate: 12deg;
+}
+.camera > svg {
+  position: relative;
+  width: 100%;
+}
+.camera .rays {
+  position: absolute;
+  top: -36%;
+  right: -22%;
+  width: 35%;
+  rotate: -12deg;
+  transform-origin: bottom left;
+}
+.lens {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.snapshot {
+  position: absolute;
+  bottom: 64%;
+  left: 16%;
+  width: 68%;
+  aspect-ratio: 1;
+  padding: 4% 4% 13%;
+  border: max(1px, 0.024em) solid var(--ink);
+  border-radius: 0.05em;
+  background: white;
+  rotate: -9deg;
+}
+.snapshot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shuffleNote {
+  position: absolute;
+  right: 1.7em;
+  top: calc(100% + 0.24em);
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  white-space: nowrap;
+  font-size: clamp(24px, 2.18vw, 34px);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1;
+  rotate: -5deg;
+}
+.shuffleNote svg {
+  width: 1.85em;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: 0 -10%;
+}
+/* Keep the vowel marks of the Devanagari fallback font inside the badge. */
+.title:lang(hi) .sticker {
+  padding-block: 0.23em 0.12em;
+  letter-spacing: normal;
+}
+.title:lang(hi) .shuffleNote {
+  top: calc(100% + 0.55em);
+  font-size: clamp(16px, 1.6vw, 26px);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  gap: clamp(64px, 8svh, 90px) clamp(36px, 5.3vw, 80px);
+  align-items: start;
+}
+.story,
+.events {
+  min-width: 0;
+}
+.title + .events {
+  grid-column: 1 / -1;
+  width: min(100%, 680px);
+  margin-inline: auto;
+}
+.photoHeader,
+.photoNav,
+.indexFooter,
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.photoHeader {
+  min-height: 42px;
+  padding-inline: 5% 3%;
+}
+.instructions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(25px, 2.1vw, 34px);
+  line-height: 1;
+  rotate: -3deg;
+}
+.instructions svg {
+  flex: none;
+  width: 1.65em;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  translate: 0 28%;
+}
+.frameCounter,
+.count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+.frameCounter {
+  font: 700 16px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  rotate: 3deg;
+}
+.frameCounter i {
+  color: var(--theme-red);
+  font-style: normal;
+  margin: 0 2px;
+}
+
+/* Keep the area clear when the only print is picked up. */
+.stage {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  position: relative;
+  aspect-ratio: 1.66;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  isolation: isolate;
+  user-select: none;
+}
+.print {
+  position: relative;
+  width: min(95cqw, calc(91cqh * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  rotate: -2deg;
+}
+.image,
+.photoHit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.image {
+  pointer-events: none;
+  object-fit: cover;
+  border: clamp(6px, 0.8vw, 12px) solid white;
+  border-radius: 3px;
+  outline: 1.5px solid var(--ink);
+  background: #f1e9e2 center / cover no-repeat;
+  box-shadow:
+    0 4px var(--ink),
+    0 16px 22px -12px #43261f38;
+}
+.photoHit {
+  border-radius: 4px;
+  background: transparent;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-paper-ready="true"] .photoHit {
+  cursor: grab;
+}
+.print[data-phase="holding"] .photoHit {
+  cursor: grabbing;
+}
+.paperCanvas {
+  /* Cover the stage, its 12px clip margin and the print's 2° tilt. */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: calc(100cqw + 4cqh + 24px);
+  height: calc(100cqh + 4cqw + 24px);
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-paper-ready="true"] .paperCanvas[data-active] {
+  visibility: visible;
+}
+[data-paper-ready="true"] .paperCanvas[data-active] + .image {
+  visibility: hidden;
+}
+
+.photoNav {
+  justify-content: center;
+  margin-block: 8px 14px;
+  gap: clamp(8px, 1.35vw, 22px);
+}
+.filmstrip {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  gap: 9px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 10px 5px;
+}
+.filmstrip button {
+  flex: 0 0 clamp(48px, 4.1vw, 60px);
+  height: clamp(44px, 3.3vw, 50px);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1.5px solid #39211d85;
+  background: white;
+}
+.filmstrip img {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.filmstrip button[aria-current="true"] {
+  background: var(--gold);
+  box-shadow: 0 3px var(--ink);
+  border-color: var(--ink);
+  transform: translateY(-3px) rotate(-5deg);
+}
+.captions {
+  display: grid;
+  max-width: 60ch;
+  margin-inline: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.captions > div {
+  grid-area: 1 / 1;
+}
+.captions > [aria-hidden="true"] {
+  visibility: hidden;
+}
+.captions h3,
+.indexHeader h3,
+.invite h3 {
+  font: 750 clamp(24px, 2.4vw, 36px)/1.18 var(--display);
+  letter-spacing: -0.046em;
+  text-wrap: balance;
+}
+.captions h3 {
+  font-size: clamp(20px, 1.85vw, 27px);
+}
+.captions p {
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.52;
+  text-wrap: pretty;
+}
+
+.events {
+  padding-top: 9px;
+}
+.arrows,
+.filters,
+.inviteActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.filters,
+.inviteActions {
+  flex-wrap: wrap;
+}
+.filters {
+  margin-block: 20px 24px;
+}
+.arrows button,
+.photoNav > button,
+.filters button,
+.archive,
+.copy,
+.contact {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 18px;
+  color: var(--ink);
+  font: 650 14px/1.15 var(--sans);
+  letter-spacing: -0.02em;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 40px;
+  box-shadow: 0 3px var(--ink);
+}
+.arrows button,
+.photoNav > button {
+  width: 44px;
+  padding: 0;
+}
+.arrows button:disabled {
+  box-shadow: none;
+  opacity: 0.32;
+  cursor: default;
+}
+.filters button {
+  padding-inline: clamp(12px, 1.05vw, 17px);
+  min-height: 40px;
+}
+.filters button span {
+  font-size: 12px;
+  opacity: 0.78;
+}
+.filters button[aria-pressed="true"],
+.contact {
+  background: var(--gold);
+}
+.filters button[aria-pressed="true"] {
+  rotate: -3deg;
+}
+.eventList {
+  --row: clamp(72px, 5.65vw, 84px);
+  min-height: calc(5 * var(--row) + 1px);
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.eventRow {
+  border-bottom: 1px solid var(--rule);
+}
+.eventRow > :is(a, div) {
+  display: grid;
+  min-height: calc(var(--row) - 1px);
+  grid-template-columns: auto minmax(0, 1fr) auto 16px;
+  gap: clamp(8px, 1vw, 15px);
+  align-items: center;
+  padding: 8px 2px;
+}
+.eventIcon {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 3.05vw, 44px);
+  aspect-ratio: 1;
+  border-radius: 11px;
+  background: white;
+  overflow: clip;
+  border: 1px solid var(--rule);
+  font-weight: 700;
+}
+.eventIcon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.eventInfo {
+  display: grid;
+  gap: 4px;
+}
+.eventInfo strong {
+  font: 700 clamp(15px, 1.22vw, 18px)/1.22 var(--sans);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.eventInfo > span,
+.count {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.role {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #ffe0e5;
+  color: #8d1d3a;
+  font: 650 12px/1.2 var(--sans);
+}
+.role[data-judge="true"] {
+  background: #ffe9b9;
+  color: #734213;
+}
+.empty {
+  padding-block: 18px;
+  color: var(--muted);
+}
+.indexFooter {
+  margin-top: 22px;
+  flex-wrap: wrap;
+  row-gap: 16px;
+}
+.archive {
+  background: var(--accent);
+  color: white;
+}
+.invite {
+  margin-top: clamp(32px, 5svh, 68px);
+  padding-top: clamp(28px, 4svh, 46px);
+  border-top: 1px solid var(--rule);
+}
+.invite h3 {
+  font-size: clamp(24px, 2.1vw, 32px);
+}
+.inviteActions {
+  gap: 12px;
+}
+.journey :is(button, a):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.journey .photoHit:focus-visible {
+  outline-offset: 7px;
+}
+.journey .titleAction:focus-visible {
+  outline: none;
+}
+.titleAction:focus-visible .sticker {
+  outline: 3px solid var(--accent);
+  outline-offset: 0.13em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sticker,
+  .camera,
+  .lens,
+  .rays {
+    transition: transform 320ms var(--spring);
+  }
+  .titleAction:is(:focus-visible, :hover) .sticker {
+    transform: rotate(4deg) translateY(-0.05em);
+  }
+  .titleAction:is(:focus-visible, :hover) .camera {
+    transform: rotate(-16deg) scale(1.08);
+  }
+  .titleAction:is(:focus-visible, :hover) .rays {
+    transform: scale(1.25);
+  }
+  .titleAction:is(:focus-visible, :hover) .lens {
+    transform: rotate(55deg);
+  }
+  .titleAction:active .sticker,
+  .titleAction:active .camera {
+    transform: translateY(0.05em) scale(0.95);
+    transition-duration: 75ms;
+  }
+  .snapshot[data-new="true"] {
+    animation: printPhoto 440ms var(--spring);
+  }
+  @keyframes printPhoto {
+    from {
+      transform: translateY(60%) rotate(9deg) scale(0.85);
+    }
+  }
+  .filmstrip {
+    scroll-behavior: smooth;
+  }
+  .image[data-entering="true"] {
+    animation: arrive 260ms var(--spring);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.55;
+      transform: translateY(9px) scale(0.968) rotate(1.5deg);
+    }
+  }
+  .photoNav button,
+  .filters button,
+  .arrows button,
+  .archive,
+  .copy,
+  .contact,
+  .eventRow svg {
+    transition: transform 230ms var(--spring);
+  }
+  .eventRow a:is(:hover, :focus-visible) svg {
+    transform: translate(2px, -2px);
+  }
+  .journey :is(.arrows, .photoNav, .filters) button:enabled:hover,
+  .journey :is(.archive, .contact, .copy):hover {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+  .journey :is(.arrows, .photoNav, .filters) button:active,
+  .journey :is(.archive, .contact, .copy):active {
+    transform: translateY(2px);
+  }
+}
+.eventRow a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+
+@media (max-width: 899px) {
+  .inner {
+    width: min(91%, 650px);
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 45px;
+  }
+  .title {
+    margin-bottom: 15px;
+    font-size: clamp(30px, 10.9vw, 64px);
+    flex-direction: column;
+    gap: 0.43em;
+  }
+  .invite {
+    flex-direction: column;
+    gap: 22px;
+  }
+  .inviteActions {
+    justify-content: center;
+  }
+  .eventList {
+    min-height: 0;
+  }
+}
+@media (max-width: 639px) {
+  .shuffleNote {
+    font-size: clamp(20px, 5.6vw, 25px);
+    right: 1.2em;
+  }
+  .photoHeader {
+    min-height: 38px;
+    padding-inline: 2%;
+    gap: 6px;
+  }
+  .frameCounter {
+    font-size: 13px;
+  }
+  .instructions {
+    font-size: clamp(18px, 5.5vw, 26px);
+    gap: 3px;
+  }
+  .stage {
+    aspect-ratio: 1.56;
+  }
+  .photoNav {
+    gap: 4px;
+    margin-block: 3px 10px;
+  }
+  .filmstrip {
+    gap: 5px;
+  }
+  .filmstrip button {
+    flex-basis: clamp(37px, 9.45vw, 48px);
+    height: 42px;
+  }
+  .captions p {
+    font-size: 14px;
+  }
+  .indexFooter,
+  .filters,
+  .arrows {
+    gap: 7px;
+  }
+  .copy,
+  .contact,
+  .archive,
+  .filters button {
+    padding-inline: 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .role {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .eventInfo > span,
+  .count {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .filters button {
+    padding-inline: 9px;
+  }
+  .instructions svg {
+    display: none;
+  }
+}

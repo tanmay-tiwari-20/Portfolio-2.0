@@ -8,6 +8,7 @@ import {
   waitForPreloaderRelease,
   waitForPreloaderReveal,
 } from "@/lib/preloader-ready";
+import { observeInView } from "./animations/observe-in-view";
 import { useInitialPageEntrance } from "./animations/page-entrance";
 import { drawPortraitCode } from "./animations/portrait-code";
 import styles from "./home-hero.module.css";
@@ -171,6 +172,8 @@ export default function HeroPortrait({
     const { signal } = lifetime;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
+    const stopObserving = observeInView(hero);
+
     // Expand the already drifting layers together, then let their individual
     // loops continue without resetting positions or replaying on navigation.
     if (initialEntrance && !burstPlayed.current) {
@@ -270,7 +273,10 @@ export default function HeroPortrait({
       }
     };
     void enhance();
-    return () => lifetime.abort();
+    return () => {
+      stopObserving?.();
+      lifetime.abort();
+    };
   }, [imageSrc, initialEntrance, language]);
 
   function playTrick(button: HTMLButtonElement, accessory: "hat" | "glasses") {

@@ -1,275 +1,225 @@
 "use client";
 
-import { T } from "@/components/site-language";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  AlarmClock,
+  Annoyed,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  QrCode,
+  Sheet,
+  Shirt,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { observeInView } from "@/components/animations/observe-in-view";
+import { T, useText } from "@/components/site-language";
 import { cloudinaryLoader } from "@/lib/cloudinary/urls";
 import type { HackShastraStoryPhoto } from "@/lib/validators/schemas";
 
 type Props = {
-  founderName?: string;
+  founderName: string;
+  eventCount: number;
   logo: string;
   storyPhotos: HackShastraStoryPhoto[];
 };
 
-const formatCount = new Intl.NumberFormat("en-US").format;
+const organizerJokes = [
+  ["“Ask the organizers.”", "Oh, right. That’s me.", Annoyed, "none"],
+  [
+    "Participant → Organizer",
+    "Same all-nighter. More spreadsheets.",
+    Sheet,
+    "#80e5ac",
+  ],
+  [
+    "I came for the free T-shirt.",
+    "Now I need everyone’s size.",
+    Shirt,
+    "#93cfff",
+  ],
+  [
+    "I used to ask for the Wi-Fi.",
+    "Now I’m a walking QR code.",
+    QrCode,
+    "#ffb0d6",
+  ],
+  [
+    "I finally set the deadline.",
+    "I still need an extension.",
+    AlarmClock,
+    "#ff8274",
+  ],
+  ["“Who are your teammates?”", "Claude Code and Codex.", Bot, "#c9a4ff"],
+] as const;
+
+function OrganizerAside() {
+  const t = useText();
+  const [index, setIndex] = useState(0);
+  const [setup, punchline, Icon, fill] = organizerJokes[index];
+
+  return (
+    <button
+      type="button"
+      className="hackshastra-story-aside"
+      onClick={() => setIndex((i) => (i + 1) % organizerJokes.length)}
+      title={t("Show another joke")}
+    >
+      <span aria-live="polite" aria-atomic="true">
+        <span key={index}>
+          <strong>{t(setup)}</strong> {t(punchline)}
+        </span>
+      </span>
+      <Icon size={32} fill={fill} aria-hidden="true" />
+      <span className="sr-only"> — {t("Show another joke")}</span>
+    </button>
+  );
+}
+
+function StoryGallery({ photos }: { photos: HackShastraStoryPhoto[] }) {
+  const [index, setIndex] = useState(0);
+  const count = photos.length;
+  const active = index % count;
+  const next = () => setIndex((current) => (current + 1) % count);
+
+  return (
+    <div
+      ref={observeInView}
+      className="hackshastra-story-gallery"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="HackShastra event photos"
+    >
+      <div className="hackshastra-story-gallery-frame">
+        {photos.map((photo, i) => (
+          <Image
+            key={photo.id}
+            className="hackshastra-story-gallery-slide"
+            aria-hidden={i !== active}
+            src={photo.url}
+            loader={cloudinaryLoader}
+            alt={photo.alt || photo.label || "HackShastra community photo"}
+            width={1200}
+            height={750}
+            sizes="(max-width: 767px) 92vw, (max-width: 1400px) 47vw, 620px"
+          />
+        ))}
+        {/* The progress animation is the desktop clock, including hover/focus pauses. */}
+        {count > 1 && (
+          <span
+            key={active}
+            className="hackshastra-story-gallery-progress"
+            aria-hidden="true"
+            onAnimationEnd={next}
+          />
+        )}
+      </div>
+      <div className="hackshastra-story-gallery-controls">
+        <p className="hackshastra-story-caption">
+          {count > 1 && (
+            <span>
+              {String(active + 1).padStart(2, "0")} /{" "}
+              {String(count).padStart(2, "0")}
+            </span>
+          )}
+          {photos[active].label}
+        </p>
+        {count > 1 && (
+          <div className="hackshastra-story-gallery-buttons">
+            <button
+              type="button"
+              aria-label="Show previous community photo"
+              onClick={() =>
+                setIndex((current) => (current + count - 1) % count)
+              }
+            >
+              <ArrowLeft size={19} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Show next community photo"
+              onClick={next}
+            >
+              <ArrowRight size={19} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function HomeHackShastraStory({
-  founderName = "Tanmay Tiwari",
+  founderName,
+  eventCount,
   logo,
   storyPhotos,
 }: Props) {
-  const communityPhotos = storyPhotos.map((photo, index) => ({
-    src: photo.url,
-    alt: photo.alt || "HackShastra community moment",
-    label: photo.label || (index === 0 ? "BUILT TOGETHER" : "MILESTONES, TOGETHER"),
-  }));
   const sectionRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const revealRef = useRef<HTMLSpanElement>(null);
-  const [activePhoto, setActivePhoto] = useState(0);
-  const [galleryHovered, setGalleryHovered] = useState(false);
-  const [galleryFocused, setGalleryFocused] = useState(false);
-  const galleryPaused = galleryHovered || galleryFocused;
-  const displayFounderName = founderName.trim() || "Tanmay Tiwari";
-
-  const getCompletedRevealScale = () => {
-    const section = sectionRef.current;
-    const width = section?.clientWidth ?? window.innerWidth;
-    const height = section?.clientHeight ?? window.innerHeight;
-    const diameter =
-      revealRef.current?.offsetWidth ||
-      Math.min(window.innerWidth, window.innerHeight);
-    const farthestCorner = Math.hypot(width / 2, height / 2);
-
-    return diameter > 0 ? (farthestCorner * 2 * 1.08) / diameter : 4.25;
-  };
-
-  useEffect(() => {
-    if (
-      galleryPaused ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    const interval = window.setInterval(() => {
-      setActivePhoto((current) => (current + 1) % communityPhotos.length);
-    }, 5200);
-
-    return () => window.clearInterval(interval);
-  }, [galleryPaused, communityPhotos.length]);
+  const revealRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const reveal = revealRef.current;
-    const title = titleRef.current;
-    if (!section || !reveal || !title) return;
+    if (!section || !reveal) return;
 
-    const revealItems = Array.from(
-      section.querySelectorAll<HTMLElement>("[data-hs-reveal]"),
-    );
-    const counterItems = Array.from(
-      section.querySelectorAll<HTMLElement>("[data-hs-count]"),
-    );
-    const observers: Array<{ revert: () => unknown }> = [];
-    const animations: Array<{ revert: () => unknown }> = [];
-    let disposed = false;
-    let animeReverted = false;
-    let context: { revert: () => void } | undefined;
-    let counterObserver: IntersectionObserver | undefined;
-    let layoutObserver: ResizeObserver | undefined;
-    let resizeHandler: (() => void) | undefined;
-    const hashNavigationFrame =
+    const hashFrame =
       window.location.hash === `#${section.id}`
-        ? window.requestAnimationFrame(() => {
-            if (!disposed)
-              section.scrollIntoView({ behavior: "auto", block: "start" });
-          })
+        ? requestAnimationFrame(() =>
+            section.scrollIntoView({ block: "start" }),
+          )
         : 0;
+    let disposed = false;
+    let motion: gsap.MatchMedia | undefined;
 
-    const revertAnime = () => {
-      if (animeReverted) return;
-      animeReverted = true;
-      counterObserver?.disconnect();
-      animations.forEach((animation) => animation.revert());
-      observers.forEach((observer) => observer.revert());
-    };
-
-    const positionRevealAtSectionCenter = () => {
-      const diameter = reveal.offsetWidth;
-      reveal.style.top = `${(section.clientHeight - diameter) / 2}px`;
-      reveal.style.left = `${(section.clientWidth - diameter) / 2}px`;
-      reveal.style.setProperty(
-        "--hs-completed-scale",
-        String(getCompletedRevealScale()),
-      );
-    };
-    positionRevealAtSectionCenter();
-
-    void Promise.all([
-      import("gsap"),
-      import("gsap/ScrollTrigger"),
-      import("animejs"),
-    ])
-      .then(([{ gsap }, { ScrollTrigger }, { animate, onScroll }]) => {
+    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+      .then(([{ gsap }, { ScrollTrigger }]) => {
         if (disposed) return;
-
         gsap.registerPlugin(ScrollTrigger);
-        const refreshLayout = () => {
-          if (disposed) return;
-          positionRevealAtSectionCenter();
-          ScrollTrigger.refresh();
-        };
-
-        layoutObserver = new ResizeObserver(refreshLayout);
-        layoutObserver.observe(document.body);
-        layoutObserver.observe(section);
-        const experienceSection = document.querySelector("#journey");
-        if (experienceSection) layoutObserver.observe(experienceSection);
-        resizeHandler = refreshLayout;
-        window.addEventListener("resize", resizeHandler);
-        positionRevealAtSectionCenter();
-
-        context = gsap.context(() => {
-          const motion = gsap.matchMedia();
-
-          motion.add("(prefers-reduced-motion: no-preference)", () => {
-            gsap.fromTo(
-              reveal,
-              { scale: 0.015 },
-              {
-                scale: getCompletedRevealScale,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: title,
-                  start: "top 50%",
-                  end: "bottom 32%",
-                  scrub: 0.45,
-                  invalidateOnRefresh: true,
-                  onRefresh: positionRevealAtSectionCenter,
-                },
+        motion = gsap.matchMedia();
+        motion.add("(prefers-reduced-motion: no-preference)", () => {
+          // Scale a rounded layer to the same diameter on both axes. Measure
+          // on refresh so scrolling only changes the compositor transform.
+          const diameter = () =>
+            Math.hypot(reveal.clientWidth, reveal.clientHeight) + 2;
+          gsap.set(reveal, { borderRadius: "50%" });
+          gsap.fromTo(
+            reveal,
+            { scaleX: 0, scaleY: 0 },
+            {
+              scaleX: () => diameter() / reveal.clientWidth,
+              scaleY: () => diameter() / reveal.clientHeight,
+              ease: "sine.inOut",
+              scrollTrigger: {
+                trigger: section,
+                start: "top 55%",
+                end: "top top",
+                scrub: 0.85,
+                invalidateOnRefresh: true,
               },
-            );
-          });
+            },
+          );
 
-          motion.add("(prefers-reduced-motion: reduce)", () => {
-            gsap.set(reveal, { scale: getCompletedRevealScale() });
-          });
-
-          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            revealItems.forEach((item) => {
-              const bounds = item.getBoundingClientRect();
-              const alreadyVisible =
-                bounds.top < window.innerHeight && bounds.bottom > 0;
-              if (alreadyVisible) return;
-
-              const observer = onScroll({
-                target: item,
-                axis: "y",
-                enter: { target: "start", container: "92%" },
-                leave: { target: "start", container: "72%" },
-                sync: true,
-                repeat: false,
-              });
-              observers.push(observer);
-              animations.push(
-                animate(item, {
-                  translateY: [28, 0],
-                  opacity: [0, 1],
-                  ease: "out(3)",
-                  duration: 560,
-                  autoplay: observer,
-                }),
-              );
-            });
-
-            const countAnimations = new Map<
-              Element,
-              ReturnType<typeof animate>
-            >();
-            const observer = new IntersectionObserver((entries) => {
-              for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                observer.unobserve(entry.target);
-                countAnimations.get(entry.target)?.play();
-                countAnimations.delete(entry.target);
-              }
-            });
-            counterObserver = observer;
-
-            counterItems.forEach((item) => {
-              const target = Number(item.dataset.hsCount);
-              const text = item.firstChild;
-              if (!Number.isFinite(target) || !(text instanceof Text)) return;
-
-              const suffix = item.dataset.hsSuffix ?? "+";
-              const counter = { value: 0 };
-              let displayed = 0;
-              text.data = `0${suffix}`;
-              const animation = animate(counter, {
-                value: target,
-                modifier: Math.floor,
-                duration: Math.min(1350, target * 60),
-                ease: "linear",
-                autoplay: false,
-                onUpdate: () => {
-                  if (counter.value === displayed) return;
-                  displayed = counter.value;
-                  text.data = `${formatCount(displayed)}${suffix}`;
-                },
-              });
-              animations.push(animation);
-              countAnimations.set(item, animation);
-              observer.observe(item);
-            });
-          }
-
-          return () => {
-            motion.revert();
-            revertAnime();
-          };
-        }, section);
-
-        ScrollTrigger.refresh();
-        void document.fonts?.ready.then(() => {
-          if (!disposed) ScrollTrigger.refresh();
+          // The journey above can change height after its content loads.
+          const observer = new ResizeObserver(() =>
+            ScrollTrigger.refresh(true),
+          );
+          const journey = document.getElementById("journey");
+          if (journey) observer.observe(journey);
+          observer.observe(document.body);
+          return () => observer.disconnect();
         });
       })
       .catch(() => {
-        context?.revert();
-        layoutObserver?.disconnect();
-        if (resizeHandler) {
-          window.removeEventListener("resize", resizeHandler);
-        }
-        revertAnime();
-        if (disposed) return;
-        reveal.style.transform = `scale(${getCompletedRevealScale()})`;
-        revealItems.forEach((item) => {
-          item.style.opacity = "1";
-          item.style.transform = "none";
-        });
-        counterItems.forEach((item) => {
-          const target = Number(item.dataset.hsCount);
-          if (Number.isFinite(target)) {
-            item.textContent = `${formatCount(target)}${item.dataset.hsSuffix ?? "+"}`;
-          }
-        });
+        motion?.revert();
       });
 
     return () => {
       disposed = true;
-      layoutObserver?.disconnect();
-      if (resizeHandler) {
-        window.removeEventListener("resize", resizeHandler);
-      }
-      if (hashNavigationFrame) {
-        window.cancelAnimationFrame(hashNavigationFrame);
-      }
-      revertAnime();
-      context?.revert();
+      cancelAnimationFrame(hashFrame);
+      motion?.revert();
     };
   }, []);
 
@@ -280,253 +230,63 @@ export default function HomeHackShastraStory({
       className="hackshastra-story"
       aria-labelledby="hackshastra-story-title"
     >
-      <div className="hackshastra-story-backdrop" aria-hidden="true">
-        <span ref={revealRef} className="hackshastra-story-reveal" />
-      </div>
-
+      <div
+        ref={revealRef}
+        className="hackshastra-story-reveal"
+        aria-hidden="true"
+      />
       <div className="hackshastra-story-inner">
-        <div className="hackshastra-story-topline" data-hs-reveal>
-          <span className="hackshastra-story-brand">
-            <Image
-              className="hackshastra-story-logo"
-              src={logo}
-              alt=""
-              width={60}
-              height={60}
-              unoptimized
-            />
-            <span className="hackshastra-story-brand-copy">
-              <strong>HACKSHASTRA</strong>
-              <span>STUDENT-BUILDER COMMUNITY</span>
+        <div className="hackshastra-story-topline">
+          <div className="hackshastra-story-brand">
+            <Image src={logo} alt="" width={60} height={60} unoptimized />
+            <div>
+              <strong>HackShastra</strong>
+              {founderName} · Co-founder
+            </div>
+          </div>
+          <OrganizerAside />
+          <p className="hackshastra-story-count">
+            <strong>{eventCount}</strong>{" "}
+            <span>
+              {eventCount === 1 ? "event" : "events"} in the portfolio archive
             </span>
-          </span>
-          <span>
-            EST. 2024 · CO-FOUNDED BY {displayFounderName.toUpperCase()}
-          </span>
+          </p>
         </div>
-
         <div className="hackshastra-story-intro">
           <div className="hackshastra-story-thesis">
-            <h2 ref={titleRef} id="hackshastra-story-title">
-              <span data-hs-reveal><T>Why aren’t we</T></span>{" "}
-              <span
-                className="hackshastra-story-headline-accent"
-                data-hs-reveal
-              >
+            <h2 id="hackshastra-story-title">
+              <span>
+                <T>Why aren’t we</T>
+              </span>{" "}
+              <span>
                 <T>building more?</T>
               </span>
             </h2>
-            <p data-hs-reveal>
-              HackShastra brings curious students together to turn first ideas
-              into real projects—with peers, mentors, and the confidence to keep
-              building.
-            </p>
-            <div
-              className="hackshastra-story-gallery"
-              data-hs-reveal
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="HackShastra community photos"
-              data-paused={galleryPaused}
-              onPointerEnter={() => setGalleryHovered(true)}
-              onPointerLeave={() => setGalleryHovered(false)}
-              onFocusCapture={() => setGalleryFocused(true)}
-              onBlurCapture={(event) => {
-                if (
-                  !event.currentTarget.contains(
-                    event.relatedTarget as Node | null,
-                  )
-                ) {
-                  setGalleryFocused(false);
-                }
-              }}
-            >
-              <div className="hackshastra-story-gallery-frame">
-                <span
-                  key={activePhoto}
-                  className="hackshastra-story-gallery-progress"
-                  aria-hidden="true"
-                />
-                {communityPhotos.map((photo, index) => (
-                  <figure
-                    key={photo.src}
-                    className="hackshastra-story-gallery-slide"
-                    data-active={activePhoto === index}
-                    aria-hidden={activePhoto !== index}
-                  >
-                    <Image
-                      src={photo.src}
-                      loader={cloudinaryLoader}
-                      alt={photo.alt}
-                      width={1200}
-                      height={675}
-                      sizes="(max-width: 767px) 90vw, (max-width: 1400px) 55vw, 720px"
-                      loading="lazy"
-                    />
-                  </figure>
-                ))}
-              </div>
-              <div className="hackshastra-story-gallery-controls">
-                <span aria-live="off">
-                  0{activePhoto + 1} <span>/ 0{communityPhotos.length}</span>
-                  <i aria-hidden="true"> · </i>
-                  {communityPhotos[activePhoto].label}
-                </span>
-                <div className="hackshastra-story-gallery-buttons">
-                  <button
-                    type="button"
-                    aria-label="Show previous community photo"
-                    onClick={() =>
-                      setActivePhoto(
-                        (current) =>
-                          (current - 1 + communityPhotos.length) %
-                          communityPhotos.length,
-                      )
-                    }
-                  >
-                    <ArrowLeft size={16} aria-hidden="true" />
-                  </button>
-                  {communityPhotos.map((photo, index) => (
-                    <button
-                      key={photo.src}
-                      type="button"
-                      className="hackshastra-story-gallery-dot"
-                      aria-label={`Show photo ${index + 1}: ${photo.label}`}
-                      aria-pressed={activePhoto === index}
-                      onClick={() => setActivePhoto(index)}
-                    />
-                  ))}
-                  <button
-                    type="button"
-                    aria-label="Show next community photo"
-                    onClick={() =>
-                      setActivePhoto(
-                        (current) => (current + 1) % communityPhotos.length,
-                      )
-                    }
-                  >
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="hackshastra-story-premise" data-hs-reveal>
-            <span className="hackshastra-story-overline">
-              THE QUESTION THAT STARTED IT
-            </span>
             <p>
-              It began in a college dorm with one thought: students learn faster
-              when they build together.
+              I co-founded HackShastra to help students find teammates and build
+              projects together. I organized HackShastra 1.0 and mentored teams
+              at the Gurugram finale.
             </p>
-          </div>
-        </div>
-
-        <div className="hackshastra-story-details">
-          <ol
-            className="hackshastra-story-practices"
-            aria-label="How the community builds"
-          >
-            <li data-hs-reveal>
-              <span>01 • MAKE</span>
-              <strong>Learn by doing</strong>
-            </li>
-            <li data-hs-reveal>
-              <span>02 • GATHER</span>
-              <strong>Hackathons &amp; tech meetups</strong>
-            </li>
-            <li data-hs-reveal>
-              <span>03 • GROW</span>
-              <strong>Campus chapters</strong>
-            </li>
-          </ol>
-
-          <div className="hackshastra-story-impact">
-            <div className="hackshastra-story-impact-heading" data-hs-reveal>
-              <span className="hackshastra-story-overline">
-                COMMUNITY IMPACT
-              </span>
-              <span className="hackshastra-story-impact-source">
-                ARCHIVE + TEAM-REPORTED FIGURES
-              </span>
-            </div>
-            <div className="hackshastra-story-impact-feature" data-hs-reveal>
-              <strong
-                data-hs-count="7"
-                data-hs-suffix=""
-                aria-label="7 events listed in HackShastra’s official event archive"
+            <div className="hackshastra-story-actions">
+              <Link
+                className="hackshastra-story-link"
+                href="/hackshastra#hs-events"
               >
-                7
-              </strong>
-              <span>events listed in the official archive</span>
-            </div>
-            <div className="hackshastra-story-impact-grid">
-              <div className="hackshastra-story-impact-stat" data-hs-reveal>
-                <strong
-                  data-hs-count="800"
-                  data-hs-suffix="K+"
-                  aria-label="Over 800 thousand social impressions and reach"
-                >
-                  800K+
-                </strong>
-                <span>social reach &amp; impressions</span>
-              </div>
-              <div className="hackshastra-story-impact-stat" data-hs-reveal>
-                <strong
-                  data-hs-count="80"
-                  data-hs-suffix="+"
-                  aria-label="Over 80 partner communities"
-                >
-                  80+
-                </strong>
-                <span>partner communities</span>
-              </div>
-              <div className="hackshastra-story-impact-stat" data-hs-reveal>
-                <strong
-                  data-hs-count="50"
-                  data-hs-suffix="+"
-                  aria-label="Over 50 industry collaborations"
-                >
-                  50+
-                </strong>
-                <span>industry collaborations</span>
-              </div>
-              <div className="hackshastra-story-impact-stat" data-hs-reveal>
-                <strong
-                  data-hs-count="10"
-                  data-hs-suffix="K+"
-                  aria-label="Over 10 thousand active builders"
-                >
-                  10K+
-                </strong>
-                <span>active builders</span>
-              </div>
+                Explore HackShastra events
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <a
+                className="hackshastra-story-link hackshastra-story-link-secondary"
+                href="https://hack-shastra.vercel.app/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <T>Visit HackShastra</T>
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
             </div>
           </div>
-        </div>
-
-        <div className="hackshastra-story-footer">
-          <span data-hs-reveal>
-            BUILDERS, PARTNERS &amp; INDUSTRY MOVING FORWARD TOGETHER
-          </span>
-          <div className="hackshastra-story-actions" data-hs-reveal>
-            <Link
-              className="hackshastra-story-link hackshastra-story-link-secondary"
-              href="/hackshastra#hs-events"
-            >
-              Explore HackShastra events
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-            <a
-              className="hackshastra-story-link"
-              href="https://hack-shastra.vercel.app/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <T>Visit HackShastra</T>
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </div>
+          <StoryGallery photos={storyPhotos} />
         </div>
       </div>
     </section>

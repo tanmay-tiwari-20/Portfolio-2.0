@@ -2,18 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  memo, useCallback, useEffect, useLayoutEffect, useRef, useState,
+  type ButtonHTMLAttributes, type CSSProperties, type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, List, MousePointer2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, List, MousePointerClick } from "lucide-react";
 import { T } from "@/components/site-language";
 import type { Destination } from "@/lib/home-journey";
-import { JourneyDialog, JourneyIcon, journeyIcons, type JourneyPanel } from "./journey-dialog";
+import { JourneyDialog, JourneyIcon, type JourneyPanel } from "./journey-dialog";
+import JourneyGlyph from "./journey-glyph";
 import JourneySpider from "./journey-spider";
 import s from "./home-experience-journey.module.css";
 import section from "./home-section-title.module.css";
 
 type Props = { destinations: Destination[]; now: number; hackshastraLogo: string };
-type Preview = { anchor: HTMLButtonElement; item: Destination };
+type Preview = { anchor: HTMLButtonElement; item: Destination; pointerX?: number };
 const lanes = ["Projects", "Events", "Mentoring", "Judging"] as const;
 const monthNames = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const yearOf = (month: number) => Math.floor(month / 12);
@@ -41,34 +45,36 @@ function MiniMetro() {
 }
 
 function LaneLabel({ lane, style }: { lane: Destination["lane"]; style?: CSSProperties }) {
-  const Icon = journeyIcons[lane];
-  return <div className={s.laneLabel} style={style}><Icon size={17} />{lane}</div>;
+  return <div className={s.laneLabel} style={style}><JourneyGlyph lane={lane} />{lane}</div>;
 }
 
 function MilestonePreview({ preview, enter, leave }: { preview: Preview; enter: () => void; leave: () => void }) {
   const tooltip = useRef<HTMLDivElement>(null);
-  const { anchor, item } = preview;
-  const Icon = journeyIcons[item.lane];
+  const { anchor, item, pointerX } = preview;
 
   useLayoutEffect(() => {
     const tip = tooltip.current!;
     const rail = anchor.closest('[role="region"]');
+    const target = anchor.closest(`.${s.stack}`) ?? anchor;
+    // The experience bars can span the whole rail. Keep the pointer on the
+    // hovered month, while keyboard previews stay centered on the visible bar.
+    let monthX = item.lane === "Experience" ? pointerX : undefined;
     function position() {
       // Keep the preview outside the stack so sibling buttons stay reachable.
-      const rect = (anchor.closest(`.${s.stack}`) ?? anchor).getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
       const visible = rail?.getBoundingClientRect();
       const left = Math.max(rect.left, visible?.left ?? 0);
       const right = Math.min(rect.right, visible?.right ?? window.innerWidth);
       const width = tip.offsetWidth;
       const height = tip.offsetHeight;
       const above = rect.top >= height + 12 || rect.top > window.innerHeight - rect.bottom;
-      const center = (left + right) / 2;
+      const center = monthX === undefined ? (left + right) / 2 : Math.max(left, Math.min(right, monthX));
       const x = Math.max(10, Math.min(window.innerWidth - width - 10, center - width / 2));
       const y = Math.max(4, Math.min(window.innerHeight - height - 4, above ? rect.top - height : rect.bottom));
-      tip.dataset.side = above ? "above" : "below";
-      tip.style.left = `${x}px`;
-      tip.style.top = `${y}px`;
-      tip.style.setProperty("--pointer", `${Math.max(12, Math.min(width - 12, center - x))}px`);
+      const side = above ? "above" : "below";
+      if (tip.dataset.side !== side) tip.dataset.side = side;
+      tip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      tip.style.setProperty("--pointer", `${Math.max(22, Math.min(width - 22, center - x))}px`);
       tip.style.visibility = right > left && rect.bottom > 0 && rect.top < window.innerHeight ? "visible" : "hidden";
     }
     let frame = 0;
@@ -76,38 +82,160 @@ function MilestonePreview({ preview, enter, leave }: { preview: Preview; enter: 
       if (frame) return;
       frame = requestAnimationFrame(() => { frame = 0; position(); });
     }
+    function follow(event: PointerEvent) {
+      monthX = event.clientX;
+      queue();
+    }
     position();
-    window.addEventListener("scroll", queue, { capture: true, passive: true });
+    anchor.setAttribute("data-preview", "");
+    if (monthX !== undefined) anchor.addEventListener("pointermove", follow);
+    if (pointerX === undefined) window.addEventListener("scroll", queue, { capture: true, passive: true });
     window.addEventListener("resize", queue);
     return () => {
+      anchor.removeAttribute("data-preview");
+      anchor.removeEventListener("pointermove", follow);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", queue, true);
       window.removeEventListener("resize", queue);
     };
-  }, [anchor, item]);
+  }, [anchor, item, pointerX]);
 
   // The button already exposes the preview text to assistive technology.
   return createPortal(
     <div ref={tooltip} className={s.tooltip} aria-hidden="true"
       onPointerEnter={enter} onPointerLeave={leave}>
       <div className={s.tipCard}>
-        <div className={s.tipDate}><Icon size={14} />{item.lane}<i />{item.date}</div>
-        <b>{item.title}</b>
-        {item.role !== "Project" && <p>{item.role}</p>}
+        <div className={s.tipDate}>
+          <span><JourneyGlyph lane={item.lane} size={19} />{item.lane}</span>
+          {item.date && <span>{item.date}</span>}
+        </div>
+        <div className={s.tipIdentity}>
+          {item.image && <JourneyIcon item={item} className={s.symbol} />}
+          <div>
+            <b>{item.title}</b>
+            {item.role && item.role !== "Project" && <p>{item.role}</p>}
+          </div>
+        </div>
       </div>
     </div>, document.body,
   );
 }
 
-export default function HomeExperienceJourney({ destinations, now, hackshastraLogo }: Props) {
+export default function HomeExperienceJourney(props: Props) {
+  const [preview, setPreview] = useState<Preview>();
+  const activeFocus = useRef<Preview>(undefined);
+  const hovered = useRef<HTMLButtonElement>(null);
+  const delay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancelDelay = useCallback(() => clearTimeout(delay.current), []);
+
+  const dismissHover = useCallback(function dismissHover() {
+    cancelDelay();
+    window.removeEventListener("scroll", dismissHover, true);
+    hovered.current = null;
+    setPreview(activeFocus.current);
+  }, [cancelDelay]);
+
+  const clearPreview = useCallback(() => {
+    activeFocus.current = undefined;
+    dismissHover();
+  }, [dismissHover]);
+
+  const scheduleHide = useCallback(() => {
+    cancelDelay();
+    hovered.current = null;
+    delay.current = setTimeout(dismissHover, 150);
+  }, [cancelDelay, dismissHover]);
+
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") clearPreview();
+    }
+    document.addEventListener("keydown", escape);
+    return () => {
+      cancelDelay();
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", dismissHover, true);
+    };
+  }, [cancelDelay, clearPreview, dismissHover]);
+
+  const previewProps = useCallback((item: Destination): ButtonHTMLAttributes<HTMLButtonElement> => ({
+    // Scrolling can fire pointerenter on every milestone under a stationary cursor.
+    // Require actual motion and cancel even a pending preview if scrolling continues.
+    onPointerMove(event) {
+      const anchor = event.currentTarget;
+      if (event.pointerType === "touch" || event.buttons || hovered.current === anchor) return;
+      cancelDelay();
+      hovered.current = anchor;
+      window.addEventListener("scroll", dismissHover, { capture: true, passive: true });
+      const pointerX = event.clientX;
+      delay.current = setTimeout(() => setPreview({ anchor, item, pointerX }), 70);
+    },
+    onPointerLeave() {
+      if (hovered.current) scheduleHide();
+    },
+    onFocus(event) {
+      if (!event.currentTarget.matches(":focus-visible")) return;
+      activeFocus.current = { anchor: event.currentTarget, item };
+      dismissHover();
+    },
+    onBlur() {
+      activeFocus.current = undefined;
+      scheduleHide();
+    },
+  }), [cancelDelay, dismissHover, scheduleHide]);
+
+  return <>
+    <Timeline {...props} previewProps={previewProps} clearPreview={clearPreview} />
+    {preview && <MilestonePreview key={preview.item.id} preview={preview} enter={cancelDelay} leave={scheduleHide} />}
+  </>;
+}
+
+function MonthNavigation({ scroller, months, clearPreview }: {
+  scroller: RefObject<HTMLDivElement | null>;
+  months: number;
+  clearPreview: () => void;
+}) {
+  const [edges, setEdges] = useState({ first: true, last: true });
+
+  useEffect(() => {
+    const rail = scroller.current;
+    if (!rail) return;
+    const update = () => {
+      const first = rail.scrollLeft < 1;
+      const last = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 1;
+      setEdges((old) => old.first === first && old.last === last ? old : { first, last });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(rail);
+    if (rail.firstElementChild) observer.observe(rail.firstElementChild);
+    rail.addEventListener("scroll", update, { passive: true });
+    return () => { observer.disconnect(); rail.removeEventListener("scroll", update); };
+  }, [scroller]);
+
+  function pan(direction: number) {
+    const rail = scroller.current;
+    if (!rail) return;
+    clearPreview();
+    const cell = rail.scrollWidth / months;
+    rail.scrollBy({ left: direction * cell * Math.max(1, Math.floor(rail.clientWidth / cell) - 1),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
+  if (edges.first && edges.last) return null;
+  return <div className={s.pan}>
+    <button type="button" aria-label="Earlier months" disabled={edges.first} onClick={() => pan(-1)}><ArrowLeft size={17} /></button>
+    <button type="button" aria-label="Later months" disabled={edges.last} onClick={() => pan(1)}><ArrowRight size={17} /></button>
+  </div>;
+}
+
+// Keep the grid and its images mounted without re-rendering them on each preview.
+const Timeline = memo(function Timeline({ destinations, now, hackshastraLogo, previewProps, clearPreview }: Props & {
+  previewProps: (item: Destination) => ButtonHTMLAttributes<HTMLButtonElement>;
+  clearPreview: () => void;
+}) {
   const [year, setYear] = useState<number | null>(null);
   const [panel, setPanel] = useState<JourneyPanel>();
-  const [preview, setPreview] = useState<Preview>();
-  const [edges, setEdges] = useState({ first: true, last: true });
   const scroller = useRef<HTMLDivElement>(null);
-  const delay = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(delay.current), []);
-  const activeFocus = useRef<Preview>(undefined);
   const starts = destinations.map((item) => item.start ?? (item.year ? item.year * 12 : now));
   const ends = destinations.map((item) => item.end ?? (item.year ? item.year * 12 + 11 : now));
   const first = Math.min(now, ...starts);
@@ -116,7 +244,12 @@ export default function HomeExperienceJourney({ destinations, now, hackshastraLo
   const start = year === null ? first : Math.max(first, year * 12);
   const end = year === null ? last : Math.min(last, year * 12 + 11);
   const months = Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  const visible = destinations.filter((item, i) => year === null || (starts[i] <= end && ends[i] >= start));
+  const visible = destinations.filter((item, i) => year === null || (starts[i] <= end && ends[i] >= start)).map((item) => {
+    if (item.lane !== "Experience" || item.image) return item;
+    if (item.title === "HackShastra") return { ...item, image: hackshastraLogo };
+    if (item.title === "DevNDez") return { ...item, image: "/hero/devndez.webp" };
+    return item;
+  });
   const jobs = visible.filter((item) => item.lane === "Experience" && item.start !== undefined);
   const undated = visible.filter((item) => item.start === undefined);
   const tracks = lanes.map((lane) => {
@@ -132,55 +265,10 @@ export default function HomeExperienceJourney({ destinations, now, hackshastraLo
   }).filter(({ groups }) => groups.size > 0);
   const title = year === null ? "All milestones" : `${year} milestones`;
 
-  const cancelHide = () => clearTimeout(delay.current);
-  const clearPreview = useCallback(() => {
-    clearTimeout(delay.current);
-    activeFocus.current = undefined;
-    setPreview(undefined);
-  }, []);
-
-  useEffect(() => {
-    const rail = scroller.current;
-    if (!rail) return;
-    const update = () => {
-      const first = rail.scrollLeft < 1;
-      const last = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 1;
-      setEdges((old) => old.first === first && old.last === last ? old : { first, last });
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(rail);
-    if (rail.firstElementChild) observer.observe(rail.firstElementChild);
-    rail.addEventListener("scroll", update, { passive: true });
-    return () => { observer.disconnect(); rail.removeEventListener("scroll", update); };
-  }, [year, destinations.length]);
-
-  useEffect(() => {
-    if (!preview) return;
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") clearPreview();
-    }
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [preview, clearPreview]);
-
   function selectYear(value: number | null) {
     clearPreview();
     scroller.current?.scrollTo(0, 0);
     setYear(value);
-  }
-
-  function pan(direction: number) {
-    const rail = scroller.current;
-    if (!rail) return;
-    clearPreview();
-    const cell = rail.scrollWidth / months.length;
-    rail.scrollBy({ left: direction * cell * Math.max(1, Math.floor(rail.clientWidth / cell) - 1),
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-  }
-
-  function scheduleHide() {
-    cancelHide();
-    delay.current = setTimeout(() => setPreview(activeFocus.current), 150);
   }
 
   function milestoneProps(item: Destination) {
@@ -188,23 +276,7 @@ export default function HomeExperienceJourney({ destinations, now, hackshastraLo
       type: "button" as const,
       "aria-haspopup": "dialog" as const,
       "aria-label": [item.title, item.role, item.organizer, item.date].filter(Boolean).join(" · "),
-      onPointerEnter: (event: React.PointerEvent<HTMLButtonElement>) => {
-        if (event.pointerType === "touch" || event.buttons || panel) return;
-        cancelHide();
-        setPreview({ anchor: event.currentTarget, item });
-      },
-      onPointerLeave: scheduleHide,
-      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
-        if (!event.currentTarget.matches(":focus-visible") || panel) return;
-        cancelHide();
-        const next = { anchor: event.currentTarget, item };
-        activeFocus.current = next;
-        setPreview(next);
-      },
-      onBlur: () => {
-        activeFocus.current = undefined;
-        scheduleHide();
-      },
+      ...(!panel && previewProps(item)),
       onClick: () => {
         clearPreview();
         setPanel({ items: visible, initial: item, title });
@@ -252,12 +324,11 @@ export default function HomeExperienceJourney({ destinations, now, hackshastraLo
                 {jobs.map((job) => {
                   const from = Math.max(job.start!, start) - start;
                   const to = Math.min(job.end!, end) - start + 1;
-                  const logo = job.title === "HackShastra" ? hackshastraLogo : job.title === "DevNDez" ? "/hero/devndez.webp" : null;
                   return <div className={`${s.row} ${s.jobRow}`} key={job.id}>
                     <button {...milestoneProps(job)} className={s.bar} data-current={Boolean(job.current)}
                       style={{ gridColumn: `${from + 1} / ${to + 1}` }}>
                       <span className={s.jobLabel}>
-                        {logo && <Image src={logo} unoptimized width={34} height={34} alt="" draggable={false}
+                        {job.image && <Image src={job.image} unoptimized width={34} height={34} alt="" draggable={false}
                           data-company={job.title} onError={(event) => { event.currentTarget.hidden = true; }} />}
                         <b>{job.title}</b><small>{job.role}</small>
                       </span>
@@ -284,22 +355,18 @@ export default function HomeExperienceJourney({ destinations, now, hackshastraLo
           </div>
         </div>
         <div className={s.footer}>
-          <div className={s.hint}><MousePointer2 size={15} aria-hidden="true" />
+          <div className={s.hint}><MousePointerClick size={18} aria-hidden="true" />
             <span className={s.desktop}>Hover to preview · Click for details</span>
             <span className={s.mobile}>Swipe or tap a milestone</span>
           </div>
           {undated.length > 0 && <button type="button" className={s.listButton} aria-haspopup="dialog" onClick={() => {
             clearPreview(); setPanel({ items: undated, title: "Milestones without a month" });
           }}>No month ({undated.length})</button>}
-          {!(edges.first && edges.last) && <div className={s.pan}>
-            <button type="button" aria-label="Earlier months" disabled={edges.first} onClick={() => pan(-1)}><ArrowLeft size={17} /></button>
-            <button type="button" aria-label="Later months" disabled={edges.last} onClick={() => pan(1)}><ArrowRight size={17} /></button>
-          </div>}
+          <MonthNavigation key={year ?? "all"} scroller={scroller} months={months.length} clearPreview={clearPreview} />
           <Link href="/about" className={s.more}><T>More About Me</T> <ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>
       </>}
-      {preview && !panel && <MilestonePreview key={preview.item.id} preview={preview} enter={cancelHide} leave={scheduleHide} />}
       {panel && <JourneyDialog {...panel} dismiss={() => setPanel(undefined)} />}
     </section>
   );
-}
+});

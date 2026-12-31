@@ -521,7 +521,13 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         return;
       const preload = () => {
         idle = undefined;
-        if (reduced.matches || disposed || document.hidden) return;
+        if (
+          reduced.matches ||
+          disposed ||
+          document.hidden ||
+          root.classList.contains("lenis-scrolling")
+        )
+          return;
         warmCaptureAssets(surface);
         sound.warm();
         void prepare().catch(() => {});
@@ -533,7 +539,12 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         idle = window.requestIdleCallback(preload, { timeout: 1000 });
       else idle = window.setTimeout(preload, 100);
     };
-    const warm = (event: Event) => {
+    const warm = (event: PointerEvent | FocusEvent) => {
+      if (
+        event instanceof PointerEvent &&
+        (event.pointerType === "touch" || event.buttons)
+      )
+        return;
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (
         anchor instanceof HTMLAnchorElement &&
@@ -543,6 +554,15 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
         !anchor.pathname.startsWith("/api/") &&
         (!anchor.target || anchor.target === "_self")
       ) {
+        // A scroll can move links under a stationary pointer. Only prepare a
+        // transition if the pointer actually moves over a link or it gets focus.
+        if (event.type === "pointerover") {
+          document.addEventListener("pointermove", warm, {
+            once: true,
+            passive: true,
+          });
+          return;
+        }
         router.prefetch(anchor.pathname + anchor.search);
         warmOnIntent();
       }
@@ -620,6 +640,7 @@ function PublicPageTransition({ children }: { children: ReactNode }) {
       settlement.current = () => {};
       document.removeEventListener("click", click, true);
       document.removeEventListener("pointerover", warm);
+      document.removeEventListener("pointermove", warm);
       document.removeEventListener("focusin", warm);
       window.removeEventListener("popstate", pop, true);
       window.removeEventListener("resize", interrupt);

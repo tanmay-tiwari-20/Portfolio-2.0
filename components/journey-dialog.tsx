@@ -3,22 +3,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays,
-  ChevronRight, CodeXml, List, MapPin, MessagesSquare, Star, Users, X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, List, MapPin, Users, X } from "lucide-react";
 import { getOptimizedUrl } from "@/lib/cloudinary/urls";
 import type { Destination } from "@/lib/home-journey";
+import JourneyGlyph from "./journey-glyph";
 import s from "./home-experience-journey.module.css";
 
-export const journeyIcons = { Experience: BriefcaseBusiness, Projects: CodeXml, Events: CalendarDays, Mentoring: MessagesSquare, Judging: Star };
-
-export function JourneyIcon({ item, className }: { item: Destination; className: string }) {
-  const Icon = journeyIcons[item.lane];
-  return <span className={className} aria-hidden="true">
-    <Icon size={19} fill={item.lane === "Judging" ? "currentColor" : "none"} />
-    {item.image && <Image key={item.image} unoptimized width={112} height={112} alt="" draggable={false}
-      src={getOptimizedUrl(item.image, 112, 112)} onError={(event) => { event.currentTarget.hidden = true; }} />}
+export function JourneyIcon({ item, className, detail = false }: { item: Destination; className: string; detail?: boolean }) {
+  const size = detail ? 480 : 112;
+  const company = item.lane === "Experience" ? item.title : undefined;
+  return <span className={className} aria-hidden={!detail}>
+    <JourneyGlyph lane={item.lane} size={detail ? 54 : 24} />
+    {item.image && <Image key={item.image} unoptimized width={size} height={size} draggable={false}
+      data-company={company} alt={detail ? item.imageAlt || item.title : ""}
+      src={company ? item.image : getOptimizedUrl(item.image, size, detail ? undefined : size)}
+      onLoad={(event) => { event.currentTarget.dataset.loaded = ""; }}
+      onError={(event) => { event.currentTarget.hidden = true; }} />}
   </span>;
 }
 
@@ -40,7 +40,6 @@ export function JourneyDialog({ items, initial, title = "Milestones", dismiss }:
   const [item, setItem] = useState(initial);
   const index = item ? items.indexOf(item) : -1;
   const previous = useRef(-1);
-  const Icon = item && journeyIcons[item.lane];
 
   useEffect(() => {
     const panel = dialog.current!;
@@ -73,9 +72,9 @@ export function JourneyDialog({ items, initial, title = "Milestones", dismiss }:
       onClose={(event) => { if (!event.currentTarget.open) dismiss(); }}
       onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className={s.sheet}>
-        <div className={s.controls}>
-          {item ? <button onClick={() => setItem(undefined)}><List size={17} /> View list</button>
-            : <span>The journey / {items.length} {items.length === 1 ? "entry" : "entries"}</span>}
+        <div className={s.toolbar}>
+          {item ? <button className={s.listButton} onClick={() => setItem(undefined)}><List size={17} /> View list</button>
+            : <h3 id="journey-detail-title">{title} <span>{items.length}</span></h3>}
           <button className={s.close} aria-label="Close journey details" onClick={() => dialog.current?.close()}><X size={19} /></button>
         </div>
         <div ref={content} className={s.content}>
@@ -83,42 +82,43 @@ export function JourneyDialog({ items, initial, title = "Milestones", dismiss }:
             <article key={item.id} className={s.detail}>
               <div className={s.identity}>
                 <div>
-                  <p className={s.date}>{item.date}</p>
+                  {item.date && <p className={s.date}>{item.date}</p>}
                   <h3 tabIndex={-1} id="journey-detail-title">{item.title}</h3>
-                  {item.role && <strong>{Icon && <Icon size={16} />}{item.role}</strong>}
+                  <strong><JourneyGlyph lane={item.lane} size={23} />{item.role || item.lane}</strong>
                 </div>
-                {item.image && <Image unoptimized width={240} height={240}
-                  src={getOptimizedUrl(item.image, 480)} alt={item.imageAlt || item.title}
-                  onError={(event) => { event.currentTarget.hidden = true; }} />}
+                {item.image && <JourneyIcon item={item} className={s.artwork} detail />}
               </div>
-              {item.organizer && <p className={s.meta}><Users size={16} />{item.organizer}</p>}
-              {item.place && item.place !== item.organizer && <p className={s.meta}><MapPin size={16} />{item.place}</p>}
-               {item.description && <p className={s.description}>{item.description}</p>}
+              {(item.organizer || item.place) && <div className={s.meta}>
+                {item.organizer && <p><Users size={16} />{item.organizer}</p>}
+                {item.place && item.place !== item.organizer && <p><MapPin size={16} />{item.place}</p>}
+              </div>}
+              {item.description && <p className={s.description}>{item.description}</p>}
               {item.achievements?.length ? <ul>{item.achievements.map((line) => <li key={line}>{line}</li>)}</ul> : null}
-               {item.link && (item.link.href.startsWith("/") ? (
-                 <Link className={s.more} href={item.link.href} onNavigate={() => dialog.current?.close()}>
-                   {item.link.label} <ArrowUpRight size={16} />
-                 </Link>
-               ) : (
-                 <a className={s.more} href={item.link.href} target="_blank" rel="noopener noreferrer">
-                   {item.link.label} <ArrowUpRight size={16} />
-                 </a>
-               ))}
+              {item.link && (item.link.href.startsWith("/") ? (
+                <Link className={s.action} href={item.link.href} onNavigate={() => dialog.current?.close()}>
+                  {item.link.label} <ArrowUpRight size={17} />
+                </Link>
+              ) : (
+                <a className={s.action} href={item.link.href} target="_blank" rel="noopener noreferrer">
+                  {item.link.label} <ArrowUpRight size={17} />
+                </a>
+              ))}
             </article>
-          ) : <>
-            <h3 id="journey-detail-title">{title}</h3>
-            {items.map((entry) => (
-              <button className={s.entry} key={entry.id} onClick={() => setItem(entry)}>
-                <JourneyIcon item={entry} className={s.symbol} />
-                <span><b>{entry.title}</b><small>{[entry.role, entry.date].filter(Boolean).join(" · ")}</small></span>
-                <ChevronRight size={17} />
-              </button>
-            ))}
-          </>}
+          ) : items.map((entry) => (
+            <button className={s.entry} key={entry.id} onClick={() => setItem(entry)}>
+              <JourneyIcon item={entry} className={s.symbol} />
+              <span><b>{entry.title}</b><small>{entry.role || entry.lane}</small></span>
+              <span className={s.entryDate}>{entry.date}</span>
+              <ChevronRight size={17} />
+            </button>
+          ))}
         </div>
         {item && items.length > 1 && <div className={s.controls}>
           <button disabled={index === 0} onClick={() => setItem(items[index - 1])}><ArrowLeft size={16} /> Previous</button>
-          <span aria-live="polite">{index + 1} / {items.length}</span>
+          <span className={s.progress} aria-live="polite" aria-atomic="true">
+            <b>{index + 1}</b> / {items.length}
+            <span aria-hidden="true"><i style={{ width: `${(index + 1) / items.length * 100}%` }} /></span>
+          </span>
           <button disabled={index === items.length - 1} onClick={() => setItem(items[index + 1])}>Next <ArrowRight size={16} /></button>
         </div>}
       </div>

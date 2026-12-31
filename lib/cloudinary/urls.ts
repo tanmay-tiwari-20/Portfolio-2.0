@@ -14,7 +14,9 @@ function transformCloudinary(source: string, transformation: string) {
     insertion = 0;
     while (
       insertion < parts.length - 1 &&
-      /^(?:(?:a|ar|b|bo|c|co|cs|d|dl|dn|dpr|du|e|eo|f|fl|fn|fps|g|h|if|l|o|p|pg|q|r|so|t|u|vc|vs|w|x|y|z)_|\$)/.test(parts[insertion])
+      /^(?:(?:a|ar|b|bo|c|co|cs|d|dl|dn|dpr|du|e|eo|f|fl|fn|fps|g|h|if|l|o|p|pg|q|r|so|t|u|vc|vs|w|x|y|z)_|\$)/.test(
+        parts[insertion],
+      )
     )
       insertion++;
   }
@@ -32,7 +34,10 @@ export function getOptimizedUrl(url: string, width = 1200, height?: number) {
   }
   try {
     const parsed = new URL(url);
-    if (parsed.protocol === "https:" && parsed.hostname === "images.unsplash.com") {
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname === "images.unsplash.com"
+    ) {
       parsed.searchParams.set("w", String(width));
       parsed.searchParams.set("q", "80");
       parsed.searchParams.set("auto", "format");
@@ -50,16 +55,24 @@ export function cloudinaryLoader({
   src,
   width,
   quality,
+  format = "auto",
 }: {
   src: string;
   width: number;
   quality?: number;
+  format?: "auto" | "jpg";
 }) {
   if (isCloudinaryImageUrl(src))
-    return transformCloudinary(src, `f_auto,q_${quality || "auto"},c_limit,w_${width}`);
+    return transformCloudinary(
+      src,
+      `f_${format},q_${quality || "auto"},c_limit,w_${width}`,
+    );
   try {
     const parsed = new URL(src);
-    if (parsed.protocol === "https:" && parsed.hostname === "images.unsplash.com") {
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname === "images.unsplash.com"
+    ) {
       parsed.searchParams.set("w", String(width));
       parsed.searchParams.set("q", String(quality || 80));
       parsed.searchParams.set("auto", "format");

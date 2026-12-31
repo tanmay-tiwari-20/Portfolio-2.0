@@ -99,14 +99,35 @@ export function drawPortraitCode(
   let pointerY = -Infinity;
   let frame = 0;
   let burst = 0;
-  let demo = entrance && !motion.matches && window.scrollY < 30;
+  let entering = entrance && window.scrollY < 30;
+  let demo = entering;
   let last = started;
+
+  function paintRestingPortrait() {
+    ctx.globalAlpha = 1;
+    ctx.drawImage(sample, 0, 0);
+  }
+
+  // End the demo in one blit when scrolling starts. Otherwise displaced
+  // letters keep redrawing for several frames after the hero has gone by.
+  function settleOnScroll() {
+    if ((!frame && pointerX === -Infinity) || window.scrollY < 30) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    entering = demo = false;
+    pointerX = -Infinity;
+    burst = 0;
+    for (const dot of active) dot.dx = dot.dy = dot.heat = 0;
+    active.length = 0;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    paintRestingPortrait();
+  }
 
   const render = (now: number) => {
     frame = 0;
     const elapsed = now - started;
-    const assemble = entrance && !motion.matches && elapsed < 1100;
-    const sweep = demo && elapsed < 2400 && window.scrollY < 30;
+    const assemble = entering && !motion.matches && elapsed < 1100;
+    const sweep = demo && elapsed < 2400;
     if (sweep && elapsed > 1100) {
       pointerX = canvas.width * ((elapsed - 1100) / 1080 - 0.2);
       pointerY = canvas.height * 0.69;
@@ -119,10 +140,7 @@ export function drawPortraitCode(
     last = now;
     let moving = false;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!assemble) {
-      ctx.globalAlpha = 1;
-      ctx.drawImage(sample, 0, 0);
-    }
+    if (!assemble) paintRestingPortrait();
     active.length = 0;
     for (const dot of dots) {
       const dx = dot.x - pointerX;
@@ -190,11 +208,13 @@ export function drawPortraitCode(
   }
 
   function release() {
+    if (!demo && pointerX === -Infinity) return;
     demo = false;
     pointerX = -Infinity;
     wake();
   }
 
+  window.addEventListener("scroll", settleOnScroll, { passive: true, signal });
   canvas.addEventListener("pointermove", point, { signal });
   canvas.addEventListener("pointerdown", point, { signal });
   canvas.addEventListener("pointerleave", release, { signal });

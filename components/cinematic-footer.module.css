@@ -1,5 +1,5 @@
 .handoff {
-  --footer-overlap: clamp(1.5rem, 5vw, 4.5rem);
+  --footer-overlap: clamp(1.5rem, min(5vw, 6svh), 4.5rem);
 }
 
 .handoff > section {
@@ -18,7 +18,8 @@
 }
 
 .panel {
-  --slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --slide-duration: 820ms;
+  --slide-ease: cubic-bezier(0.34, 0, 0.18, 1);
   --footer-ink: #f5efed;
   --footer-ink-muted: #f5efedbd;
   --footer-border: #f5efed3b;
@@ -35,9 +36,7 @@
   display: grid;
   grid-template-rows: 1fr auto;
   min-block-size: 100svh;
-  background: var(--footer-background, #0c0b0e);
   color: var(--footer-ink);
-  transition: color 320ms ease;
 }
 
 .panel[data-light-bg="true"] {
@@ -54,33 +53,59 @@
   --footer-focus: #141218;
 }
 
+/* Keep the solid backdrop still. The content finishes entering even if the
+   mobile toolbar retracts and the viewport grows taller than 100svh. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (view-timeline-name: --footer-entry) and
+    (animation-timeline: --footer-entry) and
+    (animation-range: entry 0% entry calc(100% - 1px)) {
+    .footer {
+      view-timeline-name: --footer-entry;
+    }
+
+    .panel {
+      /* Release the transform at rest. Scroll rounding can leave a fraction
+         of a pixel on the timeline, softening the photo and navigation. */
+      animation: reveal-footer linear backwards;
+      animation-timeline: --footer-entry;
+      animation-range: entry 0% entry calc(100% - 1px);
+    }
+  }
+}
+
+@keyframes reveal-footer {
+  from {
+    transform: translateY(-23%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .colorReveal {
   position: absolute;
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  animation: spread-color 920ms cubic-bezier(0.24, 0.72, 0.26, 1) both;
+  animation: spread-color var(--slide-duration) var(--slide-ease);
 }
 
 @keyframes spread-color {
   from {
-    clip-path: circle(0% at var(--reveal-origin, 50% 45%));
+    clip-path: circle(0% at 50% 43%);
   }
   to {
-    clip-path: circle(100% at var(--reveal-origin, 50% 45%));
+    clip-path: circle(85% at 50% 43%);
   }
 }
 
 .stage {
-  --radius: 50cqw;
-  /* A 48-sided cylinder has faces 2 × tan(π / 48) radii wide. */
-  --slice: calc(var(--radius) * 0.13109);
-  --text-height: 10.7cqw;
+  --text-height: min(10.7cqw, 22svh);
   --row-gap: 1.5cqw;
   position: relative;
   display: grid;
   place-items: center;
-  min-block-size: clamp(25rem, 49vw, 52rem);
+  padding-block: min(4svh, 3rem);
   overflow: clip;
   container-type: inline-size;
   isolation: isolate;
@@ -89,55 +114,20 @@
 .bands {
   position: absolute;
   inset: 0;
-  perspective: 56cqw;
   pointer-events: none;
   font-family: var(--font-display);
   font-weight: 800;
 }
 
-.definitions {
-  position: absolute;
-}
-
-.ring {
+.curvedBands {
   position: absolute;
   top: 50%;
-  left: 50%;
-  transform-style: preserve-3d;
-  transform: rotateY(0deg);
-  visibility: hidden;
-  animation: turn 20s linear infinite paused;
-}
-
-.ring + .ring {
-  animation-direction: reverse;
-  animation-delay: -2s;
-}
-
-.stage[data-3d-bands][data-in-view][data-paused="false"] .ring {
-  animation-play-state: running;
-}
-
-.face {
-  position: absolute;
-  top: calc(-1 * var(--text-height) - var(--row-gap) / 2);
-  left: calc(var(--slice) / -2);
-  width: calc(var(--slice) + 0.9px);
-  height: var(--text-height);
-  transform: rotateY(var(--angle)) translateZ(calc(-1 * var(--radius)));
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-
-.face svg {
-  display: block;
+  left: 0;
   width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
-
-.ring + .ring .face {
-  top: calc(var(--row-gap) / 2);
+  height: calc(2 * var(--text-height) + var(--row-gap));
+  font-size: var(--text-height);
+  transform: translateY(-50%);
+  visibility: hidden;
 }
 
 .flatBands {
@@ -148,7 +138,7 @@
   gap: var(--row-gap);
 }
 
-.stage[data-3d-bands] .ring {
+.stage[data-3d-bands] .curvedBands {
   visibility: visible;
 }
 
@@ -186,16 +176,10 @@
   }
 }
 
-@keyframes turn {
-  to {
-    transform: rotateY(360deg);
-  }
-}
-
 .gallery {
   position: relative;
   z-index: 1;
-  width: min(22cqw, 22rem);
+  width: min(22cqw, 22rem, 48svh);
   margin: 0;
 }
 
@@ -207,6 +191,10 @@
   background: transparent;
   color: inherit;
   text-align: start;
+}
+
+.galleryButton:focus-visible {
+  outline-color: var(--footer-focus);
 }
 
 .portraitFrame {
@@ -222,29 +210,35 @@
   overflow: hidden;
   pointer-events: none;
   background: #1d1b20;
-  /* Prevent Chromium from culling cylinder faces behind the composited card. */
-  opacity: 0.9999;
 }
 
 @media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .photos {
-    transition:
-      transform 380ms var(--slide-ease),
-      box-shadow 320ms ease;
+  /* A stationary pointer can trigger :hover while scrolling. Fade the shadow
+     only when pointer movement actually starts a tilt. */
+  .portraitFrame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: 0 24px 56px #0007;
+    opacity: 0;
+    transition: opacity 320ms ease;
   }
 
-  .portraitFrame[data-tilting] .photos {
-    transform: perspective(760px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
-      translateZ(20px);
-    box-shadow:
-      0 24px 56px #0007,
-      0 0 0 1px #fff2;
-    transition-duration: 170ms, 320ms;
+  .portraitFrame[data-tilting]::before {
+    opacity: 1;
   }
 }
 
 .photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: inherit;
   visibility: hidden;
+}
+
+.photo img {
   object-fit: cover;
 }
 
@@ -258,18 +252,24 @@
   z-index: 2;
 }
 
-.photo[data-wipe="true"] {
-  animation: wipe 730ms var(--slide-ease) both;
+/* Move the mask up while easing the image inside it into place. */
+.photo[data-entering="true"] {
+  animation: wipe var(--slide-duration) var(--slide-ease);
+}
+
+.photo[data-entering="true"] img {
+  animation: settle var(--slide-duration) var(--slide-ease);
 }
 
 @keyframes wipe {
   from {
-    clip-path: inset(100% 0 0);
-    transform: scale(1.055);
+    transform: translateY(100%);
   }
-  to {
-    clip-path: inset(0);
-    transform: scale(1);
+}
+
+@keyframes settle {
+  from {
+    transform: translateY(-92%) scale(1.06);
   }
 }
 
@@ -284,6 +284,7 @@
   line-height: 1.2;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+  transition: color 320ms ease;
 }
 
 .caption span:last-child {
@@ -309,6 +310,9 @@
   padding-block: 1.1rem;
   border-top: 1px solid var(--footer-bar-border, #f5efed33);
   font-size: 0.8rem;
+  transition:
+    color 320ms ease,
+    border-color 320ms ease;
 }
 
 .contact,
@@ -331,7 +335,9 @@
   font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 200ms ease, color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 .contact:hover {
@@ -368,6 +374,7 @@
   color: var(--footer-ink-muted, #f5efedbd);
   font-size: 0.72rem;
   white-space: nowrap;
+  transition: color 320ms ease;
 }
 
 .motion {
@@ -433,35 +440,62 @@
 
 @media (max-width: 640px) {
   .stage {
-    --radius: 53cqw;
-    --text-height: 21cqw;
+    --text-height: min(21cqw, 24svh);
     --row-gap: 3cqw;
-    min-block-size: min(110vw, 30rem);
-  }
-
-  .bands {
-    perspective: 85cqw;
   }
 
   .gallery {
-    width: 46cqw;
+    width: min(46cqw, 48svh);
+  }
+}
+
+@media (max-width: 440px) {
+  .socials a {
+    flex-basis: 40%;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .handoff {
+    --footer-overlap: 0.75rem;
+  }
+
+  .stage {
+    padding-block: calc(var(--footer-overlap) + 0.5rem) 0.5rem;
+  }
+
+  .bar {
+    padding-block: 0.5rem;
+  }
+
+  .gallery {
+    max-width: 38svh;
+  }
+
+  .caption {
+    gap: 0.2rem;
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ring,
   .flatTrack,
   .colorReveal,
-  .photo[data-wipe="true"] {
+  .photo[data-entering="true"],
+  .photo[data-entering="true"] img {
     animation: none;
   }
 
-  .ring + .ring {
-    transform: rotateY(-36deg);
-  }
-
+  .bar,
+  .credit,
+  .caption,
   .caption svg {
     transition: none;
+  }
+
+  .galleryButton:hover .caption svg {
+    transform: none;
   }
 
   .motion {

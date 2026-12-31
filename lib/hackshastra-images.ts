@@ -14,6 +14,27 @@ export type ResolvedHackShastraImages = {
   founders: HackShastraFounderImage[];
 };
 
+// The editor retains the slide ID and badge when an image is replaced.
+// Keep event captions tied to the original assets and out of editable defaults.
+const homeCaptions = new Map([
+  [hackshastra.arena, "SnowHackIPEC · Ghaziabad"],
+  [hackshastra.celebration, "HackShastra 1.0 · Gurugram"],
+]);
+const eventCaptions = new Set(homeCaptions.values());
+const defaultBadges = new Set([
+  "BUILT TOGETHER",
+  "MILESTONES, TOGETHER",
+  "COMMUNITY",
+]);
+
+export function homeStoryCaption(photo: HackShastraStoryPhoto) {
+  const label = photo.label?.trim();
+  const caption = homeCaptions.get(photo.url);
+  if (!label || eventCaptions.has(label))
+    return caption ?? "HackShastra community";
+  return defaultBadges.has(label) ? (caption ?? label) : label;
+}
+
 export function getDefaultHackShastraImages(): ResolvedHackShastraImages {
   return {
     logo: hackshastra.logo,

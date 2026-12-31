@@ -106,12 +106,16 @@ export function createHeroFog(canvas: HTMLCanvasElement) {
   const fog = {
     progress: 0,
     resize() {
-      // Soft textures don't need a device-pixel-ratio-sized backing store.
+      // The fog is soft and blends dozens of overlapping sprites per frame.
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      const scale = Math.min(1, 1024 / Math.max(w, h));
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
+      const scale = Math.min(1, 768 / Math.max(w, h));
+      const width = Math.round(w * scale);
+      const height = Math.round(h * scale);
+      // Refreshes from lower sections shouldn't reallocate the hero canvas.
+      if (canvas.width === width && canvas.height === height) return;
+      canvas.width = width;
+      canvas.height = height;
       fog.draw();
     },
     draw() {

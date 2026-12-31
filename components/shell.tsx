@@ -262,15 +262,41 @@ export function MotionLayer() {
                   homeHero.querySelector<HTMLElement>("[data-intro-story]");
                 if (!canvas || !story) return;
                 const fog = createHeroFog(canvas);
+                let trackHeight = 0;
+                const clearSkip = () =>
+                  homeHero.removeAttribute("data-hero-skipped");
                 const transition = gsap.timeline({
                   defaults: { ease: "none" },
                   scrollTrigger: {
                     trigger: homeHero,
                     start: "top top",
                     // Leave the last 6% of the pin for the clear, stationary bio.
-                    end: () =>
-                      `+=${(homeHero.offsetHeight - story.offsetHeight) * 0.94}`,
+                    end: () => {
+                      trackHeight = homeHero.offsetHeight;
+                      return `+=${(trackHeight - story.offsetHeight) * 0.94}`;
+                    },
                     scrub: 0.2,
+                    onLeave(trigger) {
+                      // A jump past both sticky scenes doesn't need their first
+                      // render. Cancel the pending scrub, including its target,
+                      // so a jump straight back to the top skips it both ways.
+                      if (trigger.scroll() < trigger.start + trackHeight)
+                        return;
+                      const at = transition.totalProgress();
+                      if (at === 1) return;
+                      trigger
+                        .getTween()
+                        .resetTo("totalProgress", at, at)
+                        .pause();
+                      homeHero.setAttribute("data-hero-skipped", "");
+                    },
+                    onEnterBack(trigger) {
+                      if (!homeHero.hasAttribute("data-hero-skipped")) return;
+                      clearSkip();
+                      // The return can land anywhere, including inside the fog.
+                      trigger.getTween().progress(1);
+                    },
+                    onRefreshInit: clearSkip,
                     onRefresh: fog.resize,
                     invalidateOnRefresh: true,
                   },
@@ -391,6 +417,7 @@ export function MotionLayer() {
                     "fog+=0.61",
                   )
                   .set(canvas, { visibility: "hidden" }, "fog+=1");
+                return clearSkip;
               },
             );
 
@@ -424,7 +451,14 @@ export function MotionLayer() {
           const footerPlane = footer?.querySelector<HTMLElement>(
             "[data-footer-plane]",
           );
-          if (footer && footerPlane) {
+          // Leave scroll-linked transforms to CSS when the browser supports them.
+          if (
+            footer &&
+            footerPlane &&
+            !CSS.supports(
+              "(view-timeline-name: --footer-entry) and (animation-timeline: --footer-entry) and (animation-range: entry 0% entry calc(100% - 1px))",
+            )
+          ) {
             media.add("(prefers-reduced-motion: no-preference)", () => {
               gsap.fromTo(
                 footerPlane,
