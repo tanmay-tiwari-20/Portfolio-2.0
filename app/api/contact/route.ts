@@ -78,16 +78,24 @@ export async function POST(req: Request) {
   const config = contactDeliveryConfig();
   if (!config) return reply({ code: "unavailable" }, 503);
 
+  let retryAfter: number;
   try {
-    const retryAfter = await limitLetter(req);
-    if (retryAfter)
-      return reply({ code: "limited" }, 429, {
-        "Retry-After": String(retryAfter),
-      });
+    retryAfter = await limitLetter(req);
+  } catch {
+    console.warn("[Contact] Rate-limit storage is unavailable.");
+    return reply({ code: "unavailable" }, 503);
+  }
+  if (retryAfter)
+    return reply({ code: "limited" }, 429, {
+      "Retry-After": String(retryAfter),
+    });
 
+  try {
     const [person] = await published(repos.profile);
-    const recipient = person?.email?.trim() || DEFAULT_CONTACT_EMAIL;
-    if (!isContactEmail(recipient)) return reply({ code: "unavailable" }, 503);
+    const profileEmail = person?.email?.trim() ?? "";
+    const recipient = isContactEmail(profileEmail)
+      ? profileEmail
+      : DEFAULT_CONTACT_EMAIL;
     const delivered = await deliverLetter(
       config,
       recipient,

@@ -51,11 +51,19 @@ After deployment, test correct/incorrect login, refresh and direct access to `/s
 
 1. Verify a sending domain in [Resend](https://resend.com/domains) and create an API key with sending permission.
 2. Set `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` (a plain address on the verified domain) in the server environment. Keep both unprefixed by `NEXT_PUBLIC_`. Set `CONTACT_ORIGIN` to the exact public origin if a reverse proxy changes the incoming request URL's origin.
-3. Restart or redeploy, then send a test letter from `/contact`. It should arrive at the published profile email, and replying should address the visitor. If no published profile is available, the page and endpoint use the portfolio's default public email.
+3. Restart or redeploy, then use **Send email** on `/contact`. It should arrive at the published profile email, and replying should address the visitor. If no valid published address is available, the page and endpoint use the portfolio's default public email. Vercel environment variables are scoped by deployment type; production settings do not automatically enable sending in previews or on localhost.
 
-Without delivery settings, visitors can open their draft in an email app or copy longer letters before opening it. The site keeps drafts in the browser tab's session storage and clears them after a successful direct send or when the visitor discards one. The endpoint sends plain text through Resend and stores no letter contents in the site's database. It uses a hidden spam field and limits send attempts per client and across the site. Deployments with MongoDB share those limits via the `contact_rate_limits` collection; give the database user permission to create its expiration index. Without MongoDB, limits apply per Node process and reset on restart. At a self-hosted proxy, have the proxy set `X-Forwarded-For` from the trusted connection; the site-wide cap still applies across varying addresses.
+**Open email app** remains available when direct sending is unavailable. The site keeps drafts in the browser tab's session storage and clears them after a successful direct send or when the visitor discards one. The endpoint sends plain text through Resend and stores no letter contents in the site's database. Valid send attempts, including provider failures and retries, reserve capacity before contacting Resend:
 
-Run `npm run test:contact` to check validation, provider responses, and rate limits with a simulated provider. `scripts/contact-browser.mjs` checks desktop and mobile in Playwright. Set `CONTACT_BASE_URL` to a local instance with dummy delivery settings and optionally set `CONTACT_FALLBACK_URL` to a second instance without delivery settings. The browser script intercepts submissions.
+| UTC window | Per IP (IPv6 /64) | Across the site |
+| --- | ---: | ---: |
+| 15 minutes | 3 | 10 |
+| Day | 5 | 20 |
+| Calendar month | 25 | 150 |
+
+MongoDB enforces all limits together across instances in the `contact_rate_limits` collection; give the database user permission to create its expiration index. A blocked attempt returns HTTP 429 with the seconds until its current limits reset. Vercel trusts `X-Vercel-Forwarded-For` and requires shared storage; direct sending is temporarily unavailable if that storage cannot be reached. Without MongoDB on a self-hosted instance, limits apply per Node process and reset on restart. At a self-hosted proxy, overwrite `X-Forwarded-For` with the trusted client address.
+
+Run `npm run test:contact` to check validation, provider responses, and rate limits with a simulated provider. Set `CONTACT_TEST_MONGODB_URI` to a test MongoDB server to exercise concurrent updates in an isolated temporary database. `scripts/contact-browser.mjs` checks desktop and mobile in Playwright. Set `CONTACT_BASE_URL` to a running instance. The browser script intercepts submissions, so no delivery credentials are needed.
 
 ## Theme and motion
 

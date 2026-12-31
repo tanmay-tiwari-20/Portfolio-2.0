@@ -86,12 +86,14 @@ export default function ContactChannels({
               href={contactMailto(email)}
               data-contact-action
             >
-              <Mail size={16} aria-hidden="true" />
-              <span>
+              <span className="contact-channel-icon">
+                <Mail size={17} aria-hidden="true" />
+              </span>
+              <span className="contact-email-text">
+                <small>{t("Email")}</small>
                 {email.split("@")[0]}
                 <wbr />@{email.split("@").slice(1).join("@")}
               </span>
-              <ArrowUpRight size={14} data-contact-arrow aria-hidden="true" />
             </a>
             <button
               type="button"
@@ -122,46 +124,46 @@ export default function ContactChannels({
       )}
       {socials.length > 0 && (
         <nav className="contact-socials" aria-label={t("Elsewhere")}>
-          <div className="contact-social-list">
-            {socials.map(({ platform, label, href, detail }) => {
+          <ul className="contact-social-list">
+            {socials.map(({ platform, label, href }) => {
               const Icon = icons[platform];
-              const handle = new URL(href).pathname
-                .split("/")
-                .filter(Boolean)
-                .at(-1);
+              const url = new URL(href);
+              const slug = url.pathname.split("/").filter(Boolean).at(-1);
+              const handle =
+                platform !== "website" &&
+                slug &&
+                /^[\w.@-]+$/.test(slug) &&
+                (platform !== "youtube" || slug.startsWith("@"))
+                  ? `@${slug.replace(/^@/, "")}`
+                  : url.hostname.replace(/^www\./, "");
               return (
-                <a
-                  key={href}
-                  className={`contact-social contact-social-${platform}`}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-contact-action
-                  aria-label={`${label} — ${t("opens in a new tab")}`}
-                >
-                  <Icon
-                    className="contact-brand-icon"
-                    size={17}
-                    aria-hidden="true"
-                  />
-                  <span className="contact-social-name">
-                    {label}
-                    <small>
-                      {platform === "website" || !handle
-                        ? detail
-                        : `@${handle.replace(/^@/, "")}`}
-                    </small>
-                  </span>
-                  <ArrowUpRight
-                    className="contact-social-arrow"
-                    size={14}
-                    data-contact-arrow
-                    aria-hidden="true"
-                  />
-                </a>
+                <li key={href}>
+                  <a
+                    className={`contact-social contact-social-${platform}`}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-contact-action
+                    aria-label={`${label} — ${handle} — ${t("opens in a new tab")}`}
+                  >
+                    <span className="contact-channel-icon">
+                      <Icon size={16} aria-hidden="true" />
+                    </span>
+                    <ArrowUpRight
+                      className="contact-social-arrow"
+                      size={16}
+                      data-contact-arrow
+                      aria-hidden="true"
+                    />
+                    <span className="contact-social-name">
+                      {label}
+                      <small>{handle}</small>
+                    </span>
+                  </a>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </nav>
       )}
       {!email && socials.length === 0 && (

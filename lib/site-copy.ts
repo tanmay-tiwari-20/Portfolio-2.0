@@ -477,13 +477,21 @@ const copy: Record<string, Translations> = {
     "beginnt mit",
   ],
   "hello.": ["hello se.", "नमस्ते से।", "un hola.", "bonjour.", "Hallo."],
-  "Other ways to reach me": [
-    "Mujh tak pahunchne ke aur tareeke",
-    "संपर्क के अन्य तरीके",
-    "Otras formas de contactarme",
-    "Autres moyens de me joindre",
-    "Weitere Kontaktmöglichkeiten",
+  "Write a note here, or find me online below.": [
+    "Yahan ek khat likho, ya neeche mujhe online dhundho.",
+    "यहाँ एक संदेश लिखें या नीचे दिए लिंक पर मुझे खोजें।",
+    "Escríbeme aquí o encuéntrame en los enlaces de abajo.",
+    "Écrivez-moi ici ou retrouvez-moi via les liens ci-dessous.",
+    "Schreib mir hier oder finde mich über die Links unten.",
   ],
+  "Find me online": [
+    "Mujhe online dhundho",
+    "मुझे ऑनलाइन खोजें",
+    "Encuéntrame en internet",
+    "Retrouvez-moi en ligne",
+    "Hier findest du mich online",
+  ],
+  Email: ["Email", "ईमेल", "Correo", "E-mail", "E-Mail"],
   "From your desk": [
     "Tumhari desk se",
     "आपकी मेज़ से",
@@ -528,26 +536,12 @@ const copy: Record<string, Translations> = {
     "Contenu de la lettre",
     "Angaben zum Brief",
   ],
-  "Seal & send": [
-    "Khat bhejo",
-    "मुहर लगाकर भेजें",
-    "Sellar y enviar",
-    "Cacheter et envoyer",
-    "Versiegeln & senden",
-  ],
-  "Available for work": [
-    "Kaam ke liye tayyar",
-    "काम के लिए उपलब्ध",
-    "Disponible para trabajar",
-    "Disponible pour travailler",
-    "Offen für Aufträge",
-  ],
-  "That’s all, folks.": [
-    "Bas itna hi.",
-    "बस इतना ही।",
-    "Eso es todo.",
-    "Et voilà !",
-    "Das war’s.",
+  "Send email": [
+    "Email bhejo",
+    "ईमेल भेजें",
+    "Enviar correo",
+    "Envoyer le mail",
+    "E-Mail senden",
   ],
   "Back to home": [
     "Home par lautein",
@@ -655,13 +649,6 @@ const copy: Record<string, Translations> = {
     "Copiez la lettre, puis collez-la dans votre messagerie pour l’envoyer.",
     "Kopiere den Brief und füge ihn zum Senden in deine E-Mail-App ein.",
   ],
-  "Your draft opens in your email app so you can send it there.": [
-    "Draft tumhari email app mein khulega, jahan se tum bhej sakte ho.",
-    "मसौदा आपके ईमेल ऐप में खुलेगा, जहाँ से आप उसे भेज सकते हैं।",
-    "El borrador se abre en tu aplicación de correo para que puedas enviarlo desde allí.",
-    "Le brouillon s’ouvre dans votre messagerie pour que vous puissiez l’envoyer.",
-    "Der Entwurf öffnet sich in deiner E-Mail-App, wo du ihn senden kannst.",
-  ],
   "Your browser couldn’t save this draft.": [
     "Browser draft save nahi kar saka.",
     "आपका ब्राउज़र यह मसौदा सहेज नहीं सका।",
@@ -683,12 +670,12 @@ const copy: Record<string, Translations> = {
     "L’envoi direct est indisponible pour le moment.",
     "Direktes Senden ist gerade nicht verfügbar.",
   ],
-  "Too many letters sent recently. Try again in a few minutes.": [
-    "Abhi kaafi khat bheje gaye hain. Kuch minute baad try karo.",
-    "हाल ही में बहुत से पत्र भेजे गए हैं। कुछ मिनट बाद फिर कोशिश करें।",
-    "Se han enviado demasiadas cartas. Inténtalo en unos minutos.",
-    "Trop de lettres ont été envoyées. Réessayez dans quelques minutes.",
-    "Zu viele Briefe wurden gesendet. Versuch es in ein paar Minuten erneut.",
+  "The form has reached its sending limit. Your draft is still here.": [
+    "Form se khat bhejne ki seema poori ho gayi hai. Draft abhi bhi yahin hai.",
+    "फ़ॉर्म से पत्र भेजने की सीमा पूरी हो गई है। आपका मसौदा यहीं है।",
+    "El formulario ha alcanzado su límite de envíos. Tu borrador sigue aquí.",
+    "Le formulaire a atteint sa limite d’envoi. Votre brouillon est toujours ici.",
+    "Das Formular hat sein Sendelimit erreicht. Dein Entwurf ist noch da.",
   ],
   "Couldn’t send your letter. Your draft is still here.": [
     "Khat nahi bhej sake. Draft abhi bhi yahin hai.",

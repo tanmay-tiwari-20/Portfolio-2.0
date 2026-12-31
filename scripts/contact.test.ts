@@ -81,6 +81,7 @@ test("contact endpoint validates and throttles requests before sending to the pu
     "CONTACT_ORIGIN",
     "RESEND_API_KEY",
     "CONTACT_FROM_EMAIL",
+    "VERCEL",
   ] as const;
   const old = keys.map((key) => process.env[key]);
   t.after(() => {
@@ -138,6 +139,12 @@ test("contact endpoint validates and throttles requests before sending to the pu
 
   process.env.RESEND_API_KEY = "test-key";
   process.env.CONTACT_FROM_EMAIL = "letters@example.com";
+  process.env.VERCEL = "1";
+  const noSharedStorage = await post(payload);
+  assert.equal(noSharedStorage.status, 503);
+  assert.deepEqual(await noSharedStorage.json(), { code: "unavailable" });
+  delete process.env.VERCEL;
+  t.mock.method(Date, "now", () => Date.UTC(2026, 11, 31, 12));
   let calls = 0;
   t.mock.method(
     globalThis,
@@ -163,17 +170,17 @@ test("contact endpoint validates and throttles requests before sending to the pu
   );
 
   assert.equal((await post(payload)).status, 502);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 2; i++) {
     const sent = await post({ ...payload, to: "thirdparty@example.com" });
     assert.equal(sent.status, 200);
     assert.deepEqual(await sent.json(), { ok: true });
   }
   const throttled = await post(payload);
   assert.equal(throttled.status, 429);
-  assert.ok(Number(throttled.headers.get("Retry-After")) > 0);
-  assert.equal(calls, 5);
+  assert.equal(throttled.headers.get("Retry-After"), "900");
+  assert.equal(calls, 3);
 
-  for (let i = 2; i <= 36; i++) {
+  for (let i = 2; i <= 8; i++) {
     assert.equal(
       (await post(payload, { "X-Forwarded-For": `192.0.2.${i}` })).status,
       200,
@@ -183,5 +190,5 @@ test("contact endpoint validates and throttles requests before sending to the pu
     (await post(payload, { "X-Forwarded-For": "192.0.2.90" })).status,
     429,
   );
-  assert.equal(calls, 40);
+  assert.equal(calls, 10);
 });

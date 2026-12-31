@@ -9,7 +9,6 @@ import {
   LoaderCircle,
   Mail,
   PenLine,
-  Stamp,
 } from "lucide-react";
 import { T, useText } from "@/components/site-language";
 import {
@@ -74,19 +73,17 @@ const fields = {
 
 const deliveryErrors = {
   unavailable: "Direct sending is unavailable right now.",
-  limited: "Too many letters sent recently. Try again in a few minutes.",
+  limited: "The form has reached its sending limit. Your draft is still here.",
   failed: "Couldn’t send your letter. Your draft is still here.",
 };
 
 export default function ContactLetterComposer({
   recipient,
   email,
-  canSend,
   date,
 }: {
   recipient: string;
   email: string;
-  canSend: boolean;
   date: string;
 }) {
   const t = useText();
@@ -107,7 +104,7 @@ export default function ContactLetterComposer({
   const focusOnWrite = useRef(false);
   const hasDraft = letterFields.some((field) => letter[field]);
   const busy = phase === "sending";
-  const fallback = !canSend || error ? letterMailto(email, letter) : null;
+  const fallback = letterMailto(email, letter);
   const firstName = recipient.split(/\s+/)[0];
 
   useEffect(() => {
@@ -186,7 +183,7 @@ export default function ContactLetterComposer({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSend || sending.current) return;
+    if (sending.current) return;
     setError(undefined);
     setCopy("idle");
     const nextErrors = validateLetter(letter);
@@ -247,9 +244,6 @@ export default function ContactLetterComposer({
       aria-labelledby="letter-title"
       data-letter-state={phase}
     >
-      <div className="desk-pen" aria-hidden="true">
-        <i />
-      </div>
       <div className="letter-paper">
         <header className="letter-header">
           <div>
@@ -268,27 +262,13 @@ export default function ContactLetterComposer({
             </p>
           </div>
           <div className="letter-postage" aria-hidden="true">
-            <svg
-              className="letter-postmark"
-              width="69"
-              height="30"
-              viewBox="0 0 69 30"
-              fill="none"
-            >
-              <path
-                d="M1 7c10-7 17 7 27 0s17-7 27 0c5 3 9 3 13 0M1 15c10-7 17 7 27 0s17-7 27 0c5 3 9 3 13 0M1 23c10-7 17 7 27 0s17-7 27 0c5 3 9 3 13 0"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
             <div className="letter-stamp">
               <span>
                 <Image
                   src="/hero/contact-stamp.webp"
                   alt=""
-                  width={152}
-                  height={162}
+                  width={192}
+                  height={252}
                   unoptimized
                 />
                 <small>INDIA · TT</small>
@@ -446,47 +426,35 @@ export default function ContactLetterComposer({
             </fieldset>
 
             <div className="letter-actions">
-              {canSend ? (
-                <button
-                  type="submit"
-                  className="letter-send"
-                  aria-disabled={busy}
-                  data-contact-action
-                >
-                  {busy ? (
-                    <LoaderCircle
-                      className="letter-loading"
-                      size={16}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Stamp size={18} aria-hidden="true" />
-                  )}
-                  {busy ? <T>Sending…</T> : <T>Seal &amp; send</T>}
-                  {!busy && (
+              <button
+                type="submit"
+                className="letter-send"
+                aria-disabled={busy}
+                data-contact-action
+              >
+                {busy ? (
+                  <LoaderCircle
+                    className="letter-loading"
+                    size={16}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Mail size={17} aria-hidden="true" />
+                )}
+                {busy ? <T>Sending…</T> : <T>Send email</T>}
+              </button>
+              <div className="letter-secondary">
+                {!busy && (
+                  <a href={fallback.href} data-contact-action>
+                    <T>Open email app</T>
                     <ArrowUpRight
-                      size={16}
+                      size={15}
                       aria-hidden="true"
                       data-contact-arrow
                     />
-                  )}
-                </button>
-              ) : (
-                <a
-                  className="letter-send"
-                  href={fallback?.href}
-                  data-contact-action
-                >
-                  <Mail size={16} aria-hidden="true" /> <T>Open email app</T>{" "}
-                  <ArrowUpRight
-                    size={16}
-                    aria-hidden="true"
-                    data-contact-arrow
-                  />
-                </a>
-              )}
-              <div className="letter-secondary">
-                {(!canSend || error) && (
+                  </a>
+                )}
+                {hasDraft && (error || fallback.needsCopy) && (
                   <button
                     type="button"
                     onClick={copyLetter}
@@ -542,10 +510,7 @@ export default function ContactLetterComposer({
             )}
             {error && (
               <p className="letter-notice" role="alert">
-                {t(deliveryErrors[error])}{" "}
-                <a href={fallback?.href}>
-                  <T>Open email app</T>
-                </a>
+                {t(deliveryErrors[error])}
               </p>
             )}
             <p className="letter-note" role="status">
@@ -558,13 +523,9 @@ export default function ContactLetterComposer({
                 </T>
               ) : hasDraft && !saved ? (
                 <T>Your browser couldn’t save this draft.</T>
-              ) : fallback?.needsCopy ? (
+              ) : fallback.needsCopy ? (
                 <T>
                   Copy your letter before opening your email app to send it.
-                </T>
-              ) : !canSend ? (
-                <T>
-                  Your draft opens in your email app so you can send it there.
                 </T>
               ) : hasDraft ? (
                 <span className="letter-saved">

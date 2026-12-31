@@ -1,4 +1,4 @@
-// Playwright intercepts every send; use a server with delivery enabled.
+// Playwright intercepts every send; no delivery credentials are needed.
 // Contact base URLs, module, and Chromium executable can be set via the environment.
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -8,8 +8,7 @@ const modulePath = process.env.CONTACT_PLAYWRIGHT_MODULE;
 const { chromium } = await import(
   modulePath ? pathToFileURL(modulePath).href : "playwright-core"
 );
-const base = process.env.CONTACT_BASE_URL || "http://localhost:3032";
-const fallback = process.env.CONTACT_FALLBACK_URL;
+const base = process.env.CONTACT_BASE_URL || "http://localhost:3000";
 const screenshotDir = process.env.CONTACT_SCREENSHOT_DIR;
 const browser = await chromium.launch({
   ...(process.env.CONTACT_BROWSER_EXECUTABLE
@@ -55,7 +54,9 @@ async function verifyBlankLetter(page) {
   assert.equal(
     await page
       .locator(".contact-layout")
-      .getByText(/hire me|collaboration|project idea|say hello/i)
+      .getByText(
+        /hire me|available for work|collaboration|project idea|say hello/i,
+      )
       .count(),
     0,
   );
@@ -78,12 +79,16 @@ try {
   });
   await page.route("**/api/contact", async (route) => {
     sent.push(route.request().postDataJSON());
-    if (sent.length === 2) await pending;
-    await route.fulfill(
-      sent.length === 1
-        ? { status: 502, json: { code: "failed" } }
-        : { status: 200, json: { ok: true } },
-    );
+    if (sent.length === 1)
+      return route.fulfill({ status: 503, json: { code: "unavailable" } });
+    if (sent.length === 2)
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "3600" },
+        json: { code: "limited" },
+      });
+    await pending;
+    await route.fulfill({ status: 200, json: { ok: true } });
   });
   assert.ok(
     await page.evaluate(() => {
@@ -112,7 +117,7 @@ try {
 
   const name = page.getByLabel("Your name");
   const message = page.getByLabel("Your message");
-  const send = page.getByRole("button", { name: "Seal & send", exact: true });
+  const send = page.getByRole("button", { name: "Send email", exact: true });
   await send.click();
   await page.getByText("Enter your name.").waitFor();
   await page.waitForFunction(
@@ -141,10 +146,16 @@ try {
   await send.click();
   const sendError = page.locator(".letter-form").getByRole("alert");
   await sendError.waitFor();
-  assert.match(await sendError.innerText(), /Couldn’t send your letter/);
+  assert.match(await sendError.innerText(), /Direct sending is unavailable/);
   await page.getByRole("button", { name: "Copy letter" }).waitFor();
   assert.ok(await message.inputValue());
   assert.equal(await page.locator(".letter-flight").count(), 0);
+  await send.click();
+  await sendError.getByText(/reached its sending limit/).waitFor();
+  assert.equal(
+    await message.inputValue(),
+    "Hello!\n\nI’d like to work together.",
+  );
   await send.click();
   try {
     await page.getByRole("button", { name: "Sending…" }).waitFor();
@@ -156,8 +167,8 @@ try {
   await page.waitForFunction(
     () => document.activeElement?.textContent === "Letter sent.",
   );
-  assert.equal(sent.length, 2);
-  assert.equal(sent[0].id, sent[1].id);
+  assert.equal(sent.length, 3);
+  assert.ok(sent.every(({ id }) => id === sent[0].id));
   assert.equal(sent[0].website, "");
   assert.equal(
     await page.evaluate((key) => sessionStorage.getItem(key), draftKey),
@@ -191,7 +202,7 @@ try {
   await page.close();
 
   const mobile = await open(
-    fallback || base,
+    base,
     { width: 390, height: 844 },
     { reducedMotion: "reduce", touch: true },
   );
@@ -215,7 +226,8 @@ try {
     ".letter-send",
     ".contact-copy",
     ".contact-social",
-    ".contact-colophon a",
+    ".contact-back",
+    ".letter-secondary a",
   ]) {
     const heights = await mobile
       .locator(selector)
@@ -232,7 +244,7 @@ try {
       path: path.join(screenshotDir, "contact-mobile.png"),
       fullPage: true,
     });
-  if (fallback) {
+  {
     const openEmail = mobile.getByRole("link", { name: "Open email app" });
     assert.match(await openEmail.getAttribute("href"), /^mailto:/);
     await mobile
@@ -243,19 +255,19 @@ try {
       new URL(await openEmail.getAttribute("href")).searchParams.get("body"),
       "A draft kept locally.",
     );
+    const longDraft = "A long draft. ".repeat(170);
+    await mobile.getByLabel("Your message").fill(longDraft);
     await mobile.getByRole("button", { name: "Copy letter" }).tap();
     await mobile.getByText("Letter copied.", { exact: false }).waitFor();
     assert.equal(
       await mobile.evaluate(() => navigator.clipboard.readText()),
-      "A draft kept locally.",
+      longDraft,
     );
-    await mobile.getByLabel("Your message").fill("A long draft. ".repeat(170));
+    await mobile.getByLabel("Your message").fill(` ${longDraft.trim()}`);
     assert.equal(new URL(await openEmail.getAttribute("href")).search, "");
     await mobile
       .getByText("Copy your letter before opening", { exact: false })
       .waitFor();
-  } else {
-    await mobile.getByLabel("Your message").fill("A draft kept locally.");
   }
   await mobile.getByRole("button", { name: "Discard draft" }).tap();
   await mobile.getByRole("button", { name: "Discard", exact: true }).tap();
@@ -289,7 +301,7 @@ try {
       "16px",
     );
   }
-  await small.getByRole("button", { name: "Seal & send", exact: true }).tap();
+  await small.getByRole("button", { name: "Send email", exact: true }).tap();
   await small.getByRole("heading", { name: "Letter sent." }).waitFor();
   assert.equal(
     await small

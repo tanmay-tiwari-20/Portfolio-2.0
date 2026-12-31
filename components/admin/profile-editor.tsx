@@ -37,9 +37,6 @@ export default function ProfileEditor({
   const [email, setEmail] = useState(
     profile?.email ?? "workwithtakneekitanmay@gmail.com",
   );
-  const [availableForWork, setAvailableForWork] = useState(
-    profile?.availableForWork ?? false,
-  );
   const [avatarUrl, setAvatarUrl] = useState(
     profile?.avatar?.url ?? DEFAULT_AVATAR_URL,
   );
@@ -54,7 +51,6 @@ export default function ProfileEditor({
     tagline: profile?.tagline ?? "Making the web a little more human.",
     location: profile?.location ?? "New Delhi, India",
     email: profile?.email ?? "workwithtakneekitanmay@gmail.com",
-    availableForWork: profile?.availableForWork ?? false,
     avatarUrl: profile?.avatar?.url ?? DEFAULT_AVATAR_URL,
     avatarAlt: profile?.avatar?.alt ?? "Tanmay Tiwari — Creative Developer",
   });
@@ -66,7 +62,6 @@ export default function ProfileEditor({
     tagline,
     location,
     email,
-    availableForWork,
     avatarUrl,
     avatarAlt,
   });
@@ -91,7 +86,6 @@ export default function ProfileEditor({
     setTagline(profile?.tagline ?? "Making the web a little more human.");
     setLocation(profile?.location ?? "New Delhi, India");
     setEmail(profile?.email ?? "workwithtakneekitanmay@gmail.com");
-    setAvailableForWork(profile?.availableForWork ?? false);
     setAvatarUrl(profile?.avatar?.url ?? DEFAULT_AVATAR_URL);
     setAvatarAlt(profile?.avatar?.alt ?? "Tanmay Tiwari — Creative Developer");
   }
@@ -140,7 +134,6 @@ export default function ProfileEditor({
             tagline: tagline.trim(),
             location: location.trim(),
             email: email.trim(),
-            availableForWork,
             avatar: {
               url: trimmedAvatar,
               alt: avatarAlt.trim() || `Portrait of ${name.trim()}`,
@@ -276,17 +269,6 @@ export default function ProfileEditor({
                   />
                 </label>
               </div>
-              <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-5"
-                  checked={availableForWork}
-                  onChange={(event) =>
-                    setAvailableForWork(event.target.checked)
-                  }
-                />
-                Show “Available for work” on the contact page
-              </label>
             </div>
           </div>
 
