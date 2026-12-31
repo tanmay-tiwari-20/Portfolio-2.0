@@ -32,12 +32,14 @@ async function settled(page) {
       !document.documentElement.dataset.spiderTransition &&
       !document.documentElement.classList.contains("portfolio-loading") &&
       !document.documentElement.classList.contains("portfolio-transitioning"),
+    undefined,
     { timeout: 25000 },
   );
   await page.waitForFunction(
     () =>
       document.querySelector(".hackathons-page")?.dataset.hackathonsMotion !==
       undefined,
+    undefined,
     { timeout: 20000 },
   );
   await page.evaluate(() => document.fonts.ready);
@@ -48,7 +50,10 @@ async function layout(page, name) {
     const root = document.querySelector(".hackathons-page");
     const outliers = [...root.querySelectorAll("h1,h2,h3,p,button,a")]
       .filter((element) => {
-        if (!element.getClientRects().length || element.closest("[hidden]"))
+        if (
+          !element.getClientRects().length ||
+          element.closest("[hidden], .sr-only")
+        )
           return false;
         const rect = element.getBoundingClientRect();
         return (
@@ -112,6 +117,7 @@ try {
     const page = await browser.newPage({
       viewport: { width, height },
       reducedMotion: "reduce",
+      hasTouch: name === "mobile",
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -124,19 +130,19 @@ try {
         blockedImages.add(request.url());
     });
     await page.goto(`${base}/hackathons`, {
-      waitUntil: "networkidle",
-      timeout: 60000,
+      waitUntil: "domcontentloaded",
+      timeout: 90000,
     });
     await settled(page);
     assert.equal(await page.locator(".hackathons-page h1").count(), 1);
-    for (const section of await page.locator(".hk-screen").all()) {
-      await section.scrollIntoViewIfNeeded();
-      await section
-        .locator("img")
-        .evaluateAll((images) =>
-          Promise.all(images.map((image) => image.decode().catch(() => {}))),
-        );
-    }
+    await page.locator(".hackathons-page img").evaluateAll((images) =>
+      Promise.all(
+        images.map((image) => {
+          image.loading = "eager";
+          return image.decode().catch(() => {});
+        }),
+      ),
+    );
     await layout(page, name);
     const broken = await page
       .locator(".hackathons-page img")
@@ -175,11 +181,28 @@ try {
         });
       }
     }
+    const cover = page.locator(".hk-hero-visual");
+    const photoBefore = await cover.locator("img").getAttribute("src");
+    await cover.getByRole("button", { name: "Next cover photograph" }).click();
+    assert.notEqual(
+      await cover.locator("img").getAttribute("src"),
+      photoBefore,
+    );
+    await cover
+      .getByRole("button", { name: "Previous cover photograph" })
+      .click();
+    assert.equal(await cover.locator("img").getAttribute("src"), photoBefore);
     const archive = page.locator("#hk-archive");
-    await archive.getByRole("button", { name: "Judging", exact: true }).click();
+    const rows = archive.locator(".hk-event-toggle");
+    assert.equal(await rows.count(), 6);
+    assert.equal(
+      await archive.locator(".hk-event-name").first().innerText(),
+      "PromptWars x TCU",
+    );
+    await archive.getByRole("button", { name: /^Judging\s*4$/ }).click();
     assert.deepEqual(
       await archive.locator(".hk-event-role").allTextContents(),
-      ["Judge", "Judge"],
+      ["Judge", "Judge", "Judge", "Judge"],
     );
     await archive.locator(".hk-event-toggle").first().focus();
     await page.keyboard.press("Enter");
@@ -190,82 +213,82 @@ try {
         .getAttribute("aria-expanded"),
       "true",
     );
-    await archive
-      .getByRole("button", { name: "Mentoring", exact: true })
-      .click();
+    await archive.getByRole("button", { name: /^Mentoring\s*12$/ }).click();
     assert.ok(
       (await archive.locator(".hk-event-role").allTextContents()).every(
         (role) => role === "Mentor",
       ),
     );
-    await archive.getByRole("button", { name: "All experiences" }).click();
-    await archive
-      .getByRole("button", { name: "Next events", exact: true })
-      .click();
-    assert.match(
-      await archive.locator(".hk-archive-pagination").innerText(),
-      /Page 2/i,
-    );
-    await archive
-      .getByRole("button", { name: "Previous events", exact: true })
-      .click();
-    const photoBefore = await archive
-      .locator(".hk-journal-photo img")
-      .getAttribute("src");
-    await archive
-      .getByRole("button", { name: "Next journal photograph" })
-      .click();
-    assert.notEqual(
-      await archive.locator(".hk-journal-photo img").getAttribute("src"),
-      photoBefore,
-    );
-    await archive
-      .getByRole("button", { name: "Previous journal photograph" })
-      .click();
-    assert.equal(
-      await archive.locator(".hk-journal-photo img").getAttribute("src"),
-      photoBefore,
-    );
+    await archive.getByRole("button", { name: "Show all 12 events" }).click();
+    assert.equal(await rows.count(), 12);
+    await archive.getByRole("button", { name: /^All\s*16$/ }).click();
+    assert.equal(await rows.count(), 6);
+    await archive.getByRole("button", { name: "Show all 16 events" }).click();
+    await rows.nth(6).and(page.locator(":focus")).waitFor();
+    assert.equal(await rows.count(), 16);
+    await page.keyboard.press("Enter");
+    assert.equal(await archive.locator(".hk-event-details:visible").count(), 1);
     await layout(page, `${name}-after-interaction`);
-    assert.deepEqual(errors, [], `${name}: runtime errors`);
-    await archive.locator(".hk-journal-thumbnail").first().focus();
+    const gallery = page.locator("#hk-journal");
+    const prints = gallery.locator(".hk-print");
+    const viewer = gallery.locator(".hk-viewer");
+    await prints.first().focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(
-      await archive
-        .locator(".hk-journal-thumbnail")
+      await prints
         .nth(1)
-        .getAttribute("aria-pressed"),
-      "true",
-    );
-    await archive.locator(".hk-journal-preview").click();
-    assert.equal(
-      await archive.locator("dialog").evaluate((dialog) => dialog.open),
+        .evaluate((button) => button === document.activeElement),
       true,
     );
-    const viewerImage = await archive.locator("dialog img").getAttribute("src");
+    await page.keyboard.press("Enter");
+    await viewer.waitFor();
+    const viewerImage = await viewer.locator("img").getAttribute("src");
     await page.keyboard.press("ArrowRight");
     assert.notEqual(
-      await archive.locator("dialog img").getAttribute("src"),
+      await viewer.locator("img").getAttribute("src"),
       viewerImage,
     );
-    const dialogBounds = await archive.locator("dialog").boundingBox();
+    await viewer.getByRole("button", { name: "Previous photograph" }).click();
+    assert.equal(await viewer.locator("img").getAttribute("src"), viewerImage);
+    if (name === "mobile") {
+      const stage = await viewer.locator(".hk-viewer-stage").boundingBox();
+      const session = await page.context().newCDPSession(page);
+      const y = stage.y + stage.height / 2;
+      for (const [type, offset] of [
+        ["touchStart", 0.8],
+        ["touchMove", 0.5],
+        ["touchMove", 0.2],
+        ["touchEnd", 0],
+      ]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: offset ? [{ x: stage.x + stage.width * offset, y }] : [],
+        });
+      }
+      await session.detach();
+      await page.waitForFunction(
+        (before) =>
+          document.querySelector(".hk-viewer img")?.getAttribute("src") !==
+          before,
+        viewerImage,
+      );
+    }
+    const dialogBounds = await viewer.boundingBox();
     assert.ok(
       dialogBounds.width <= width + 1 && dialogBounds.height <= height + 1,
     );
     await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "hidden" });
     assert.equal(
-      await archive.locator("dialog").evaluate((dialog) => dialog.open),
-      false,
-    );
-    assert.equal(
-      await archive
-        .locator(".hk-journal-preview")
+      await prints
+        .nth(1)
         .evaluate((button) => button === document.activeElement),
       true,
     );
+    assert.deepEqual(errors, [], `${name}: runtime errors`);
     await page.close();
     console.log(
-      `${name}: layout, filters, keyboard, pagination, contact sheet, lightbox passed; images ${broken.length ? "BLOCKED by sandbox" : "loaded"}`,
+      `${name}: layout, carousel, filters, keyboard, show all, contact sheet, lightbox passed; images ${broken.length ? "BLOCKED by sandbox" : "loaded"}`,
     );
   }
 
@@ -274,7 +297,10 @@ try {
   });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(`${base}/hackathons`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/hackathons`, {
+    waitUntil: "domcontentloaded",
+    timeout: 90000,
+  });
   await settled(page);
   assert.equal(
     await page
@@ -283,17 +309,25 @@ try {
     "ready",
   );
   const hero = page.locator(".hk-hero-visual");
+  await page.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".hk-hero-visual")).clipPath ===
+      "none",
+  );
+  assert.deepEqual(await page.locator("[data-hk-count]").allTextContents(), [
+    "16",
+    "12",
+    "04",
+  ]);
   const heroBounds = await hero.boundingBox();
   await page.mouse.move(
     heroBounds.x + heroBounds.width * 0.85,
     heroBounds.y + heroBounds.height * 0.25,
   );
-  await page.waitForTimeout(700);
-  assert.ok(
-    await page
-      .locator(".hk-hero-photo")
-      .evaluate((photo) => photo.style.transform.includes("rotateY")),
-    "Hero photo reacts with depth",
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".hk-hero-photo")
+      .style.transform.includes("rotateY"),
   );
   for (const section of await page.locator(".hk-screen").all()) {
     await section.scrollIntoViewIfNeeded();
@@ -307,7 +341,7 @@ try {
       "reduced",
   );
   await layout(page, "live-reduced-motion-toggle");
-  await page.getByRole("link", { name: "Start a conversation" }).click();
+  await page.getByRole("link", { name: "Invite me" }).click();
   await page.waitForURL("**/contact", { timeout: 25000 });
   await page.goBack();
   await page.waitForURL("**/hackathons");

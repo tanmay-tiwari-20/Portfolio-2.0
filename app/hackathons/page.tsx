@@ -10,7 +10,10 @@ import SeoJsonLd from "@/components/seo-json-ld";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
-  return pageMetadata("hackathons", (await publicSettings())?.hackathonsImages?.share);
+  return pageMetadata(
+    "hackathons",
+    (await publicSettings())?.hackathonsImages?.share,
+  );
 }
 
 export default async function HackathonsPage() {
@@ -19,8 +22,10 @@ export default async function HackathonsPage() {
     published(repos.profile),
     publicSettings(),
   ]);
-  const moments = resolveHackathonMoments(settings?.hackathonsHeroMoments ?? settings?.hackathonMoments);
-  const defaultMentoring = resolveHackathonMoments(settings?.hackathonMoments)[0];
+  const moments = resolveHackathonMoments(
+    settings?.hackathonsHeroMoments ?? settings?.hackathonMoments,
+  );
+  const journal = resolveHackathonMoments(settings?.hackathonMoments);
   return (
     <>
       <SeoJsonLd data={pageGraph("hackathons")} />
@@ -28,7 +33,7 @@ export default async function HackathonsPage() {
         events={events}
         profile={profiles[0]}
         moments={moments}
-        mentoring={defaultMentoring}
+        journal={journal}
         mentoringImage={settings?.hackathonsImages?.mentoring}
       />
       <MotionLayer />

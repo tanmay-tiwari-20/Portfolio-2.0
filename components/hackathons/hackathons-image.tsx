@@ -22,7 +22,7 @@ export default function HackathonsImage({
       alt={alt}
       fill
       sizes={sizes}
-      priority={priority}
+      preload={priority}
       className={`hk-image ${className}`}
     />
   );

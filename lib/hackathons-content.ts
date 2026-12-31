@@ -111,8 +111,10 @@ const eventResearch: EventResearch[] = [
     organizer: "Collazon and the Department of AI and Machine Learning, ADGIPS",
     role: "Mentor",
     date: "10 April 2026",
-    location: "Dr. Akhilesh Das Gupta Institute of Professional Studies, New Delhi",
-    officialUrl: "https://unstop.com/hackathons/code-1-dr-akhilesh-das-gupta-institute-of-professional-studies-1655695",
+    location:
+      "Dr. Akhilesh Das Gupta Institute of Professional Studies, New Delhi",
+    officialUrl:
+      "https://unstop.com/hackathons/code-1-dr-akhilesh-das-gupta-institute-of-professional-studies-1655695",
   },
   {
     id: "hack-quanta-2025",
@@ -142,7 +144,8 @@ const eventResearch: EventResearch[] = [
     role: "Mentor",
     date: "5 February 2026",
     location: "Jamia Hamdard University, New Delhi",
-    officialUrl: "https://www.linkedin.com/posts/jamiahamdard-sest_nerdz-jamiahamdard-nerdz2026-activity-7424122089961615360-1v1K",
+    officialUrl:
+      "https://www.linkedin.com/posts/jamiahamdard-sest_nerdz-jamiahamdard-nerdz2026-activity-7424122089961615360-1v1K",
   },
   {
     id: "digital-cyberhunt-2026",
@@ -152,7 +155,8 @@ const eventResearch: EventResearch[] = [
     role: "Mentor",
     date: "1 & 7 February 2026",
     location: "IILM University, Greater Noida",
-    officialUrl: "https://unstop.com/hackathons/digital-cyberhunt-ctf-geek-room-msit-1612526",
+    officialUrl:
+      "https://unstop.com/hackathons/digital-cyberhunt-ctf-geek-room-msit-1612526",
   },
   {
     id: "m1ng_Uz-M-MoQpF-aAcoL",
@@ -172,7 +176,8 @@ const eventResearch: EventResearch[] = [
     role: "Judge",
     date: "11 December 2026",
     location: "Online",
-    officialUrl: "https://hack2skill.com/event/promptwars-x-technicalcommunityuniversity",
+    officialUrl:
+      "https://hack2skill.com/event/promptwars-x-technicalcommunityuniversity",
   },
 ];
 
@@ -203,6 +208,31 @@ export function hackathonDisplayDate(event: Hackathon): string | undefined {
   return event.date.trim() || undefined;
 }
 
+// Dates are editable labels, including ranges like “6–7 April” and “1 & 7 February”.
+// Sort by the last day, leaving unrecognised dates at the end in editorial order.
+const months =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+
+function eventDateKey({ date }: Hackathon) {
+  const label = date.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(label);
+  if (iso) return Number(iso.slice(1).join(""));
+  const match = /(?:(\d{1,2})\s+)?([a-z]+)\s+(\d{4})$/i.exec(label);
+  if (!match) return 0;
+  const month = months.findIndex(
+    (name) => name.toLowerCase() === match[2].toLowerCase(),
+  );
+  return month < 0
+    ? 0
+    : +match[3] * 10000 + (month + 1) * 100 + Number(match[1] || 0);
+}
+
+export function newestHackathons(events: Hackathon[]) {
+  return [...events].sort((a, b) => eventDateKey(b) - eventDateKey(a));
+}
+
 export function getHackathonIcon(event: Hackathon): string | undefined {
   if (event.iconUrl) return event.iconUrl;
   const icon = researchFor(event)?.icon;
@@ -229,7 +259,8 @@ export function getHackathonSource(event: Hackathon):
   | undefined {
   const href = safeHackathonLink(event.link);
   if (!href) return undefined;
-  if (href === researchFor(event)?.officialUrl) return { href, label: "Official event" };
+  if (href === researchFor(event)?.officialUrl)
+    return { href, label: "Official event" };
   if (href.endsWith(".pdf#page=2")) return { href, label: "University report" };
   if (href.endsWith("/mentors")) return { href, label: "Mentor lineup" };
   return { href, label: "View event post" };

@@ -1,64 +1,48 @@
-import { T } from "@/components/site-language";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
+import { T } from "@/components/site-language";
 import type { Hackathon, ImageAsset, Profile } from "@/lib/validators/schemas";
-import {
-  resolveHackathonMoments,
-  type ResolvedHackathonMoment,
-} from "@/lib/hackathon-moments";
-import {
-  hackathonDisplayDate,
-  getHackathonSource,
-} from "@/lib/hackathons-content";
+import type { ResolvedHackathonMoment } from "@/lib/hackathon-moments";
+import { getHackathonSource, newestHackathons } from "@/lib/hackathons-content";
 import HackathonsMotion from "./hackathons-motion";
 import HackathonsImage from "./hackathons-image";
 import HackathonsArchive from "./hackathons-archive";
 import HackathonsHero from "./hackathons-hero";
-
-const linkedin = "https://www.linkedin.com/in/tanmay-tiwari20/";
+import HackathonsJournal from "./hackathons-journal";
 
 function Chapter({
   number,
-  children,
+  title,
+  note,
 }: {
   number: string;
-  children: React.ReactNode;
+  title: string;
+  note: string;
 }) {
   return (
-    <p className="hk-chapter">
-      <span>{number}</span>
-      <span className="hk-chapter-line" data-hk-rule />
-      <span>{children}</span>
+    <p className="hk-chapter hk-meta">
+      <span>
+        {number} / {title}
+      </span>
+      <span data-hk-rule />
+      <span>{note}</span>
     </p>
   );
 }
 
 function EventLink({ event }: { event: Hackathon }) {
   const source = getHackathonSource(event);
-  const content = (
-    <>
-      <span>
-        <span className="hk-meta">
-          {hackathonDisplayDate(event) || event.role}
-        </span>
-        <strong>{event.name}</strong>
-        <span className="hk-event-organizer">{event.organizer}</span>
-      </span>
-      <ArrowUpRight size={23} aria-hidden="true" data-hk-arrow />
-    </>
-  );
   return source ? (
     <a
       href={source.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="hk-feature-event"
       data-hk-link
     >
-      {content}
+      {event.name} <ArrowUpRight size={21} aria-hidden data-hk-arrow />
     </a>
   ) : (
-    <div className="hk-feature-event">{content}</div>
+    <span>{event.name}</span>
   );
 }
 
@@ -66,98 +50,86 @@ export default function HackathonsExperience({
   events,
   profile,
   moments,
-  mentoring,
+  journal,
   mentoringImage,
 }: {
   events: Hackathon[];
   profile?: Profile;
-  moments?: ResolvedHackathonMoment[];
-  mentoring?: ResolvedHackathonMoment;
+  moments: ResolvedHackathonMoment[];
+  journal: ResolvedHackathonMoment[];
   mentoringImage?: ImageAsset;
 }) {
-  const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
-  const mentoringMoment = mentoring ?? hackathonMoments[0];
-  const mentors = events.filter((event) => event.role === "Mentor");
-  const mentorNames = ["hackCBS 8.0", "Hack4Delhi", "SRM Builds 7.0"];
-  const featuredMentors = mentorNames
+  const sorted = newestHackathons(events);
+  const mentors = sorted.filter((event) => event.role === "Mentor");
+  const judges = sorted.filter((event) => event.role === "Judge");
+  const featured = ["Hack4Delhi", "hackCBS 8.0", "SRM Builds 7.0"]
     .map((name) => mentors.find((event) => event.name === name))
     .filter((event): event is Hackathon => Boolean(event));
-  const mentorSelection = featuredMentors.length
-    ? featuredMentors
-    : mentors.slice(0, 3);
-  const judges = events.filter((event) => event.role === "Judge");
-  const person = profile?.name || "Tanmay Tiwari";
-  const email = profile?.email?.trim();
+  const selection = [...new Set([...featured, ...mentors])].slice(0, 3);
+  const years = events
+    .flatMap(({ date }) => date.match(/\b\d{4}\b/g) ?? [])
+    .sort();
+  const range = [...new Set([years[0], years.at(-1)])].join("—");
 
   return (
     <HackathonsMotion className="hackathons-page">
-      <div className="hk-reading-track" aria-hidden="true">
+      <div className="hk-reading-track" aria-hidden>
         <span data-hk-reading-progress />
       </div>
       <HackathonsHero
-        name={person}
         location={profile?.location}
-        hasMentors={mentors.length > 0}
-        hasJudges={judges.length > 0}
-        moments={hackathonMoments}
+        years={range}
+        moments={moments}
+        total={events.length}
+        mentors={mentors.length}
+        judges={judges.length}
       />
 
       {mentors.length > 0 && (
         <section
+          id="hk-journey"
           className="hk-screen hk-mentoring"
           aria-labelledby="hk-mentor-title"
-          id="hk-journey"
-          data-hk-journey
         >
           <div className="hk-container">
-            <Chapter number="01">The conversations that count</Chapter>
-            <div className="hk-mentor-grid grid min-w-0 gap-10 lg:grid-cols-2 lg:gap-20">
-              <div className="min-w-0">
-                <h2 id="hk-mentor-title" className="hk-heading" data-hk-line>
-                  <T>A good question.</T>
-                  <br />
-                  <span className="hk-muted"><T>A better build.</T></span>
-                </h2>
-                <figure className="hk-mentor-figure">
-                  <div className="hk-mentor-photo" data-hk-image>
-                    <HackathonsImage
-                      src={mentoringImage?.url ?? mentoringMoment.src}
-                      alt={mentoringImage?.alt ?? mentoringMoment.alt}
-                    />
-                  </div>
-                  <figcaption>
-                    <span className="hk-meta">Notes from the floor</span>
-                    <span>{mentoringMoment.title}</span>
-                  </figcaption>
-                </figure>
-              </div>
-              <div className="hk-mentor-story">
-                <div>
-                  <span className="hk-overline hk-red">
-                    In the room / Mentor
-                  </span>
-                  <p className="hk-lede">
-                    From an early idea to a clearer way forward.
-                  </p>
-                  <p className="hk-body">
-                    My mentoring work brings me alongside teams as they question
-                    an idea, work through technical challenges, and decide what
-                    to build next.
-                  </p>
+            <Chapter
+              number="01"
+              title="Mentoring"
+              note={`${mentors.length} ${mentors.length === 1 ? "event" : "events"}`}
+            />
+            <h2 id="hk-mentor-title" className="hk-heading" data-hk-line>
+              <T>A good question.</T>
+              <br />
+              <span>
+                <T>A better build.</T>
+              </span>
+            </h2>
+            <div className="hk-mentor-grid">
+              <figure>
+                <div className="hk-mentor-photo" data-hk-image>
+                  <HackathonsImage
+                    src={mentoringImage?.url ?? journal[0].src}
+                    alt={mentoringImage?.alt ?? journal[0].alt}
+                    sizes="(max-width: 800px) 92vw, 50vw"
+                  />
                 </div>
-                <div className="hk-milestones" data-hk-sequence>
-                  <span className="hk-timeline-track" aria-hidden="true">
-                    <span data-hk-progress />
-                  </span>
-                  {mentorSelection.map((event) => (
-                    <div className="hk-milestone" data-hk-step key={event.id}>
+                <figcaption className="hk-meta">
+                  Fig. 01 / From the hackathon floor
+                </figcaption>
+              </figure>
+              <div className="hk-mentor-story" data-hk-sequence>
+                {selection.map((event) => (
+                  <article key={event.id} data-hk-step>
+                    <p className="hk-meta">{event.date}</p>
+                    <h3>
                       <EventLink event={event} />
-                    </div>
-                  ))}
-                </div>
+                    </h3>
+                    <p>{event.description}</p>
+                  </article>
+                ))}
                 <a href="#hk-archive" className="hk-text-link" data-hk-link>
-                  Explore the event journal{" "}
-                  <ArrowDown size={17} aria-hidden="true" data-hk-arrow />
+                  Browse the archive{" "}
+                  <ArrowDown size={18} aria-hidden data-hk-arrow />
                 </a>
               </div>
             </div>
@@ -172,52 +144,62 @@ export default function HackathonsExperience({
           aria-labelledby="hk-judge-title"
         >
           <div className="hk-container">
-            <Chapter number="02">A different side of the table</Chapter>
-            <div className="hk-judge-grid grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
-              <div>
-                <span className="hk-overline">Project evaluation / Judge</span>
-                <h2 id="hk-judge-title" className="hk-judge-title" data-hk-line>
-                  <span data-hk-judge-word><T>Beyond</T></span>
-                  <span data-hk-judge-word>
-                    <T>the demo</T><span className="hk-judge-stop">.</span>
-                  </span>
-                </h2>
-                <p className="hk-judge-note">
-                  A strong idea deserves
-                  <br />a thoughtful review.
-                </p>
-              </div>
-              <div className="hk-judge-content">
-                <p className="hk-lede">
-                  Looking at the thinking
-                  <br className="hidden sm:block" /> behind the thing.
-                </p>
-                <p className="hk-body">
-                  Judging brings a different responsibility: considering the
-                  idea, its technical execution, and how it responds to a real
-                  problem.
-                </p>
-                <div className="hk-judge-events" data-hk-sequence>
-                  {judges.slice(0, 2).map((event) => (
-                    <div data-hk-step key={event.id}>
-                      <EventLink event={event} />
-                    </div>
-                  ))}
-                </div>
-                <a href="#hk-archive" className="hk-text-link" data-hk-link>
-                  Open the full archive{" "}
-                  <ArrowDown size={17} aria-hidden="true" data-hk-arrow />
-                </a>
-              </div>
-            </div>
-            <div className="hk-criteria" data-hk-sequence>
-              <span data-hk-step>Technical execution</span>
-              <span data-hk-step>Original thinking</span>
-              <span data-hk-step>Real-world relevance</span>
+            <Chapter
+              number="02"
+              title="Judging"
+              note={`${judges.length} ${judges.length === 1 ? "event" : "events"}`}
+            />
+            <h2 id="hk-judge-title" className="hk-judge-title">
+              <span data-hk-judge-word>
+                <T>Beyond</T>
+              </span>{" "}
+              <span data-hk-judge-word>
+                <T>the demo</T>
+                <i>.</i>
+              </span>
+            </h2>
+            <p className="hk-judge-note">
+              When I review a project, I want to understand the problem, the
+              decisions behind the prototype and what the team actually built.
+            </p>
+            <ol className="hk-criteria" data-hk-sequence>
+              {[
+                "Technical execution",
+                "Original thinking",
+                "Real-world relevance",
+              ].map((label, i) => (
+                <li key={label} data-hk-step>
+                  <span className="hk-meta">0{i + 1}</span>
+                  {label}
+                </li>
+              ))}
+            </ol>
+            <div className="hk-judge-events">
+              {judges.map((event) => (
+                <EventLink key={event.id} event={event} />
+              ))}
             </div>
           </div>
         </section>
       )}
+
+      <section
+        id="hk-journal"
+        className="hk-screen hk-journal-section"
+        aria-labelledby="hk-journal-title"
+      >
+        <div className="hk-container">
+          <Chapter
+            number="03"
+            title="Photo journal"
+            note={`${journal.length} ${journal.length === 1 ? "photograph" : "photographs"}`}
+          />
+          <h2 id="hk-journal-title" className="hk-heading" data-hk-line>
+            From the floor<span>.</span>
+          </h2>
+          <HackathonsJournal moments={journal} />
+        </div>
+      </section>
 
       <section
         id="hk-archive"
@@ -225,20 +207,11 @@ export default function HackathonsExperience({
         aria-labelledby="hk-archive-title"
       >
         <div className="hk-container">
-          <Chapter number="03">The event journal</Chapter>
-          <div className="hk-section-heading flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-            <h2 id="hk-archive-title" className="hk-heading" data-hk-line>
-              <T>Different rooms.</T>
-              <br />
-              <span className="hk-muted"><T>Shared possibility.</T></span>
-            </h2>
-            <p className="hk-body">
-              The events, the roles, and the work between.
-              <br className="hidden lg:block" /> Open an entry to explore the
-              experience.
-            </p>
-          </div>
-          <HackathonsArchive events={events} />
+          <Chapter number="04" title="The archive" note={range} />
+          <h2 id="hk-archive-title" className="hk-heading" data-hk-line>
+            All experiences<span>.</span>
+          </h2>
+          <HackathonsArchive events={sorted} />
         </div>
       </section>
 
@@ -247,107 +220,50 @@ export default function HackathonsExperience({
         className="hk-screen hk-connect"
         aria-labelledby="hk-connect-title"
       >
-        <div className="hk-container hk-connect-inner">
-          <Chapter number="04">
-            A fresh perspective for your next hackathon
-          </Chapter>
-          <div className="hk-invite-layout">
-            <div>
-              <span className="hk-invite-availability">
-                <i aria-hidden="true" />
-                Always open to contributing
-              </span>
-              <h2
-                id="hk-connect-title"
-                className="hk-invite-title"
-                data-hk-line
-              >
-                <T>Good ideas.</T>
-                <br />
-                <span className="hk-red"><T>Better together.</T></span>
-              </h2>
-            </div>
-            <div className="hk-invite-note" data-hk-line>
-              <p className="hk-invite-question">
-                Have a hackathon
-                <br />
-                on the horizon?
-              </p>
-              <p className="hk-body">
-                From helping teams find their next step to giving a thoughtful
-                project review, I’m always up for contributing to a hackathon.
-                Let’s find a way to make yours even better.
-              </p>
-              <Link href="/contact" className="hk-text-link" data-hk-link>
-                <T>Start a conversation</T>{" "}
-                <ArrowUpRight size={18} aria-hidden="true" data-hk-arrow />
-              </Link>
-            </div>
+        <div className="hk-container">
+          <Chapter
+            number="05"
+            title="Get in touch"
+            note="Open to mentoring & judging"
+          />
+          <div className="hk-invitation">
+            <h2 className="hk-heading" id="hk-connect-title" data-hk-line>
+              Organising a<br />
+              <span>hackathon?</span>
+            </h2>
+            <Link className="hk-invite" href="/contact" data-hk-link>
+              Invite me <ArrowUpRight aria-hidden data-hk-arrow />
+            </Link>
           </div>
-          <div className="hk-invite-actions">
+          <nav
+            className="hk-footer-links"
+            aria-label="Contact and related work"
+          >
+            <Link href="/">
+              Home <ArrowUpRight aria-hidden />
+            </Link>
+            <Link href="/projects">
+              Projects <ArrowUpRight aria-hidden />
+            </Link>
+            <Link href="/hackshastra">
+              HackShastra <ArrowUpRight aria-hidden />
+            </Link>
+            {profile?.email && (
+              <a href={`mailto:${profile.email}`}>
+                Email <ArrowUpRight aria-hidden />
+              </a>
+            )}
             <a
-              href={
-                email
-                  ? `mailto:${email}?subject=Let%E2%80%99s%20talk%20about%20your%20hackathon`
-                  : "/contact"
-              }
-              className="hk-invite-email"
-              data-hk-link
-            >
-              <span className="hk-invite-action-copy">
-                <span className="hk-invite-label">
-                  Tell me what you’re planning
-                </span>
-                <strong>
-                  Drop me a line<span aria-hidden="true">.</span>
-                </strong>
-                <span className="hk-invite-address">
-                  {email || "Let’s talk about your next hackathon"}
-                </span>
-              </span>
-              <span className="hk-invite-arrow">
-                <ArrowUpRight size={28} aria-hidden="true" data-hk-arrow />
-              </span>
-            </a>
-            <a
-              href={linkedin}
+              href="https://www.linkedin.com/in/tanmay-tiwari20/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hk-invite-linkedin"
-              data-hk-link
             >
-              <span className="hk-invite-action-copy">
-                <span className="hk-invite-label">
-                  Keep the conversation going
-                </span>
-                <strong>
-                  Connect on <br />
-                  LinkedIn
-                </strong>
-              </span>
-              <span className="hk-invite-arrow">
-                <ArrowUpRight size={28} aria-hidden="true" data-hk-arrow />
-              </span>
+              LinkedIn <ArrowUpRight aria-hidden />
             </a>
-          </div>
-          <div className="hk-footer-bottom flex flex-wrap items-center justify-between gap-5">
-            <Link href="/" className="hk-footer-name">
-              {person}
-              <span>For the ideas. For the people. For the next build.</span>
-            </Link>
-            <nav aria-label="Related work" className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link href="/hackshastra" className="hk-text-link" data-hk-link>
-                The HackShastra community
-              </Link>
-              <Link href="/projects" className="hk-text-link" data-hk-link>
-                <T>Explore my projects</T>
-              </Link>
-            </nav>
-            <a href="#hk-top" className="hk-text-link" data-hk-link>
-              Back to the top{" "}
-              <ArrowUp size={17} aria-hidden="true" data-hk-arrow />
+            <a href="#hk-top">
+              Back to top <ArrowUp aria-hidden />
             </a>
-          </div>
+          </nav>
         </div>
       </footer>
     </HackathonsMotion>

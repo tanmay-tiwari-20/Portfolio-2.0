@@ -1,190 +1,147 @@
-import { T } from "@/components/site-language";
-import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
+"use client";
+
+import { useState } from "react";
 import {
-  resolveHackathonMoments,
-  type ResolvedHackathonMoment,
-} from "@/lib/hackathon-moments";
+  ArrowDown,
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
+  MapPin,
+} from "lucide-react";
+import { T } from "@/components/site-language";
+import type { ResolvedHackathonMoment } from "@/lib/hackathon-moments";
 import HackathonsImage from "./hackathons-image";
 
-function Spark({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 100 100"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M50 3v94M3 50h94M17 17l66 66M17 83l66-66"
-        stroke="currentColor"
-        strokeWidth="10"
-      />
-    </svg>
-  );
-}
-
 export default function HackathonsHero({
-  name,
   location,
-  hasMentors,
-  hasJudges,
+  years,
   moments,
+  total,
+  mentors,
+  judges,
 }: {
-  name: string;
   location?: string;
-  hasMentors: boolean;
-  hasJudges: boolean;
-  moments?: ResolvedHackathonMoment[];
+  years: string;
+  moments: ResolvedHackathonMoment[];
+  total: number;
+  mentors: number;
+  judges: number;
 }) {
-  const hackathonMoments = moments?.length ? moments : resolveHackathonMoments();
-  const primaryPhoto = hackathonMoments[1] ?? hackathonMoments[0];
-  const secondaryPhoto = hackathonMoments[4] ?? hackathonMoments[1] ?? hackathonMoments[0];
-  const journeyHref = hasMentors ? "#hk-journey" : "#hk-archive";
+  const [index, setIndex] = useState(0);
+  const photo = moments[index] ?? moments[0];
+  const stats = [
+    { label: "Hackathons", count: total, href: "#hk-archive" },
+    { label: "Mentoring", count: mentors, href: "#hk-journey" },
+    { label: "Judging", count: judges, href: "#hk-judging" },
+  ].filter(({ count }) => count > 0);
 
   return (
     <section
       id="hk-top"
-      className="hk-hero hk-screen hh-hero"
+      className="hk-screen hk-hero"
       aria-labelledby="hk-title"
     >
-      <div className="hh-atmosphere" aria-hidden="true">
-        <div className="hh-grid" />
-        <span className="hh-background-word">HACK</span>
-      </div>
       <div className="hk-container hh-inner">
-        <div className="hh-topline">
-          <span className="hh-kicker">
-            <i aria-hidden="true" />
-            <T>The hackathon journal</T>
-          </span>
-          <span className="hh-location">
-            <MapPin size={13} aria-hidden="true" />
+        <div className="hh-topline hk-meta">
+          <span>Field notes {years && ` / ${years}`}</span>
+          <span>
+            <MapPin size={15} aria-hidden />
             {location || "New Delhi, India"}
           </span>
-          <span className="hh-edition"><T>People / Ideas / Possibility</T></span>
         </div>
-
-        <div className="hh-layout">
-          <div className="hh-copy">
-            <p className="hh-overline">
-              <span aria-hidden="true">↳</span> <T>A little chaos. A lot of possibility.</T>
-            </p>
-            <h1
-              className="hh-title"
-              id="hk-title"
-            >
-              <span className="hh-title-first"><T>Ideas</T></span>{" "}
-              <span className="hh-title-outline"><T>in the</T></span>{" "}
-              <span className="hh-title-last">
-                <T>making</T><span className="hh-title-stop">.</span>
-                <Spark />
-              </span>
-            </h1>
-            <div className="hh-copy-bottom">
-              <p className="hh-lede">
-                <T>Mentoring builders. Judging projects. Sharing perspectives.</T>
-                <span> <T>This is my life at hackathons.</T></span>
-              </p>
-              <a href={journeyHref} className="hh-explore" data-hk-link>
-                <span><T>Explore the journey</T></span>
-                <span className="hh-action-icon">
-                  <ArrowDown size={19} data-hk-arrow aria-hidden="true" />
-                </span>
-              </a>
-            </div>
-          </div>
-
-          <div className="hk-hero-visual hh-visual">
-            <div className="hh-visual-ring hh-ring-outer" aria-hidden="true" />
-            <div className="hh-visual-ring hh-ring-inner" aria-hidden="true" />
-            <svg
-              className="hh-orbit-path"
-              viewBox="0 0 600 600"
-              fill="none"
-              aria-hidden="true"
-            >
-              <ellipse
-                cx="300"
-                cy="300"
-                rx="294"
-                ry="125"
-                transform="rotate(-35 300 300)"
-              />
-            </svg>
-            <div className="hh-photo-label">
-              <span aria-hidden="true">●</span> In the room. In our element.
-            </div>
+        <h1 id="hk-title">
+          <T>Hackathons</T>
+          <span>.</span>
+        </h1>
+        <div className="hh-feature">
+          <figure className="hk-hero-visual" aria-label="Hackathon photographs">
             <div className="hk-hero-photo" data-hk-parallax>
               <div className="hk-parallax-inner" data-hk-parallax-inner>
                 <HackathonsImage
-                  src={primaryPhoto.src}
-                  alt={primaryPhoto.alt}
-                  priority
-                  sizes="(max-width: 767px) 52vw, 40vw"
+                  key={photo.id}
+                  src={photo.src}
+                  alt={photo.alt}
+                  priority={index === 0}
+                  sizes="(max-width: 720px) 92vw, (orientation: portrait) 92vw, 60vw"
                 />
               </div>
             </div>
-            <div className="hh-sticker">
-              <Spark />
-              <span>
-                Good people.
+            {moments.length > 1 && (
+              <figcaption>
+                <span className="hk-meta" aria-live="polite" aria-atomic="true">
+                  {String(index + 1).padStart(2, "0")} /{" "}
+                  {String(moments.length).padStart(2, "0")}
+                  <span className="sr-only"> {photo.alt}</span>
+                </span>
+                <div>
+                  {[-1, 1].map((direction) => (
+                    <button
+                      type="button"
+                      key={direction}
+                      className="hk-icon-button"
+                      aria-label={`${direction < 0 ? "Previous" : "Next"} cover photograph`}
+                      onClick={() =>
+                        setIndex(
+                          (i) =>
+                            (i + direction + moments.length) % moments.length,
+                        )
+                      }
+                    >
+                      {direction < 0 ? (
+                        <ArrowLeft aria-hidden />
+                      ) : (
+                        <ArrowRight aria-hidden />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </figcaption>
+            )}
+          </figure>
+          <div className="hh-intro">
+            <svg className="hh-star" viewBox="0 0 100 100" aria-hidden="true">
+              {[0, 30, 60, 90, 120, 150].map((angle) => (
+                <path
+                  key={angle}
+                  transform={`rotate(${angle} 50 50)`}
+                  d="M50 1V99"
+                  stroke="currentColor"
+                  strokeWidth="11"
+                />
+              ))}
+            </svg>
+            <div>
+              <p className="hh-lede">
+                Mentoring builders.
                 <br />
-                <strong>Great energy.</strong>
+                Judging projects.
+              </p>
+              <p className="hh-note">
+                A personal journal of the people, prototypes and conversations
+                on the hackathon floor.
+              </p>
+            </div>
+            <a className="hh-explore" href="#hk-journal" data-hk-link>
+              Explore the journal{" "}
+              <span>
+                <ArrowDown aria-hidden data-hk-arrow size={19} />
               </span>
-            </div>
-            <div className="hk-hero-small">
-              <HackathonsImage
-                src={secondaryPhoto.src}
-                alt={secondaryPhoto.alt}
-                sizes="(max-width: 767px) 18vw, 14vw"
-              />
-            </div>
-            <span className="hh-photo-tag">
-              Less solo.
-              <br />
-              <strong>More together.</strong>
-            </span>
-            <span className="hh-visual-caption">
-              REAL MOMENTS. SHARED POSSIBILITIES.
-            </span>
-            <Spark className="hh-visual-spark" />
+            </a>
           </div>
         </div>
-
-        <div className="hh-bottom">
-          <span className="hh-signoff">
-            <Spark />
-            <span>
-              Field notes by<strong>{name}</strong>
-            </span>
-          </span>
-          <nav className="hh-chapters" aria-label="Hackathon chapters">
-            {hasMentors && (
-              <a href="#hk-journey">
-                <span>01</span>Mentoring
-                <ArrowUpRight aria-hidden="true" />
+        {stats.length > 0 && (
+          <nav className="hh-stats" aria-label="Hackathon chapters">
+            {stats.map(({ count, label, href }) => (
+              <a key={href} href={href} aria-label={`${count} ${label}`}>
+                <strong data-hk-count={count}>
+                  {String(count).padStart(2, "0")}
+                </strong>
+                <span className="hk-meta">{label}</span>
+                <ArrowDownRight aria-hidden />
               </a>
-            )}
-            {hasJudges && (
-              <a href="#hk-judging">
-                <span>02</span>Judging
-                <ArrowUpRight aria-hidden="true" />
-              </a>
-            )}
-            <a href="#hk-archive">
-              <span>03</span>Event journal
-              <ArrowUpRight aria-hidden="true" />
-            </a>
+            ))}
           </nav>
-          <a
-            href={journeyHref}
-            className="hh-scroll"
-            aria-label="Scroll to the hackathon journey"
-            data-hk-link
-          >
-            <ArrowDown size={20} data-hk-arrow aria-hidden="true" />
-          </a>
-        </div>
+        )}
       </div>
     </section>
   );

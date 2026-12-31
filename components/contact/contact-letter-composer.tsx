@@ -446,7 +446,7 @@ export default function ContactLetterComposer({
               <div className="letter-secondary">
                 {!busy && (
                   <a href={fallback.href} data-contact-action>
-                    <T>Open email app</T>
+                    <T>Send via email app</T>
                     <ArrowUpRight
                       size={15}
                       aria-hidden="true"

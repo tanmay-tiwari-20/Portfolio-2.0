@@ -28,6 +28,7 @@ export default function HackathonsMotion({
     const hover = matchMedia("(hover: hover) and (pointer: fine)");
     let disposed = false;
     let initialized = false;
+    let introduced = false;
     let startFrame = 0;
     let refreshFrame = 0;
     let observer: ResizeObserver | undefined;
@@ -96,7 +97,10 @@ export default function HackathonsMotion({
           if (disposed || initialized || covered()) return;
           initialized = true;
           root.dataset.hackathonsMotion = reduced.matches ? "reduced" : "ready";
-          if (reduced.matches) return;
+          if (reduced.matches) {
+            introduced = true;
+            return;
+          }
 
           const context = gsap.context(() => {}, root);
           const animations: gsap.core.Animation[] = [];
@@ -184,6 +188,51 @@ export default function HackathonsMotion({
 
           try {
             context.add(() => {
+              if (!introduced && window.scrollY < 20) {
+                animations.push(
+                  gsap.from(select("#hk-title"), {
+                    clipPath: "inset(100% 0 0)",
+                    y: 12,
+                    duration: 0.7,
+                    ease: "power3.out",
+                    clearProps: "clipPath,transform",
+                  }),
+                  gsap.from(select(".hk-hero-visual"), {
+                    clipPath: "inset(10% 28%)",
+                    duration: 0.95,
+                    ease: "power3.out",
+                    clearProps: "clipPath",
+                  }),
+                  gsap.from(select(".hh-intro > *"), {
+                    y: 12,
+                    opacity: 0.3,
+                    stagger: 0.07,
+                    duration: 0.6,
+                    ease: "power3.out",
+                    clearProps: "opacity,transform",
+                  }),
+                );
+                select("[data-hk-count]").forEach((element) => {
+                  const count = { value: 0 };
+                  const target = Number(element.dataset.hkCount);
+                  const update = (n: number) => {
+                    element.textContent = String(Math.round(n)).padStart(
+                      2,
+                      "0",
+                    );
+                  };
+                  animations.push(
+                    gsap.to(count, {
+                      value: target,
+                      duration: 0.9,
+                      ease: "power2.out",
+                      onUpdate: () => update(count.value),
+                    }),
+                  );
+                  unbind.push(() => update(target));
+                });
+              }
+              introduced = true;
               select("[data-hk-line]").forEach((line) => {
                 if (line.getBoundingClientRect().top < innerHeight) return;
                 const animation = gsap.fromTo(
@@ -275,27 +324,6 @@ export default function HackathonsMotion({
                 });
               });
 
-              select("[data-hk-progress]").forEach((progress) => {
-                const journey = progress.closest("[data-hk-journey]");
-                if (!journey) return;
-                animations.push(
-                  gsap.fromTo(
-                    progress,
-                    { scaleY: 0, transformOrigin: "center top" },
-                    {
-                      scaleY: 1,
-                      ease: "none",
-                      scrollTrigger: {
-                        trigger: journey,
-                        start: "top 60%",
-                        end: "bottom 65%",
-                        scrub: 0.35,
-                      },
-                    },
-                  ),
-                );
-              });
-
               select("[data-hk-reading-progress]").forEach((progress) => {
                 animations.push(
                   gsap.fromTo(
@@ -327,9 +355,9 @@ export default function HackathonsMotion({
                     animations.push(
                       gsap.fromTo(
                         word,
-                        { x: -18 * direction },
+                        { xPercent: -5 * direction },
                         {
-                          x: 18 * direction,
+                          xPercent: 5 * direction,
                           ease: "none",
                           scrollTrigger: {
                             trigger: section,
@@ -366,123 +394,85 @@ export default function HackathonsMotion({
               }
 
               if (wide.matches && hover.matches) {
-                select<HTMLElement>(".hk-hero-visual").forEach((visual) => {
-                  const layers = [
-                    {
-                      selector: ".hk-hero-photo",
-                      depth: 7,
-                      tilt: 2.5,
-                      turn: 0.6,
-                    },
-                    {
-                      selector: ".hk-hero-small",
-                      depth: 12,
-                      tilt: 3,
-                      turn: 1,
-                    },
-                  ].flatMap(({ selector, depth, tilt, turn }) => {
-                    const element = visual.querySelector<HTMLElement>(selector);
-                    if (!element) return [];
-                    // Preserve the current CSS rotation, including unrotated
-                    // organic masks. Pointer movement never owns the entrance
-                    // wrapper or the inner image's scroll parallax.
-                    const rotation =
-                      Number(gsap.getProperty(element, "rotation")) || 0;
-                    gsap.set(element, { transformPerspective: 900 });
-                    const options = { duration: 0.8, ease: "power3.out" };
+                select<HTMLElement>(".hk-hero-visual, .hk-invite").forEach(
+                  (visual) => {
+                    const photo =
+                      visual.querySelector<HTMLElement>(".hk-hero-photo");
+                    const element = photo ?? visual;
+                    const options = { duration: 0.55, ease: "power3.out" };
                     const moveX = gsap.quickTo(element, "x", options);
                     const moveY = gsap.quickTo(element, "y", options);
-                    const tiltX = gsap.quickTo(element, "rotationX", options);
-                    const tiltY = gsap.quickTo(element, "rotationY", options);
-                    const rotate = gsap.quickTo(element, "rotation", options);
-                    animations.push(
-                      moveX.tween,
-                      moveY.tween,
-                      tiltX.tween,
-                      tiltY.tween,
-                      rotate.tween,
-                    );
-                    return [
-                      {
-                        rotation,
-                        depth,
-                        tilt,
-                        turn,
-                        moveX,
-                        moveY,
-                        tiltX,
-                        tiltY,
-                        rotate,
-                      },
-                    ];
-                  });
-                  if (!layers.length) return;
+                    const tilt = photo
+                      ? gsap.quickTo(photo, "rotationY", options)
+                      : null;
+                    if (photo) gsap.set(photo, { transformPerspective: 1200 });
+                    animations.push(moveX.tween, moveY.tween);
+                    if (tilt) animations.push(tilt.tween);
 
-                  let pointerFrame = 0;
-                  let pointer: { x: number; y: number } | undefined;
-                  const cancelPointer = () => {
-                    cancelAnimationFrame(pointerFrame);
-                    pointerFrame = 0;
-                    pointer = undefined;
-                  };
-                  const rest = () => {
-                    cancelPointer();
-                    if (covered() || disposed) return;
-                    layers.forEach((layer) => {
-                      layer.moveX(0);
-                      layer.moveY(0);
-                      layer.tiltX(0);
-                      layer.tiltY(0);
-                      layer.rotate(layer.rotation);
-                    });
-                  };
-                  const move = (event: PointerEvent) => {
-                    if (event.pointerType === "touch" || covered() || disposed)
-                      return;
-                    pointer = { x: event.clientX, y: event.clientY };
-                    if (pointerFrame) return;
-                    pointerFrame = requestAnimationFrame(() => {
+                    let pointerFrame = 0;
+                    let pointer: { x: number; y: number } | undefined;
+                    const cancelPointer = () => {
+                      cancelAnimationFrame(pointerFrame);
                       pointerFrame = 0;
-                      if (!pointer || covered() || disposed) return;
-                      const bounds = visual.getBoundingClientRect();
-                      if (!bounds.width || !bounds.height) return;
-                      const x = Math.max(
-                        -1,
-                        Math.min(
-                          1,
-                          ((pointer.x - bounds.left) / bounds.width - 0.5) * 2,
-                        ),
-                      );
-                      const y = Math.max(
-                        -1,
-                        Math.min(
-                          1,
-                          ((pointer.y - bounds.top) / bounds.height - 0.5) * 2,
-                        ),
-                      );
-                      layers.forEach((layer) => {
-                        layer.moveX(x * layer.depth);
-                        layer.moveY(y * layer.depth * 0.7);
-                        layer.tiltX(-y * layer.tilt);
-                        layer.tiltY(x * layer.tilt);
-                        layer.rotate(layer.rotation + x * layer.turn);
+                      pointer = undefined;
+                    };
+                    const rest = () => {
+                      cancelPointer();
+                      if (covered() || disposed) return;
+                      moveX(0);
+                      moveY(0);
+                      tilt?.(0);
+                    };
+                    const move = (event: PointerEvent) => {
+                      if (
+                        event.pointerType === "touch" ||
+                        covered() ||
+                        disposed
+                      )
+                        return;
+                      pointer = { x: event.clientX, y: event.clientY };
+                      if (pointerFrame) return;
+                      pointerFrame = requestAnimationFrame(() => {
+                        pointerFrame = 0;
+                        if (!pointer || covered() || disposed) return;
+                        const bounds = visual.getBoundingClientRect();
+                        if (!bounds.width || !bounds.height) return;
+                        const x = Math.max(
+                          -1,
+                          Math.min(
+                            1,
+                            ((pointer.x - bounds.left) / bounds.width - 0.5) *
+                              2,
+                          ),
+                        );
+                        const y = Math.max(
+                          -1,
+                          Math.min(
+                            1,
+                            ((pointer.y - bounds.top) / bounds.height - 0.5) *
+                              2,
+                          ),
+                        );
+                        moveX(x * 10);
+                        moveY(y * (photo ? 6 : 10));
+                        tilt?.(x * 1.2);
                       });
+                    };
+                    visual.addEventListener("pointermove", move);
+                    visual.addEventListener("pointerleave", rest);
+                    visual.addEventListener("pointercancel", rest);
+                    window.addEventListener("blur", rest);
+                    freezeInteractions.push(cancelPointer);
+                    resetInteractions.push(rest);
+                    unbind.push(() => {
+                      cancelPointer();
+                      visual.removeEventListener("pointermove", move);
+                      visual.removeEventListener("pointerleave", rest);
+                      visual.removeEventListener("pointercancel", rest);
+                      window.removeEventListener("blur", rest);
                     });
-                  };
-                  visual.addEventListener("pointermove", move);
-                  visual.addEventListener("pointerleave", rest);
-                  visual.addEventListener("pointercancel", rest);
-                  window.addEventListener("blur", rest);
-                  freezeInteractions.push(cancelPointer);
-                  resetInteractions.push(rest);
-                  unbind.push(() => {
-                    cancelPointer();
-                    visual.removeEventListener("pointermove", move);
-                    visual.removeEventListener("pointerleave", rest);
-                    visual.removeEventListener("pointercancel", rest);
-                    window.removeEventListener("blur", rest);
-                  });
-                });
+                  },
+                );
               }
             });
 
