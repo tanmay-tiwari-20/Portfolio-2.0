@@ -35,12 +35,62 @@ export type CityDistrict = {
   endDate: string;
   ground: CityPoint[];
 };
+export type CityMonthMarker = {
+  label: string;
+  key: string;
+  x: number;
+  y: number;
+  district: number;
+};
+export type CityWeekdayTick = {
+  label: string;
+  x: number;
+  y: number;
+  district: number;
+};
+export type CityFilter = "all" | "peak" | "streak" | `month:${string}`;
+export type CityMonthSummary = {
+  key: string;
+  label: string;
+  shortLabel: string;
+  count: number;
+  activeDays: number;
+  indices: number[];
+};
+export type CityWeekdaySummary = {
+  weekday: number;
+  label: string;
+  count: number;
+  activeDays: number;
+};
+export type CityStats = {
+  activeDays: number;
+  activeRate: number;
+  avgPerActiveDay: number;
+  avgPerWeek: number;
+  longestStreak: number;
+  longestStreakIndices: number[];
+  longestStreakRange: { start: string; end: string } | null;
+  mostActiveMonth: { label: string; count: number } | null;
+  monthlyTotals: CityMonthSummary[];
+  weekdayTotals: CityWeekdaySummary[];
+  bestWeekday: { label: string; count: number } | null;
+  levelCounts: {
+    none: number;
+    first: number;
+    second: number;
+    third: number;
+    fourth: number;
+  };
+};
 export type CityLayout = {
   width: number;
   height: number;
   buildings: CityBuilding[];
   districts: CityDistrict[];
   peak: CityBuilding | null;
+  monthMarkers: CityMonthMarker[];
+  weekdayTicks: CityWeekdayTick[];
 };
 export type CityGeometry = {
   front: CityPoint[];
@@ -95,14 +145,155 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
-/** A restrained ease-out-back: a small architectural settle, no bouncing loop. */
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Truthful statistics computed directly from the validated daily snapshot. */
+export function computeContributionStats(data: ContributionData): CityStats {
+  let activeDays = 0;
+  let longestStreak = 0;
+  let longestStart = -1;
+  let currentStreak = 0;
+  let currentStart = -1;
+  const monthMap = new Map<string, CityMonthSummary>();
+  const weekdayTotals: CityWeekdaySummary[] = SHORT_WEEKDAYS.map(
+    (label, weekday) => ({ weekday, label, count: 0, activeDays: 0 }),
+  );
+  const levelCounts = { none: 0, first: 0, second: 0, third: 0, fourth: 0 };
+
+  for (let index = 0; index < data.days.length; index++) {
+    const day = data.days[index];
+    const monthKey = day.date.slice(0, 7);
+    let monthEntry = monthMap.get(monthKey);
+    if (!monthEntry) {
+      const [year, month] = monthKey.split("-").map(Number);
+      const shortLabel = SHORT_MONTHS[(month - 1) % 12];
+      monthEntry = {
+        key: monthKey,
+        label: `${shortLabel} ${year}`,
+        shortLabel,
+        count: 0,
+        activeDays: 0,
+        indices: [],
+      };
+      monthMap.set(monthKey, monthEntry);
+    }
+    monthEntry.indices.push(index);
+
+    const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
+    weekdayTotals[weekday].count += day.contributionCount;
+
+    switch (day.contributionLevel) {
+      case "FIRST_QUARTILE":
+        levelCounts.first += 1;
+        break;
+      case "SECOND_QUARTILE":
+        levelCounts.second += 1;
+        break;
+      case "THIRD_QUARTILE":
+        levelCounts.third += 1;
+        break;
+      case "FOURTH_QUARTILE":
+        levelCounts.fourth += 1;
+        break;
+      default:
+        levelCounts.none += 1;
+        break;
+    }
+
+    if (day.contributionCount > 0) {
+      activeDays += 1;
+      monthEntry.count += day.contributionCount;
+      monthEntry.activeDays += 1;
+      weekdayTotals[weekday].activeDays += 1;
+      if (currentStreak === 0) currentStart = index;
+      currentStreak += 1;
+      if (currentStreak > longestStreak) {
+        longestStreak = currentStreak;
+        longestStart = currentStart;
+      }
+    } else {
+      currentStreak = 0;
+      currentStart = -1;
+    }
+  }
+
+  const longestStreakIndices: number[] = [];
+  if (longestStreak > 0 && longestStart >= 0) {
+    for (let i = 0; i < longestStreak; i++) {
+      longestStreakIndices.push(longestStart + i);
+    }
+  }
+  const longestStreakRange =
+    longestStreak > 0 && longestStart >= 0
+      ? {
+          start: data.days[longestStart].date,
+          end: data.days[longestStart + longestStreak - 1].date,
+        }
+      : null;
+
+  const monthlyTotals = Array.from(monthMap.values());
+  let mostActiveMonth: { label: string; count: number } | null = null;
+  for (const month of monthlyTotals) {
+    if (month.count > (mostActiveMonth?.count ?? 0)) {
+      mostActiveMonth = { label: month.label, count: month.count };
+    }
+  }
+
+  let bestWeekday: { label: string; count: number } | null = null;
+  for (const day of weekdayTotals) {
+    if (day.count > (bestWeekday?.count ?? 0)) {
+      bestWeekday = { label: day.label, count: day.count };
+    }
+  }
+
+  const totalDays = Math.max(1, data.days.length);
+  const weeks = Math.max(1, totalDays / 7);
+  const activeRate = Math.round((activeDays / totalDays) * 100);
+  const avgPerActiveDay =
+    activeDays > 0
+      ? Math.round((data.totalContributions / activeDays) * 10) / 10
+      : 0;
+  const avgPerWeek =
+    Math.round((data.totalContributions / weeks) * 10) / 10;
+
+  return {
+    activeDays,
+    activeRate,
+    avgPerActiveDay,
+    avgPerWeek,
+    longestStreak,
+    longestStreakIndices,
+    longestStreakRange,
+    mostActiveMonth,
+    monthlyTotals,
+    weekdayTotals,
+    bestWeekday,
+    levelCounts,
+  };
+}
+
+/** Silky ease-out-quart: smooth architectural rise with zero overshoot jitter. */
 function riseProgress(elapsedMs: number, delay: number) {
   const progress =
     elapsedMs === Infinity ? 1 : clamp01((elapsedMs - delay) / RISE_DURATION);
   if (!Number.isFinite(progress) || progress <= 0) return 0;
   if (progress >= 1) return 1;
-  const shifted = progress - 1;
-  return 1 + 2.05 * shifted ** 3 + 1.05 * shifted ** 2;
+  return 1 - (1 - progress) ** 4;
 }
 
 /**
@@ -124,6 +315,8 @@ export function createCityLayout(
     buildings: [],
     districts: [],
     peak: null,
+    monthMarkers: [],
+    weekdayTicks: [],
   };
   if (w < 64 || h < 120 || !data.days.length) return layout;
 
@@ -192,12 +385,31 @@ export function createCityLayout(
         },
       ],
     });
+    const seenMonths = new Set<string>();
+    let lastMarkerX = -Infinity;
     for (const entry of districtEntries) {
       const behind = 6 - entry.weekday;
+      const localWeek = entry.week % weeksPerDistrict;
+      const monthKey = entry.day.date.slice(0, 7);
+      if (!seenMonths.has(monthKey)) {
+        seenMonths.add(monthKey);
+        const markerX = originX + localWeek * pitch;
+        if (markerX - lastMarkerX >= (w < 600 ? 34 : 38)) {
+          lastMarkerX = markerX;
+          const monthNum = Number(entry.day.date.slice(5, 7));
+          layout.monthMarkers.push({
+            label: SHORT_MONTHS[(monthNum - 1) % 12],
+            key: monthKey,
+            x: markerX,
+            y: baseline + 20,
+            district: districtIndex,
+          });
+        }
+      }
       layout.buildings.push({
         ...entry,
         district: districtIndex,
-        x: originX + (entry.week % weeksPerDistrict) * pitch + behind * rowX,
+        x: originX + localWeek * pitch + behind * rowX,
         y: baseline - behind * rowY,
         width: buildingWidth,
         depthX,
@@ -212,6 +424,21 @@ export function createCityLayout(
             (0.2 * entry.week) / Math.max(1, weekCount - 1)),
         palette: PALETTES[entry.day.contributionLevel],
       });
+    }
+    if (w >= 600) {
+      for (const [weekday, label] of [
+        [0, "Sun"],
+        [3, "Wed"],
+        [6, "Sat"],
+      ] as const) {
+        const behind = 6 - weekday;
+        layout.weekdayTicks.push({
+          label,
+          x: Math.max(4, originX + behind * rowX - 24),
+          y: baseline - behind * rowY,
+          district: districtIndex,
+        });
+      }
     }
   }
   // Back rows first; reverse this exact order for picking visible surfaces.
@@ -231,21 +458,25 @@ export function createCityLayout(
 export function getBuildingGeometry(
   building: CityBuilding,
   elapsedMs: number,
+  heightScale = 1,
+  lift = 0,
 ): CityGeometry {
   const { x, y, width: w, depthX: dx, depthY: dy } = building;
-  const height = building.height * riseProgress(elapsedMs, building.delay);
-  const roofY = y - height;
+  const height =
+    building.height * riseProgress(elapsedMs, building.delay) * heightScale;
+  const baseY = y - lift;
+  const roofY = baseY - height;
   return {
     height,
     front: [
-      { x, y },
-      { x: x + w, y },
+      { x, y: baseY },
+      { x: x + w, y: baseY },
       { x: x + w, y: roofY },
       { x, y: roofY },
     ],
     side: [
-      { x: x + w, y },
-      { x: x + w + dx, y: y - dy },
+      { x: x + w, y: baseY },
+      { x: x + w + dx, y: baseY - dy },
       { x: x + w + dx, y: roofY - dy },
       { x: x + w, y: roofY },
     ],
@@ -323,29 +554,102 @@ function drawLeader(
   ctx.stroke();
 }
 
+export type CityAnimationState = {
+  scales: Float32Array;
+  lifts: Float32Array;
+  alphas: Float32Array;
+};
+
 /** One frame only. The owning component controls DPR, scheduling and cleanup. */
 export function drawCity(
   ctx: CanvasRenderingContext2D,
   layout: CityLayout,
   elapsedMs: number,
   selectedIndex: number | null = null,
+  highlightedIndices: ReadonlySet<number> | null = null,
+  animState?: CityAnimationState,
 ) {
   ctx.clearRect(0, 0, layout.width, layout.height);
   ctx.save();
   ctx.lineJoin = "round";
+
   for (const district of layout.districts) {
+    // Soft ground shadow beneath the isometric slab
+    ctx.save();
+    ctx.shadowColor = "rgba(54, 30, 34, 0.14)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 10;
     fillPolygon(ctx, district.ground, CITY_GROUND.fill);
+    ctx.restore();
+
     ctx.strokeStyle = CITY_GROUND.stroke;
-    ctx.lineWidth = 0.6;
+    ctx.lineWidth = 0.7;
+    tracePolygon(ctx, district.ground);
     ctx.stroke();
   }
 
+  // Isometric street labels: Months along the front Saturday edge + weekday ticks
+  ctx.save();
+  ctx.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = "#72554e";
+  ctx.textBaseline = "middle";
+  for (const marker of layout.monthMarkers) {
+    ctx.fillText(marker.label.toUpperCase(), marker.x, marker.y);
+  }
+  ctx.font = '500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = "rgba(114, 85, 78, 0.75)";
+  for (const tick of layout.weekdayTicks) {
+    ctx.fillText(tick.label.toUpperCase(), tick.x, tick.y);
+  }
+  ctx.restore();
+
+  const selectedBuilding =
+    selectedIndex !== null
+      ? (layout.buildings.find((b) => b.index === selectedIndex) ?? null)
+      : null;
+
   const annotation = getPeakAnnotation(layout, elapsedMs);
   for (const building of layout.buildings) {
-    const geometry = getBuildingGeometry(building, elapsedMs);
     const isSelected = building.index === selectedIndex;
-    const isPeak = building === layout.peak && Boolean(annotation?.progress);
+    const isMuted =
+      highlightedIndices !== null &&
+      !highlightedIndices.has(building.index) &&
+      !isSelected;
+    const heightScale = animState
+      ? animState.scales[building.index]
+      : isMuted
+        ? 0.16
+        : 1;
+    const lift = animState
+      ? animState.lifts[building.index]
+      : isSelected
+        ? 4
+        : 0;
+    const alpha = animState
+      ? animState.alphas[building.index]
+      : isMuted
+        ? 0.25
+        : 1;
+    const geometry = getBuildingGeometry(
+      building,
+      elapsedMs,
+      heightScale,
+      lift,
+    );
+    const isPeak =
+      building === layout.peak &&
+      Boolean(annotation?.progress) &&
+      highlightedIndices === null;
+    const isCrosshair =
+      selectedBuilding !== null &&
+      !isSelected &&
+      building.district === selectedBuilding.district &&
+      (building.week === selectedBuilding.week ||
+        building.weekday === selectedBuilding.weekday);
+
     const palette = isSelected || isPeak ? SELECTED : building.palette;
+
+    ctx.globalAlpha = alpha;
     if (geometry.height > 0.2) {
       fillPolygon(ctx, geometry.side, palette.side);
       fillPolygon(ctx, geometry.front, palette.front);
@@ -353,22 +657,36 @@ export function drawCity(
     fillPolygon(
       ctx,
       geometry.top,
-      geometry.height > 0.2 || isSelected ? palette.top : PALETTES.NONE.top,
+      geometry.height > 0.2 || isSelected
+        ? palette.top
+        : isCrosshair
+          ? "#e8d2be"
+          : PALETTES.NONE.top,
     );
-    ctx.strokeStyle = geometry.height > 0.2 ? palette.edge : PALETTES.NONE.edge;
-    ctx.lineWidth = isSelected ? 1 : 0.45;
-    ctx.globalAlpha = isSelected ? 0.95 : 0.48;
+    ctx.strokeStyle =
+      geometry.height > 0.2
+        ? palette.edge
+        : isCrosshair
+          ? "#a52e2b"
+          : PALETTES.NONE.edge;
+    ctx.lineWidth = isSelected ? 1.25 : isCrosshair ? 0.65 : 0.45;
+    ctx.globalAlpha =
+      alpha * (isSelected ? 0.98 : isCrosshair ? 0.72 : 0.48);
     ctx.stroke();
     if (geometry.height > 5) {
       // One lit vertical edge keeps very narrow neighboring buildings legible.
       ctx.beginPath();
-      ctx.moveTo(building.x, building.y);
-      ctx.lineTo(building.x, building.y - geometry.height);
+      ctx.moveTo(building.x, building.y - lift);
+      ctx.lineTo(building.x, building.y - lift - geometry.height);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
-  if (annotation && annotation.progress > 0) {
+  if (
+    annotation &&
+    annotation.progress > 0 &&
+    highlightedIndices === null
+  ) {
     ctx.strokeStyle = CITY_LEADER;
     ctx.lineWidth = 1;
     ctx.globalAlpha = annotation.progress;

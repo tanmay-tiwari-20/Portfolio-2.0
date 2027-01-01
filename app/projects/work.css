@@ -88,17 +88,21 @@
   }
 
   .work-print {
-    padding: 11px 11px 3px;
-    border: 1px solid #fffdf8;
-    border-radius: 2px;
+    padding: 10px 10px 4px;
+    border: 1px solid rgba(54, 30, 34, 0.11);
+    border-radius: 16px;
     background: #fffaf1;
     box-shadow:
-      0 2px 2px #553b321c,
-      0 8px 16px #553b321c,
-      0 28px 45px -24px #553b3266;
+      0 1px 2px rgba(54, 30, 34, 0.05),
+      0 10px 24px -12px rgba(54, 30, 34, 0.16),
+      0 26px 48px -26px rgba(54, 30, 34, 0.28);
+    transition:
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 260ms ease;
   }
   .work-print-small {
     padding: 5px;
+    border-radius: 10px;
   }
   .work-tape {
     position: absolute;
@@ -214,8 +218,15 @@
     0 18px 36px -24px #553b3233;
 }
 
-.project-case-study :is(#project-features, #project-stack) {
-  scroll-margin-top: 7rem;
+.project-case-study :is(#project-features, #project-stack, #project-architecture, #project-overview) {
+  scroll-margin-top: 7.5rem;
+}
+
+.work-blueprint-card {
+  background-image:
+    linear-gradient(#72554e0c 1px, transparent 1px),
+    linear-gradient(90deg, #72554e0c 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @media (max-width: 639px) {
@@ -274,6 +285,20 @@ body:has([data-work-desk-hero], [data-work-paper-hero])
 
 .work-experience :is(button, input, select) {
   font-size: revert-layer;
+}
+
+.work-experience :is(a, button, summary, input, select) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.work-scroll-row {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.work-scroll-row::-webkit-scrollbar {
+  display: none;
 }
 
 .work-experience :is(a, button, input, select):focus-visible {

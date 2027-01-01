@@ -5,13 +5,17 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Images,
+  Layers,
   Maximize2,
 } from "lucide-react";
 import type { ImageAsset, Project } from "@/lib/validators/schemas";
 import {
   getProjectArtDirection,
+  getProjectLinks,
   getProjectNeighbors,
 } from "@/lib/work-content";
+import { exhibitionItem } from "@/lib/exhibition";
+import videos from "@/data/exhibition-videos.json";
 import { MotionLayer } from "@/components/shell";
 import WorkMotion from "@/components/work/work-motion";
 import {
@@ -22,11 +26,23 @@ import {
   ProjectScreenshotProvider,
   ProjectScreenshotTrigger,
 } from "@/components/work/project-screenshot-viewer";
+import {
+  ProjectArtifact,
+  TechMark,
+} from "@/components/work/project-artifacts";
+import {
+  ProjectDemoStage,
+  type DemoChapter,
+} from "@/components/work/project-demo-stage";
+import {
+  CaseStudyHud,
+  type CaseStudySectionLink,
+} from "@/components/work/case-study-hud";
 
 const shell = "mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-14";
 const label =
   "text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--work-muted,#72554e)]";
-const title = "font-display font-semibold leading-[1.05] tracking-[-0.065em]";
+const title = "font-display font-extrabold leading-[1.02] tracking-[-0.055em]";
 const heroSection = `${shell} pb-8 pt-4 sm:pb-10 sm:pt-6`;
 const sectionHeading = "text-[clamp(2rem,min(3.6vw,6.5svh),3.6rem)]";
 const accent = {
@@ -49,7 +65,24 @@ const featureHeadings: Record<string, [string, string]> = {
   "apple-iphone-15-pro-website": ["Exploring form", "and motion."],
 };
 
-function ProjectMeta({ project }: { project: Project }) {
+function getDemoChapters(slug: string, hasBundledVideo: boolean): DemoChapter[] {
+  if (!hasBundledVideo || slug !== "unoverse") return [];
+  const meta = videos.unoverse;
+  if (!meta?.arenas?.length) return [];
+  const gameplayLength = Math.max(
+    0,
+    meta.duration - (meta.arenaShowcaseSeconds ?? 5),
+  );
+  return [
+    { label: "3D Gameplay", time: 0 },
+    ...meta.arenas.map((arena, index) => ({
+      label: arena,
+      time: gameplayLength + index,
+    })),
+  ];
+}
+
+function ProjectMeta({ project, art }: { project: Project; art: Direction }) {
   return (
     <div
       className="flex flex-wrap items-center gap-x-4 gap-y-2"
@@ -61,6 +94,11 @@ function ProjectMeta({ project }: { project: Project }) {
       <p className="m-0 font-[Georgia,serif] text-sm italic text-[#79534a]">
         {project.year}
       </p>
+      {art.role && art.role !== project.category && (
+        <p className="m-0 hidden text-[10px] font-medium tracking-[0.12em] text-[#72554e] uppercase sm:block">
+          · {art.role}
+        </p>
+      )}
     </div>
   );
 }
@@ -68,12 +106,20 @@ function ProjectMeta({ project }: { project: Project }) {
 function HeroTools({ project }: { project: Project }) {
   if (!project.tags.length) return null;
   return (
-    <p
-      className="m-0 max-w-[58ch] text-[11px] leading-[1.9] text-(--work-muted,#72554e)"
+    <div
+      className="flex flex-wrap items-center gap-2"
       data-work-reveal="hero"
     >
-      {project.tags.slice(0, 4).join(" / ")}
-    </p>
+      {project.tags.slice(0, 5).map((tag) => (
+        <span
+          key={tag}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#72554e]/20 bg-[#fffaf1]/85 px-2.5 py-1 text-[11px] font-medium text-[#613d38]"
+        >
+          <TechMark tag={tag} className="text-[#a52e2b]" />
+          <span>{tag}</span>
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -139,6 +185,11 @@ function Screenshot({
 }
 
 function ProjectHero({ project, art }: { project: Project; art: Direction }) {
+  const exhibit = exhibitionItem(project);
+  const chapters = getDemoChapters(
+    project.slug,
+    Boolean(exhibit.video && !project.demoUrl),
+  );
   const headingSize =
     project.title.length > 18
       ? "text-[clamp(2.3rem,min(5.1vw,8.5svh),5.8rem)]"
@@ -146,9 +197,9 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
   if (art.layout === "studio") {
     return (
       <section className={heroSection} aria-labelledby="project-title">
-        <div className="grid items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
+        <div className="grid items-center gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12">
           <div className="min-w-0">
-            <ProjectMeta project={project} />
+            <ProjectMeta project={project} art={art} />
             <h1
               id="project-title"
               className={`${title} mt-5 mb-4 wrap-break-word text-[clamp(2.3rem,min(4.5vw,7.8svh),5rem)]`}
@@ -176,13 +227,21 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
               </div>
             </div>
           </div>
-          <div className="min-w-0 pt-3 lg:pt-0">
-            <Screenshot
-              project={project}
-              hero
-              sizes="(max-width: 1023px) 90vw, 49vw"
-              viewport="split"
-            />
+          <div className="mx-auto w-full max-w-[740px] min-w-0 pt-3 lg:mx-0 lg:justify-self-end lg:pt-0">
+            <ProjectDemoStage
+              title={project.title}
+              videoUrl={exhibit.video}
+              label={exhibit.label}
+              duration={exhibit.duration}
+              chapters={chapters}
+            >
+              <Screenshot
+                project={project}
+                hero
+                sizes="(max-width: 1023px) 90vw, 740px"
+                viewport="split"
+              />
+            </ProjectDemoStage>
           </div>
         </div>
       </section>
@@ -191,7 +250,7 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
   if (art.layout === "editorial") {
     return (
       <section className={heroSection} aria-labelledby="project-title">
-        <ProjectMeta project={project} />
+        <ProjectMeta project={project} art={art} />
         <h1
           id="project-title"
           className={`${title} ${headingSize} mt-4 mb-6 wrap-break-word lg:mb-5`}
@@ -220,19 +279,29 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
               <ProjectLinks project={project} />
             </div>
           </div>
-          <Screenshot
-            project={project}
-            hero
-            sizes="(max-width: 1023px) 90vw, 60vw"
-            viewport="split"
-          />
+          <div className="mx-auto w-full max-w-[780px] min-w-0 lg:mx-0 lg:justify-self-end">
+            <ProjectDemoStage
+              title={project.title}
+              videoUrl={exhibit.video}
+              label={exhibit.label}
+              duration={exhibit.duration}
+              chapters={chapters}
+            >
+              <Screenshot
+                project={project}
+                hero
+                sizes="(max-width: 1023px) 90vw, 780px"
+                viewport="split"
+              />
+            </ProjectDemoStage>
+          </div>
         </div>
       </section>
     );
   }
   return (
     <section className={heroSection} aria-labelledby="project-title">
-      <ProjectMeta project={project} />
+      <ProjectMeta project={project} art={art} />
       <div className="mt-3 grid items-end gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
         <h1
           id="project-title"
@@ -256,23 +325,39 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
           </p>
         </div>
       </div>
-      <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-dashed border-(--work-line,#72554e33) pt-2">
+      <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-dashed border-(--work-line,#72554e33) pt-3">
         <HeroTools project={project} />
         <div data-work-reveal="hero">
           <ProjectLinks project={project} compact />
         </div>
       </div>
-      <Screenshot
-        project={project}
-        hero
-        sizes="(max-width: 700px) 90vw, 86vw"
-        viewport="hero"
-      />
+      <div className="mx-auto w-full max-w-[940px]">
+        <ProjectDemoStage
+          title={project.title}
+          videoUrl={exhibit.video}
+          label={exhibit.label}
+          duration={exhibit.duration}
+          chapters={chapters}
+        >
+          <Screenshot
+            project={project}
+            hero
+            sizes="(max-width: 700px) 92vw, 940px"
+            viewport="hero"
+          />
+        </ProjectDemoStage>
+      </div>
     </section>
   );
 }
 
-function ProjectOverview({ project }: { project: Project }) {
+function ProjectOverview({
+  project,
+  art,
+}: {
+  project: Project;
+  art: Direction;
+}) {
   return (
     <section
       className={`${shell} py-6 sm:py-9`}
@@ -282,26 +367,29 @@ function ProjectOverview({ project }: { project: Project }) {
         className="work-folio-tab m-0 ml-5 w-fit px-5 py-2 text-[10px] font-medium tracking-[0.13em] uppercase"
         data-work-reveal
       >
-        Project notes
+        Project brief & specs
       </p>
-      <div className="work-sheet grid gap-7 p-6 sm:p-8 md:grid-cols-[0.7fr_1.3fr] md:gap-10 lg:p-10">
-        <div data-work-reveal>
-          <p className={`${label} m-0 mb-4`}>The idea</p>
-          <h2
-            id="project-overview"
-            className={`${title} ${sectionHeading} m-0 max-w-[10ch] scroll-mt-28`}
-          >
-            Project{" "}
-            <em className="font-[Georgia,serif] font-normal text-[#a52e2b]">
-              overview.
-            </em>
-          </h2>
+      <div className="work-sheet grid gap-7 p-6 sm:p-8 lg:grid-cols-[0.72fr_1.28fr] lg:gap-10 lg:p-10">
+        <div className="flex flex-col justify-between gap-6" data-work-reveal>
+          <div>
+            <p className={`${label} m-0 mb-4`}>The idea</p>
+            <h2
+              id="project-overview"
+              className={`${title} ${sectionHeading} m-0 max-w-[10ch] scroll-mt-28`}
+            >
+              Project{" "}
+              <em className="not-italic text-[#a52e2b]">
+                overview.
+              </em>
+            </h2>
+          </div>
+          <ProjectArtifact slug={project.slug} />
         </div>
         <div
           className="min-w-0 border-l border-[#b82f2b]/25 pl-5 sm:pl-7"
           data-work-reveal
         >
-          <p className="m-0 max-w-[60ch] text-[clamp(1rem,1.3vw,1.2rem)] leading-[1.8] text-(--work-muted,#72554e)">
+          <p className="m-0 max-w-[60ch] text-[clamp(1rem,1.35vw,1.22rem)] leading-[1.82] text-[#361e22]/85">
             {project.description}
           </p>
           {project.slug === "hackshastra-website" && (
@@ -315,11 +403,17 @@ function ProjectOverview({ project }: { project: Project }) {
               behind this platform.
             </p>
           )}
-          <dl className="mt-6 grid grid-cols-[1fr_auto] gap-5 border-t border-dashed border-(--work-line,#72554e33) pt-5">
+          <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-dashed border-(--work-line,#72554e33) pt-6 sm:grid-cols-3">
             <div>
               <dt className={label}>Discipline</dt>
-              <dd className="m-0 mt-2 max-w-[30ch] text-[13px] text-(--work-ink,#321b20)">
+              <dd className="m-0 mt-2 max-w-[28ch] text-[13px] font-medium text-(--work-ink,#321b20)">
                 {project.category}
+              </dd>
+            </div>
+            <div>
+              <dt className={label}>Role</dt>
+              <dd className="m-0 mt-2 max-w-[28ch] text-[13px] font-medium text-(--work-ink,#321b20)">
+                {art.role}
               </dd>
             </div>
             <div>
@@ -330,6 +424,81 @@ function ProjectOverview({ project }: { project: Project }) {
             </div>
           </dl>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function ProjectArchitecture({ art }: { art: Direction }) {
+  if (!art.architecture.length) return null;
+  return (
+    <section
+      className={`${shell} py-8 sm:py-11`}
+      aria-labelledby="project-architecture"
+    >
+      <div
+        className="mb-7 flex flex-wrap items-end justify-between gap-6"
+        data-work-reveal
+      >
+        <div>
+          <p className={`${label} m-0 mb-3`}>Engineering blueprint</p>
+          <h2
+            id="project-architecture"
+            className={`${title} ${sectionHeading} m-0 scroll-mt-28`}
+          >
+            System{" "}
+            <em
+              className={`not-italic ${accent[art.tone]}`}
+            >
+              architecture.
+            </em>
+          </h2>
+        </div>
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-[#72554e] uppercase">
+          <Layers size={13} className="text-[#a52e2b]" aria-hidden="true" />
+          {String(art.architecture.length).padStart(2, "0")} core layers
+        </span>
+      </div>
+      <div
+        className={`grid gap-5 ${
+          art.architecture.length === 2 ? "md:grid-cols-2" : "lg:grid-cols-3"
+        }`}
+      >
+        {art.architecture.map((node, index) => (
+          <article
+            key={node.layer}
+            data-work-reveal
+            className="work-blueprint-card relative flex flex-col justify-between gap-5 rounded-2xl border border-[#72554e]/20 bg-[#fffaf1] p-6 shadow-[0_14px_30px_-24px_#361e2266]"
+          >
+            <div>
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-dashed border-[#72554e]/20 pb-3">
+                <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#a52e2b] uppercase">
+                  {node.layer}
+                </span>
+                <span className="font-mono text-[10px] text-[#72554e]/75">
+                  L{index + 1}
+                </span>
+              </div>
+              <h3 className="font-display m-0 text-xl font-semibold tracking-[-0.04em] text-[#361e22]">
+                {node.title}
+              </h3>
+              <p className="mt-2.5 mb-0 text-[13.5px] leading-[1.75] text-[#72554e]">
+                {node.detail}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5 border-t border-[#72554e]/15 pt-3.5">
+              {node.tech.map((item) => (
+                <span
+                  key={item}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#72554e]/20 bg-[#f7eee2] px-2.5 py-1 text-[11px] font-medium text-[#361e22]"
+                >
+                  <TechMark tag={item} className="text-[#a52e2b]" />
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -365,7 +534,7 @@ function ProjectFeatures({
           >
             {heading}{" "}
             <em
-              className={`font-[Georgia,serif] font-normal ${accent[art.tone]}`}
+              className={`not-italic ${accent[art.tone]}`}
             >
               {ending}
             </em>
@@ -437,7 +606,7 @@ function ProjectGallery({ project }: { project: Project }) {
             className={`${title} ${sectionHeading} m-0 scroll-mt-28`}
           >
             Project{" "}
-            <em className="font-[Georgia,serif] font-normal text-[#a52e2b]">
+            <em className="not-italic text-[#a52e2b]">
               screenshots.
             </em>
           </h2>
@@ -465,11 +634,13 @@ function ProjectGallery({ project }: { project: Project }) {
             asset={asset}
             number={index + 2}
             className={
-              images.length % 2 === 1 && index === 0 ? "md:col-span-2" : ""
+              images.length % 2 === 1 && index === 0
+                ? "mx-auto w-full max-w-[940px] md:col-span-2"
+                : ""
             }
             sizes={
               images.length % 2 === 1 && index === 0
-                ? "90vw"
+                ? "(max-width: 767px) 92vw, 940px"
                 : "(max-width: 767px) 90vw, 44vw"
             }
             viewport={images.length % 2 === 1 && index === 0 ? "wide" : "split"}
@@ -487,8 +658,8 @@ function ProjectStack({ art }: { art: Direction }) {
       className={`${shell} py-9 sm:py-12`}
       aria-labelledby="project-stack"
     >
-      <div className="rounded-sm bg-[#713139] p-2.5 shadow-[0_14px_38px_-24px_#321b2066] sm:p-3">
-        <div className="work-sheet grid gap-8 p-5 sm:p-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-10 lg:p-10">
+      <div className="rounded-2xl bg-gradient-to-br from-[#8f2424] via-[#a52e2b] to-[#7a1e20] p-2.5 shadow-[0_18px_42px_-24px_rgba(122,30,32,0.5)] sm:p-3">
+        <div className="work-sheet grid gap-8 p-5 sm:p-8 lg:grid-cols-[0.65fr_1.35fr] lg:gap-10 lg:p-10">
           <div data-work-reveal>
             <p className={`${label} m-0 mb-4`}>Under the surface</p>
             <h2
@@ -496,7 +667,7 @@ function ProjectStack({ art }: { art: Direction }) {
               className={`${title} ${sectionHeading} m-0 max-w-[9ch]`}
             >
               Technologies{" "}
-              <em className="font-[Georgia,serif] font-normal text-[#a52e2b]">
+              <em className="not-italic text-[#a52e2b]">
                 & tools.
               </em>
             </h2>
@@ -511,26 +682,19 @@ function ProjectStack({ art }: { art: Direction }) {
                 key={group.label}
                 className={
                   index
-                    ? "mt-5 border-t border-(--work-line,#72554e33) pt-5"
+                    ? "mt-6 border-t border-(--work-line,#72554e33) pt-6"
                     : ""
                 }
                 data-work-reveal
               >
-                <dt className={`${label} mb-2`}>{group.label}</dt>
-                <dd className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display text-[clamp(1.05rem,1.65vw,1.55rem)] font-medium leading-[1.7] tracking-tight text-(--work-ink,#321b20)">
-                  {group.items.map((item, itemIndex) => (
+                <dt className={`${label} mb-3`}>{group.label}</dt>
+                <dd className="m-0 flex flex-wrap gap-2">
+                  {group.items.map((item) => (
                     <span
-                      className="inline-flex min-w-0 items-baseline gap-3"
                       key={item}
+                      className="inline-flex min-w-0 items-center gap-2 rounded-full border border-[#72554e]/22 bg-[#f7eee2]/85 px-3.5 py-1.5 text-xs font-medium text-(--work-ink,#321b20) transition-colors hover:border-[#a52e2b]/50 hover:bg-[#fffaf1]"
                     >
-                      {itemIndex > 0 && (
-                        <span
-                          className="text-[0.6em] text-[#a52e2b]/60"
-                          aria-hidden="true"
-                        >
-                          /
-                        </span>
-                      )}
+                      <TechMark tag={item} className="text-[#a52e2b]" />
                       <span className="wrap-break-word">{item}</span>
                     </span>
                   ))}
@@ -558,7 +722,7 @@ function ProjectNavigation({
         className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-dashed border-(--work-line,#72554e33) pb-3"
         data-work-reveal
       >
-        <p className={`${label} m-0`}>Next on the desk</p>
+        <p className={`${label} m-0`}>Next folder on the desk</p>
         <Link
           href="/projects"
           className="inline-flex min-h-11 items-center gap-2 text-xs text-(--work-muted,#72554e) transition-colors hover:text-[#a52e2b]"
@@ -570,44 +734,47 @@ function ProjectNavigation({
       {next && (
         <Link
           href={`/projects/${next.slug}`}
-          className="group grid min-w-0 items-center gap-7 pb-9 md:grid-cols-[1.2fr_0.8fr] md:gap-12"
+          className="group relative block overflow-hidden rounded-2xl border border-[#f5cf95]/25 bg-gradient-to-br from-[#8f2424] via-[#a52e2b] to-[#7a1e20] p-6 text-[#fffaf7] shadow-[0_22px_45px_-24px_rgba(122,30,32,0.55)] transition-all hover:shadow-[0_28px_56px_-22px_rgba(122,30,32,0.68)] sm:p-8 lg:p-10"
           data-work-link
         >
-          <div className="min-w-0" data-work-reveal>
-            <p className={`${label} m-0 mb-4`}>
-              Next project <span aria-hidden="true">↗</span>
-            </p>
-            <h2
-              className={`${title} ${sectionHeading} m-0 flex items-end gap-5 transition-colors group-hover:text-[#a52e2b]`}
-            >
-              <span className="min-w-0 wrap-break-word">{next.title}</span>
-              <ArrowUpRight
-                className="mb-1 hidden h-[0.7em] w-[0.7em] shrink-0 text-[#a52e2b] sm:block"
-                strokeWidth={1}
-                data-work-arrow
-                aria-hidden="true"
+          <div className="grid min-w-0 items-center gap-7 md:grid-cols-[1.15fr_0.85fr] md:gap-12">
+            <div className="min-w-0" data-work-reveal>
+              <p className="m-0 mb-4 text-[10px] font-medium tracking-[0.16em] text-[#fce8df] uppercase">
+                Next project <span aria-hidden="true">↗</span>
+              </p>
+              <h2
+                className={`${title} ${sectionHeading} m-0 flex items-end gap-5 text-[#fffaf7]`}
+              >
+                <span className="min-w-0 wrap-break-word">{next.title}</span>
+                <ArrowUpRight
+                  className="mb-1 hidden h-[0.7em] w-[0.7em] shrink-0 text-[#f5cf95] sm:block"
+                  strokeWidth={1.3}
+                  data-work-arrow
+                  aria-hidden="true"
+                />
+              </h2>
+              <p className="mt-4 mb-0 text-xs text-[#fce8df]/90">
+                {next.category}
+                <span className="px-2" aria-hidden="true">
+                  /
+                </span>
+                {next.year}
+              </p>
+            </div>
+            <div className="mx-auto w-full max-w-[440px] transition-transform duration-300 ease-out motion-safe:group-hover:-translate-y-1.5">
+              <ProjectImage
+                project={next}
+                sizes="(max-width: 767px) 90vw, 440px"
+                annotation="none"
               />
-            </h2>
-            <p className="mt-4 mb-0 text-xs text-(--work-muted,#72554e)">
-              {next.category}
-              <span className="px-2" aria-hidden="true">
-                /
-              </span>
-              {next.year}
-            </p>
+            </div>
           </div>
-          <ProjectImage
-            project={next}
-            sizes="(max-width: 767px) 90vw, 36vw"
-            annotation="tape"
-            className="transition-transform duration-300 motion-safe:group-hover:-translate-y-1"
-          />
         </Link>
       )}
       {previous && (
         <Link
           href={`/projects/${previous.slug}`}
-          className="group grid min-w-0 grid-cols-[1fr_5rem] items-center gap-5 border-t border-dashed border-(--work-line,#72554e33) py-6 sm:grid-cols-[1fr_9rem]"
+          className="group mt-6 grid min-w-0 grid-cols-[1fr_5rem] items-center gap-5 border-t border-dashed border-(--work-line,#72554e33) py-6 sm:grid-cols-[1fr_9rem]"
           data-work-link
         >
           <div className="min-w-0" data-work-reveal>
@@ -642,10 +809,26 @@ export default function ProjectCaseStudy({
   projects: Project[];
 }) {
   const art = getProjectArtDirection(project);
+  const links = getProjectLinks(project);
   const screenshots = [project.cover, ...project.gallery].filter(
     (image, index, all) =>
       all.findIndex((item) => item.url === image.url) === index,
   );
+  const sections: CaseStudySectionLink[] = [
+    { id: "project-overview", label: "Overview" },
+    ...(screenshots.length > 1
+      ? [{ id: "project-gallery-title", label: "Screenshots" }]
+      : []),
+    ...(art.architecture.length > 0
+      ? [{ id: "project-architecture", label: "Architecture" }]
+      : []),
+    ...(art.features.length > 0
+      ? [{ id: "project-features", label: "Experience" }]
+      : []),
+    ...(art.stack.length > 0
+      ? [{ id: "project-stack", label: "Tech stack" }]
+      : []),
+  ];
   return (
     <ProjectScreenshotProvider
       key={project.slug}
@@ -696,35 +879,17 @@ export default function ProjectCaseStudy({
           </div>
           <ProjectHero project={project} art={art} />
         </div>
-        <div className={`${shell} mb-3 sm:mb-6`}>
-          <div className="project-section-index flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-y border-(--work-line) py-3">
-            <nav
-              aria-label="On this project"
-              className="flex flex-wrap gap-x-6 gap-y-1 text-xs font-medium"
-            >
-              <a href="#project-overview">Overview</a>
-              {screenshots.length > 1 && (
-                <a href="#project-gallery-title">Screenshots</a>
-              )}
-              {art.features.length > 0 && (
-                <a href="#project-features">Experience</a>
-              )}
-              {art.stack.length > 0 && <a href="#project-stack">Tech stack</a>}
-            </nav>
-            <ProjectScreenshotTrigger
-              imageUrl={project.cover.url}
-              className="project-browse-button inline-flex min-h-11 items-center gap-2 text-xs font-medium text-[#a52e2b]"
-              ariaLabel={`Browse screenshots of ${project.title}`}
-            >
-              <Images size={15} aria-hidden="true" />
-              {screenshots.length}{" "}
-              {screenshots.length === 1 ? "screenshot" : "screenshots"}
-              <Maximize2 size={12} aria-hidden="true" />
-            </ProjectScreenshotTrigger>
-          </div>
-        </div>
-        <ProjectOverview project={project} />
+        <CaseStudyHud
+          title={project.title}
+          sections={sections}
+          screenshotCount={screenshots.length}
+          coverUrl={project.cover.url}
+          liveUrl={links.live}
+          githubUrl={links.github}
+        />
+        <ProjectOverview project={project} art={art} />
         <ProjectGallery project={project} />
+        <ProjectArchitecture art={art} />
         <ProjectFeatures art={art} project={project} />
         <ProjectStack art={art} />
         <ProjectNavigation project={project} projects={projects} />

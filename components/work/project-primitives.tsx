@@ -17,7 +17,7 @@ const mats: Record<ProjectTone, string> = {
   neutral: "bg-[#dfd8d0]",
 };
 
-/** The paper owns the full height budget; only its image well is clipped. */
+/** Clean editorial frame where the screenshot fills the viewport edge-to-edge. */
 export function ProjectImage({
   project,
   asset = project.cover,
@@ -44,10 +44,9 @@ export function ProjectImage({
   const { tone } = getProjectArtDirection(project);
   const knownRatio =
     asset.width && asset.height && asset.width > 0 && asset.height > 0;
-  const wide = viewport === "wide";
   return (
     <div
-      className={`work-print relative flex min-w-0 flex-col ${bare ? "work-print-small" : ""} ${viewport === "hero" ? "lg:h-[clamp(220px,40svh,560px)]" : wide ? "md:h-[clamp(240px,55svh,720px)]" : viewport === "split" ? "lg:h-[clamp(240px,44svh,600px)]" : ""} ${className}`}
+      className={`work-print relative flex min-w-0 flex-col ${bare ? "work-print-small" : ""} ${className}`}
     >
       {!bare && annotation !== "none" && (
         <span
@@ -58,11 +57,11 @@ export function ProjectImage({
       <div
         data-work-image={hero ? "hero" : ""}
         data-work-viewport={viewport}
-        className={`relative min-h-0 overflow-hidden ${mats[tone]} ${wide ? "md:flex-1" : viewport ? "lg:flex-1" : ""}`}
+        className={`relative min-h-0 overflow-hidden ${bare ? "rounded-[6px]" : "rounded-[10px]"} ring-1 ring-[#361e22]/8 ${mats[tone]}`}
       >
         <div
           data-work-image-inner
-          className={`relative w-full ${knownRatio ? "" : "aspect-video"} ${wide ? "md:aspect-auto md:h-full" : viewport ? "lg:aspect-auto lg:h-full" : ""}`}
+          className={`relative w-full ${knownRatio ? "" : "aspect-video"}`}
           style={
             knownRatio
               ? { aspectRatio: `${asset.width} / ${asset.height}` }
@@ -79,16 +78,16 @@ export function ProjectImage({
             fill
             sizes={sizes}
             priority={priority}
-            className="object-contain"
+            className="object-cover object-top"
           />
         </div>
       </div>
       {!bare && (
-        <div className="flex min-h-10 shrink-0 items-center justify-between gap-4 px-1 pt-2 text-[10px] text-[#72554e]">
-          <span className="min-w-0 truncate font-medium">
+        <div className="flex min-h-10 shrink-0 items-center justify-between gap-4 px-2 pt-2.5 pb-1 text-[11px] text-[#72554e]">
+          <span className="min-w-0 truncate font-medium text-[#361e22]">
             {caption ?? (asset.alt || project.title)}
           </span>
-          <span className="shrink-0 font-mono text-[9px] tracking-wider">
+          <span className="shrink-0 font-mono text-[10px] tracking-wider text-[#72554e]">
             {project.year}
           </span>
         </div>

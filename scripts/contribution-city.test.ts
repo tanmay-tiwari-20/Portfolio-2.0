@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   CITY_DURATION,
+  computeContributionStats,
   createCityLayout,
   getBuildingGeometry,
   getPeakAnnotation,
@@ -167,6 +168,8 @@ test("picking resolves the frontmost visible building and supports empty-day pad
     buildings: [back, front],
     districts: [],
     peak: null,
+    monthMarkers: [],
+    weekdayTicks: [],
   };
   assert.equal(
     hitTestCity(layout, 60, 110, Infinity),
@@ -201,4 +204,17 @@ test("hidden and invalid canvas sizes produce an inert, finite layout", () => {
     assert.ok(Number.isFinite(layout.width) && Number.isFinite(layout.height));
     assert.equal(hitTestCity(layout, 0, 0, Infinity), null);
   }
+});
+
+test("contribution stats compute truthful active days, longest streak and top month", () => {
+  const data = calendar([0, 2, 4, 1, 0, 5, 3], "2025-02-26");
+  const stats = computeContributionStats(data);
+  assert.equal(stats.activeDays, 5);
+  assert.equal(stats.longestStreak, 3);
+  assert.deepEqual(stats.longestStreakIndices, [1, 2, 3]);
+  assert.deepEqual(stats.mostActiveMonth, { label: "Mar 2025", count: 9 });
+
+  const layout = createCityLayout(data, 1280, 390);
+  assert.ok(layout.monthMarkers.length >= 1);
+  assert.equal(layout.weekdayTicks.length, 3);
 });

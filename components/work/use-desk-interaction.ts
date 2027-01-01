@@ -352,8 +352,115 @@ export function useDeskInteraction(
         paint(print);
       }
     };
+    let fanPreset = 0;
+    const glideTo = (
+      targets: Array<{ point: DeskPoint; rotation: number; zOrder?: number }>,
+    ) => {
+      release(true);
+      const frictionFactor = 5.5;
+      prints.forEach((print, index) => {
+        const target = targets[index];
+        if (!target) return;
+        const clamped = clampDeskPosition(
+          target.point,
+          getDeskBounds(dimensions, print.size, target.rotation),
+        );
+        if (target.zOrder !== undefined) {
+          print.slot.style.zIndex = String(target.zOrder);
+        } else {
+          bringForward(print);
+        }
+        if (reduced.matches) {
+          print.state = {
+            ...clamped,
+            vx: 0,
+            vy: 0,
+            rotation: target.rotation,
+            angularVelocity: 0,
+            restRotation: target.rotation,
+          };
+          paint(print);
+        } else {
+          print.state.restRotation = target.rotation;
+          print.state.vx = (clamped.x - print.state.x) * frictionFactor;
+          print.state.vy = (clamped.y - print.state.y) * frictionFactor;
+          print.state.angularVelocity =
+            (target.rotation - print.state.rotation) * 3.5;
+        }
+      });
+      wake();
+    };
+    const shuffle = () => {
+      if (disposed || covered()) return;
+      if (!measured) measure();
+      const center = { x: dimensions.width / 2, y: dimensions.height / 2 };
+      const count = prints.length;
+      const preset = fanPreset % 3;
+      fanPreset += 1;
+
+      const targets = prints.map((_, index) => {
+        const norm = count > 1 ? index - (count - 1) / 2 : 0;
+        if (preset === 0) {
+          // Playing-card fan centered in the stage
+          const stepX = Math.min(115, dimensions.width * 0.1);
+          const rotation = norm * 11;
+          return {
+            point: {
+              x: center.x + norm * stepX,
+              y: center.y + Math.abs(norm) * 20 - 10,
+            },
+            rotation,
+          };
+        }
+        if (preset === 1) {
+          // Staggered editorial scatter
+          const stepX = Math.min(195, dimensions.width * 0.18);
+          const alt = index % 2 === 0 ? -1 : 1;
+          return {
+            point: {
+              x: center.x + norm * stepX,
+              y: center.y + alt * Math.min(52, dimensions.height * 0.14),
+            },
+            rotation: alt * (7 + index * 2),
+          };
+        }
+        // Diagonal gallery cascade
+        const stepX = Math.min(180, dimensions.width * 0.16);
+        const stepY = Math.min(34, dimensions.height * 0.08);
+        return {
+          point: {
+            x: center.x + norm * stepX,
+            y: center.y + norm * stepY,
+          },
+          rotation: norm * 3.5,
+        };
+      });
+      glideTo(targets);
+    };
+    const tidy = () => {
+      if (disposed || covered()) return;
+      if (!measured) {
+        measure();
+        return;
+      }
+      zIndex = prints.length + 1;
+      const targets = prints.map((print, index) => {
+        const homeAngle =
+          Number.parseFloat(
+            getComputedStyle(print.slot).getPropertyValue("--desk-angle"),
+          ) || 0;
+        return {
+          point: print.home,
+          rotation: homeAngle,
+          zOrder: index + 1,
+        };
+      });
+      glideTo(targets);
+    };
+    const shuffleButton = root.querySelector<HTMLButtonElement>("[data-desk-shuffle]");
+    shuffleButton?.addEventListener("click", shuffle);
     const reset = root.querySelector<HTMLButtonElement>("[data-desk-reset]");
-    reset?.addEventListener("click", measure);
+    reset?.addEventListener("click", tidy);
     const resize = new ResizeObserver(() => {
       needsMeasure = true;
       cancelAnimationFrame(resizeFrame);
@@ -386,7 +493,8 @@ export function useDeskInteraction(
       resize.disconnect();
       visibilityObserver.disconnect();
       unbind.forEach((remove) => remove());
-      reset?.removeEventListener("click", measure);
+      shuffleButton?.removeEventListener("click", shuffle);
+      reset?.removeEventListener("click", tidy);
       window.removeEventListener("portfolio:capture-frame", freeze);
       window.removeEventListener("portfolio:transition-start", freeze);
       window.removeEventListener("portfolio:transition-end", ready);

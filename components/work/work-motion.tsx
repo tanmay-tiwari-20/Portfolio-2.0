@@ -34,6 +34,7 @@ export default function WorkMotion({
     let startFrame = 0;
     let refreshFrame = 0;
     let observer: ResizeObserver | undefined;
+    let bodyObserver: ResizeObserver | undefined;
     let initialize: (() => void) | undefined;
     let disposeMotion: (() => void) | undefined;
     let pauseMotion: (() => void) | undefined;
@@ -87,6 +88,7 @@ export default function WorkMotion({
     window.addEventListener("portfolio:transition-start", pause);
     window.addEventListener("portfolio:transition-end", ready);
     window.addEventListener("portfolio:preloader-complete", ready);
+    window.addEventListener("portfolio:layout-change", scheduleRefresh);
     reduced.addEventListener("change", preferenceChanged);
     compact.addEventListener("change", preferenceChanged);
 
@@ -98,7 +100,17 @@ export default function WorkMotion({
       .then(([{ gsap }, { ScrollTrigger }, { animate }]) => {
         if (disposed) return;
         gsap.registerPlugin(ScrollTrigger);
-        refreshMotion = () => ScrollTrigger.refresh();
+        let activeRevealAnimations: Map<Element, gsap.core.Animation> | null =
+          null;
+        refreshMotion = () => {
+          ScrollTrigger.refresh();
+          activeRevealAnimations?.forEach((animation, element) => {
+            const rect = element.getBoundingClientRect();
+            if (rect.top < innerHeight * 0.96 && rect.bottom > 0) {
+              animation.play();
+            }
+          });
+        };
 
         initialize = () => {
           if (disposed || initialized || covered()) return;
@@ -114,6 +126,7 @@ export default function WorkMotion({
           const arrows = new Map<Element, ReturnType<typeof animate>>();
           const pausedArrows = new Set<ReturnType<typeof animate>>();
           const revealAnimations = new Map<Element, gsap.core.Animation>();
+          activeRevealAnimations = revealAnimations;
           const originalStyles = new Map<Element, string | null>();
           const unbind: Array<() => void> = [];
           const context = gsap.context(() => {}, root);
@@ -334,6 +347,15 @@ export default function WorkMotion({
             scheduleRefresh();
           });
           observer.observe(root);
+          let bodyHeight = -1;
+          bodyObserver = new ResizeObserver(([entry]) => {
+            if (!entry) return;
+            const nextHeight = Math.round(entry.contentRect.height);
+            if (nextHeight === bodyHeight) return;
+            bodyHeight = nextHeight;
+            scheduleRefresh();
+          });
+          bodyObserver.observe(document.body);
         }
         void document.fonts?.ready.then(() => {
           if (!disposed) scheduleRefresh();
@@ -350,11 +372,13 @@ export default function WorkMotion({
       cancelAnimationFrame(startFrame);
       cancelAnimationFrame(refreshFrame);
       observer?.disconnect();
+      bodyObserver?.disconnect();
       disposeMotion?.();
       window.removeEventListener("portfolio:capture-frame", pause);
       window.removeEventListener("portfolio:transition-start", pause);
       window.removeEventListener("portfolio:transition-end", ready);
       window.removeEventListener("portfolio:preloader-complete", ready);
+      window.removeEventListener("portfolio:layout-change", scheduleRefresh);
       reduced.removeEventListener("change", preferenceChanged);
       compact.removeEventListener("change", preferenceChanged);
     };

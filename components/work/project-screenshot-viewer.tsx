@@ -65,6 +65,7 @@ export function ProjectScreenshotProvider({
   const stage = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const thumbnails = useRef<Array<HTMLButtonElement | null>>([]);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const isOpen = selected !== null;
   const image = images[selected ?? 0];
 
@@ -242,6 +243,26 @@ export function ProjectScreenshotProvider({
           }
           tabIndex={zoomed ? 0 : -1}
           data-lenis-prevent
+          onTouchStart={(event) => {
+            if (zoomed || images.length < 2 || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            swipeStart.current = { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(event) => {
+            const start = swipeStart.current;
+            swipeStart.current = null;
+            if (!start || zoomed || selected === null || images.length < 2) return;
+            const touch = event.changedTouches[0];
+            if (!touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+            const next =
+              dx < 0
+                ? (selected + 1) % images.length
+                : (selected + images.length - 1) % images.length;
+            changeImage(next);
+          }}
         >
           {isOpen &&
             image &&
