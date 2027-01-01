@@ -44,16 +44,16 @@ test("the nib follows the ink keyframes, including interpolation between them", 
   }
 });
 
-test("the first T finishes, lifts for 35ms, and begins its downstroke", () => {
+test("the first T finishes, lifts for 25ms, and begins its downstroke", () => {
   assert.deepEqual(signaturePenFrame(0), { index: 0, progress: 0, lift: null });
-  const drawing = signaturePenFrame(330 * 0.43);
+  const drawing = signaturePenFrame(200 * 0.43);
   assert.equal(drawing?.index, 0);
   assert.equal(drawing?.lift, null);
   closeTo(drawing!.progress, 0.45);
-  assert.deepEqual(signaturePenFrame(330), { index: 1, progress: 0, lift: 0 });
-  assert.deepEqual(signaturePenFrame(347.5), { index: 1, progress: 0, lift: 0.5 });
-  assert.deepEqual(signaturePenFrame(365), { index: 1, progress: 0, lift: null });
-  const downstroke = signaturePenFrame(365 + 270 * 0.79);
+  assert.deepEqual(signaturePenFrame(200), { index: 1, progress: 0, lift: 0 });
+  assert.deepEqual(signaturePenFrame(212.5), { index: 1, progress: 0, lift: 0.5 });
+  assert.deepEqual(signaturePenFrame(225), { index: 1, progress: 0, lift: null });
+  const downstroke = signaturePenFrame(225 + 170 * 0.79);
   assert.equal(downstroke?.index, 1);
   closeTo(downstroke!.progress, 0.82);
 });
@@ -76,7 +76,7 @@ test("every pen-up interval keeps the next stroke unwritten and completion remov
     assert.ok(finalInk!.progress > 0.99 && finalInk!.progress < 1);
     elapsed += stroke.duration;
   }
-  assert.equal(elapsed, 3930, "the pen must preserve the existing reveal duration");
+  assert.equal(elapsed, 2435, "the pen must match the refined signature reveal duration");
   assert.equal(signaturePenFrame(elapsed), null);
   assert.equal(signaturePenFrame(elapsed + 1000), null);
 });

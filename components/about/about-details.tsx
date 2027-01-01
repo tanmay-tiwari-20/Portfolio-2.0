@@ -8,12 +8,13 @@ import type {
   Experience,
   Hackathon,
   ImageAsset,
+  SocialLink,
 } from "@/lib/validators/schemas";
-import { getOptimizedUrl } from "@/lib/cloudinary/urls";
 import { hackathonMoments } from "@/data/hackathon-moments";
 import type { Destination } from "@/lib/home-journey";
 import { EventExperience } from "../journey-dialog";
 import AboutPracticeStory from "./about-practice-story";
+import AboutFooter from "./about-footer";
 import styles from "./about-details.module.css";
 
 type ProjectImage = {
@@ -27,6 +28,8 @@ type AboutDetailsProps = {
   content: AboutPageContent;
   builders: number;
   location: string;
+  email?: string;
+  socials?: SocialLink[];
   moments: AboutMoment[];
   experiences: Experience[];
   eventExperience?: Destination[];
@@ -41,6 +44,8 @@ export default function AboutDetails({
   content,
   builders,
   location,
+  email,
+  socials,
   moments,
   experiences,
   eventExperience,
@@ -76,7 +81,7 @@ export default function AboutDetails({
             : undefined
         }
         communityImage={{
-          src: getOptimizedUrl(moments[0].url, 1200),
+          src: moments[0].url,
           alt: moments[0].alt,
           width: hackathonMoments[0].width,
           height: hackathonMoments[0].height,
@@ -89,11 +94,6 @@ export default function AboutDetails({
         aria-labelledby="community-title"
       >
         <div className={styles.shell}>
-          <SectionLabel
-            number="02"
-            label="The people"
-            detail="HackShastra & beyond"
-          />
           <div className={styles.communityHead}>
             <h2
               id="community-title"
@@ -210,11 +210,6 @@ export default function AboutDetails({
         aria-labelledby="experience-title"
       >
         <div className={styles.shell}>
-          <SectionLabel
-            number="03"
-            label="The experience"
-            detail="Still learning. Still building."
-          />
           <div className={styles.experienceHead}>
             <h2
               id="experience-title"
@@ -235,22 +230,26 @@ export default function AboutDetails({
                 data-about-experience
                 key={experience.id}
               >
-                <div className={styles.roleIndex} aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
+                <div className={styles.roleRail}>
+                  <span className={styles.roleNode} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className={styles.rolePeriod}>
+                    <strong>{experience.period}</strong>
+                    <span>{experience.location}</span>
+                  </div>
                 </div>
-                <div className={styles.roleIdentity}>
-                  <span>{experience.role}</span>
-                  <h3>{experience.company}</h3>
-                  <p>
-                    {experience.period}
-                    <br />
-                    {experience.location}
-                  </p>
-                </div>
-                <div className={styles.roleBody}>
+
+                <div className={styles.roleCard}>
+                  <div className={styles.roleCardHeader}>
+                    <h3>{experience.company}</h3>
+                    <span className={styles.roleBadge}>{experience.role}</span>
+                  </div>
+
                   <p className={styles.roleDescription}>
                     {experience.description}
                   </p>
+
                   {experience.achievements.length > 0 && (
                     <ul className={styles.achievements}>
                       {experience.achievements
@@ -260,10 +259,11 @@ export default function AboutDetails({
                         ))}
                     </ul>
                   )}
+
                   {experience.achievements.length > 2 && (
                     <details className={styles.roleDetails}>
                       <summary>
-                        More from this role{" "}
+                        <span>More from this role</span>
                         <Plus size={16} aria-hidden="true" />
                       </summary>
                       <ul className={styles.achievements}>
@@ -275,6 +275,7 @@ export default function AboutDetails({
                       </ul>
                     </details>
                   )}
+
                   {experience.tech.length > 0 && (
                     <ul
                       className={styles.technologies}
@@ -296,67 +297,28 @@ export default function AboutDetails({
             )}
           </div>
           <div className={styles.workLink} data-about-reveal>
-            {eventExperience?.length ? <EventExperience items={eventExperience} className={styles.textLink} />
-              : <span>The work puts it into practice.</span>}
+            {eventExperience?.length ? (
+              <EventExperience
+                items={eventExperience}
+                className={styles.textLink}
+              />
+            ) : (
+              <span>The work puts it into practice.</span>
+            )}
             <Link className={styles.textLink} href="/projects">
-              <T>Explore my projects</T> <ArrowUpRight size={18} aria-hidden="true" />
+              <T>Explore my projects</T>{" "}
+              <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
-      <section className={styles.contact} aria-labelledby="about-contact-title">
-        <div className={styles.shell}>
-          <SectionLabel
-            number="04"
-            label="The next chapter"
-            detail="Starts with a conversation"
-          />
-          <div className={styles.contactHead}>
-            <h2 id="about-contact-title" data-about-heading>
-              {content.contact.title}
-              <br />
-              <em>{content.contact.accent}</em>
-            </h2>
-            <Link
-              className={styles.contactArrow}
-              href="/contact"
-              aria-label="Start a conversation with Tanmay"
-            >
-              <ArrowUpRight strokeWidth={0.9} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className={styles.contactBottom}>
-            <p data-about-reveal>{content.contact.body}</p>
-            <Link className={styles.contactLink} href="/contact">
-              <T>Let’s talk</T> <ArrowUpRight size={23} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className={styles.signoff}>
-            <span>{location}</span>
-            <span>Code. Community. And what comes next.</span>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function SectionLabel({
-  number,
-  label,
-  detail,
-}: {
-  number: string;
-  label: string;
-  detail: string;
-}) {
-  return (
-    <div className={styles.sectionLabel} data-about-reveal>
-      <span>
-        {number} <i aria-hidden="true">/</i> {label}
-      </span>
-      <span>{detail}</span>
+      <AboutFooter
+        content={content.contact}
+        location={location}
+        email={email}
+        socials={socials}
+      />
     </div>
   );
 }
@@ -372,21 +334,18 @@ function MomentPhoto({
     <figure className={styles.moment}>
       <div className={styles.photoFrame} data-about-image>
         <Image
-          src={getOptimizedUrl(moment.url, index === 0 ? 1400 : 900)}
+          src={moment.url}
           alt={moment.alt}
           width={hackathonMoments[index].width}
           height={hackathonMoments[index].height}
+          quality={90}
           sizes={
             index === 0
-              ? "(max-width: 760px) 92vw, 62vw"
-              : "(max-width: 760px) 92vw, 32vw"
+              ? "(max-width: 760px) 96vw, 70vw"
+              : "(max-width: 760px) 96vw, 46vw"
           }
           className={styles.photo}
-          data-about-parallax
         />
-        <span className={styles.photoNumber} aria-hidden="true">
-          0{index + 1} / FIELD NOTES
-        </span>
       </div>
       <figcaption className={styles.photoCaption}>
         <span>{moment.title}</span>

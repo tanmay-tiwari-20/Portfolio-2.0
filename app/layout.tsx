@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 import { SiteNav, Footer } from "@/components/shell";
 import PageTransition from "@/components/animations/page-transition";
@@ -68,8 +69,9 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body id="top" className="font-body bg-spidey-dark-900 text-spidey-paper">
-        <script
+        <Script
           id="portfolio-preloader-boot"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: PRELOADER_BOOTSTRAP }}
         />
         <SeoJsonLd data={globalGraph(profile, socials)} />

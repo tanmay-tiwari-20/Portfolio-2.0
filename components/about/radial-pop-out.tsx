@@ -40,6 +40,11 @@ export type RadialPopOutProps = {
   stagger?: number;
   maxTilt?: number;
   shift?: number;
+  theme?: "scarlet" | "editorial";
+  caption?: {
+    eyebrow: string;
+    hint: string;
+  };
   className?: string;
 };
 
@@ -57,8 +62,11 @@ export default function RadialPopOut({
   stagger = 0.025,
   maxTilt = 3.5,
   shift = 0.055,
+  theme = "scarlet",
+  caption,
   className = "",
 }: RadialPopOutProps) {
+  const isEditorial = theme === "editorial";
   const [isOpen, setIsOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -253,25 +261,30 @@ export default function RadialPopOut({
         className="pointer-events-none absolute inset-0 flex items-center justify-center -z-10"
         aria-hidden="true"
       >
-        {/* Soft crimson core spotlight */}
+        {/* Soft core spotlight */}
         <div
           className={`absolute rounded-full transition-all duration-700 ease-out motion-reduce:transition-none ${
-            isOpen ? "scale-110 opacity-100" : "scale-90 opacity-60"
+            isOpen ? "scale-110 opacity-100" : "scale-90 opacity-65"
           }`}
           style={{
             width: scaledRadius * 2.15,
             height: scaledRadius * 2.15,
-            background:
-              "radial-gradient(circle at 50% 50%, rgba(239,70,62,0.2) 0%, rgba(239,70,62,0.06) 45%, transparent 70%)",
+            background: isEditorial
+              ? "radial-gradient(circle at 50% 50%, rgba(237,189,131,0.16) 0%, rgba(185,78,58,0.07) 44%, transparent 72%)"
+              : "radial-gradient(circle at 50% 50%, rgba(239,70,62,0.2) 0%, rgba(239,70,62,0.06) 45%, transparent 70%)",
           }}
         />
 
         {/* Orbit ring dashed */}
         <div
           className={`absolute rounded-full border border-dashed transition-all duration-700 ease-out motion-reduce:transition-none ${
-            isOpen
-              ? "scale-105 border-[#ef463e]/30 opacity-100"
-              : "scale-100 border-white/[0.08] opacity-60"
+            isEditorial
+              ? isOpen
+                ? "scale-105 border-[#edbd83]/35 opacity-100"
+                : "scale-100 border-[#edbd83]/15 opacity-70"
+              : isOpen
+                ? "scale-105 border-[#ef463e]/30 opacity-100"
+                : "scale-100 border-white/[0.08] opacity-60"
           }`}
           style={{
             width: scaledRadius * 2,
@@ -281,7 +294,9 @@ export default function RadialPopOut({
 
         {/* Outer subtle boundary ring */}
         <div
-          className="absolute rounded-full border border-white/[0.04]"
+          className={`absolute rounded-full border ${
+            isEditorial ? "border-[#edbd83]/[0.07]" : "border-white/[0.04]"
+          }`}
           style={{
             width: scaledRadius * 2.35,
             height: scaledRadius * 2.35,
@@ -338,6 +353,7 @@ export default function RadialPopOut({
               src={item.src}
               alt=""
               size={scaledCardSize}
+              isEditorial={isEditorial}
             />
           </motion.div>
         );
@@ -370,7 +386,11 @@ export default function RadialPopOut({
           }}
         >
           <motion.div
-            className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-3xl border border-white/25 bg-[#160f10] p-0 shadow-[0_22px_60px_rgba(0,0,0,0.7),0_0_45px_rgba(239,70,62,0.22)] ring-1 ring-white/20 transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none hover:border-[#ff6558]/70 hover:ring-[#ef463e]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9b78] focus-visible:ring-offset-4 focus-visible:ring-offset-[#090708]"
+            className={`group relative block h-full w-full cursor-pointer overflow-hidden rounded-3xl bg-[#160f10] p-0 transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-offset-[#090708] ${
+              isEditorial
+                ? "border border-[#edbd83]/25 shadow-[0_26px_70px_rgba(0,0,0,0.72),0_0_42px_rgba(237,189,131,0.12)] ring-1 ring-white/10 hover:border-[#edbd83]/60 hover:ring-[#edbd83]/25 focus-visible:ring-[#edbd83]"
+                : "border border-white/25 shadow-[0_22px_60px_rgba(0,0,0,0.7),0_0_45px_rgba(239,70,62,0.22)] ring-1 ring-white/20 hover:border-[#ff6558]/70 hover:ring-[#ef463e]/40 focus-visible:ring-[#ff9b78]"
+            }`}
             style={{
               transform: heroTransform,
               transformStyle: "preserve-3d",
@@ -399,23 +419,42 @@ export default function RadialPopOut({
               alt={hero.alt || ""}
               size={scaledHeroSize}
               isHero={true}
+              isEditorial={isEditorial}
             />
 
             {/* A quiet corner cue keeps the portrait itself unobstructed. */}
             <span
-              className={`pointer-events-none absolute bottom-4 right-4 z-10 flex size-9 items-center justify-center rounded-full border border-white/25 bg-black/20 text-white/70 shadow-[0_3px_14px_rgba(0,0,0,0.22)] backdrop-blur-sm transition-all duration-300 motion-reduce:transition-none ${
+              className={`pointer-events-none absolute bottom-4 right-4 z-10 flex size-9 items-center justify-center rounded-full border bg-black/35 text-white/80 shadow-[0_3px_14px_rgba(0,0,0,0.28)] backdrop-blur-sm transition-all duration-300 motion-reduce:transition-none ${
+                isEditorial ? "border-[#edbd83]/35" : "border-white/25"
+              } ${
                 isOpen
                   ? "scale-90 opacity-0"
-                  : "scale-100 opacity-55 group-hover:opacity-75 group-hover:border-white/40"
+                  : "scale-100 opacity-75 group-hover:opacity-100 group-hover:border-[#edbd83]/60"
               }`}
             >
               <ArrowUpRight
-                size={17}
-                className="text-[#ffd1a0]"
+                size={16}
+                className="text-[#edbd83]"
                 aria-hidden="true"
               />
             </span>
           </motion.div>
+        </div>
+      )}
+
+      {caption && (
+        <div
+          className={`pointer-events-none absolute bottom-1 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-0.5 text-center transition-opacity duration-300 motion-reduce:transition-none ${
+            isOpen ? "opacity-0" : "opacity-100"
+          }`}
+          aria-hidden="true"
+        >
+          <span className="text-[9px] font-semibold tracking-[0.16em] text-[#edbd83]/75 uppercase">
+            {caption.eyebrow}
+          </span>
+          <span className="text-[11px] font-normal text-[#fffaf7]/45">
+            {caption.hint}
+          </span>
         </div>
       )}
 
@@ -434,11 +473,13 @@ function CardItem({
   alt,
   size,
   isHero = false,
+  isEditorial = false,
 }: {
   src: string;
   alt: string;
   size: number;
   isHero?: boolean;
+  isEditorial?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -447,7 +488,9 @@ function CardItem({
       className={`relative h-full w-full overflow-hidden bg-[#160f10] ${
         isHero
           ? "rounded-3xl"
-          : "rounded-2xl border border-white/20 shadow-[0_16px_42px_rgba(0,0,0,0.7),0_0_28px_rgba(239,70,62,0.18)] ring-1 ring-white/15"
+          : isEditorial
+            ? "rounded-2xl border border-[#edbd83]/22 shadow-[0_18px_46px_rgba(0,0,0,0.72),0_0_24px_rgba(237,189,131,0.12)] ring-1 ring-white/10"
+            : "rounded-2xl border border-white/20 shadow-[0_16px_42px_rgba(0,0,0,0.7),0_0_28px_rgba(239,70,62,0.18)] ring-1 ring-white/15"
       }`}
     >
       {failed || !src ? (

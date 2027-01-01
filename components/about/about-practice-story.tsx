@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   motion,
   useScroll,
@@ -238,11 +238,6 @@ export default function AboutPracticeStory({
           ))}
         <div className={styles.sticky}>
           <header className={styles.introduction}>
-            <div className={styles.sectionLabel}>
-              <span>01 / THE APPROACH</span>
-              <span className={styles.labelRule} aria-hidden="true" />
-              <span>THREE CONNECTED PARTS</span>
-            </div>
             <div className={styles.introductionGrid}>
               <h2 id="about-practice-title" className={styles.sectionTitle}>
                 {content.title}
@@ -333,13 +328,18 @@ function PracticeChapter({
   );
   const imageScale = useTransform(
     progress,
-    (value) => aboutStoryFrame(index, value).imageScale,
+    (value) => 1 + (aboutStoryFrame(index, value).imageScale - 1) * 0.45,
   );
-  const imageClip = useTransform(
-    progress,
-    (value) => `inset(0% ${aboutStoryFrame(index, value).revealInset}% 0% 0%)`,
-  );
-  const imageTravel = useTransform(travel, (value) => value * -0.35);
+  const imageTravel = useTransform(travel, (value) => value * -0.25);
+
+  const prevTarget =
+    index > 0
+      ? `#practice-${enhanced ? "scroll-stop" : "chapter"}-${index}`
+      : null;
+  const nextTarget =
+    index < 2
+      ? `#practice-${enhanced ? "scroll-stop" : "chapter"}-${index + 2}`
+      : null;
 
   return (
     <motion.article
@@ -392,15 +392,22 @@ function PracticeChapter({
         data-story-figure
         style={{ y: enhanced ? imageTravel : 0 }}
       >
-        <motion.div
+        <div
           className={`${styles.imageWindow} ${image.product ? styles.productWindow : ""}`}
           data-story-visual
-          style={{ clipPath: enhanced ? imageClip : "none" }}
         >
+          {image.product && (
+            <div className={styles.windowChrome} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              {image.title && <small>{image.title}</small>}
+            </div>
+          )}
           <motion.div
             className={styles.imageMotion}
             style={{
-              scale: enhanced ? imageScale : 1,
+              scale: enhanced && !image.product ? imageScale : 1,
             }}
           >
             <Image
@@ -408,7 +415,8 @@ function PracticeChapter({
               loader={cloudinaryLoader}
               alt={image.alt}
               fill
-              sizes="(min-width: 1440px) 650px, (min-width: 700px) 51vw, 100vw"
+              quality={90}
+              sizes="(min-width: 1440px) 920px, (min-width: 700px) 62vw, 100vw"
               className={styles.photograph}
             />
           </motion.div>
@@ -421,16 +429,35 @@ function PracticeChapter({
               <span>BUILDERS MENTORED</span>
             </div>
           )}
-        </motion.div>
-        <span className={styles.imageIndex} aria-hidden="true">
-          0{index + 1}
-        </span>
+        </div>
         <figcaption className={styles.caption}>
           <span>
             {image.title && <strong>{image.title} · </strong>}
             {chapter.caption}
           </span>
-          <span>0{index + 1} — 03</span>
+          <div className={styles.captionControls}>
+            <span className={styles.captionStep}>0{index + 1} / 03</span>
+            {prevTarget && (
+              <a
+                href={prevTarget}
+                onClick={followChapterLink}
+                className={styles.stepButton}
+                aria-label="Previous chapter"
+              >
+                <ArrowLeft size={13} aria-hidden="true" />
+              </a>
+            )}
+            {nextTarget && (
+              <a
+                href={nextTarget}
+                onClick={followChapterLink}
+                className={styles.stepButton}
+                aria-label="Next chapter"
+              >
+                <ArrowRight size={13} aria-hidden="true" />
+              </a>
+            )}
+          </div>
         </figcaption>
       </motion.figure>
     </motion.article>

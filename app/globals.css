@@ -6667,14 +6667,33 @@ textarea:focus-visible {
 /* Keep the desktop About opening inside one viewport while allowing small screens to flow naturally. */
 .about-hero {
   display: flex;
-  height: 100svh;
-  min-height: 0;
-  max-height: 100svh;
+  min-height: 100svh;
+  height: auto;
+  max-height: none;
   flex-direction: column;
   justify-content: center;
-  background: var(--theme-red-dark);
-  padding-top: clamp(78px, 10vh, 112px);
-  padding-bottom: clamp(34px, 5vh, 48px);
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 250, 247, 0.08);
+  background: #0c090a;
+  padding-top: clamp(88px, 11vh, 124px);
+  padding-bottom: clamp(44px, 6vh, 64px);
+}
+
+.about-hero::before {
+  background-image:
+    linear-gradient(rgba(237, 189, 131, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(237, 189, 131, 0.028) 1px, transparent 1px);
+  background-size: 96px 96px;
+  mask-image: radial-gradient(
+    ellipse at 52% 48%,
+    #000 18%,
+    rgba(0, 0, 0, 0.35) 56%,
+    transparent 82%
+  );
+}
+
+.about-hero::after {
+  display: none;
 }
 
 .about-hero-grid {

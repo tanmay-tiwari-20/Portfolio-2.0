@@ -275,11 +275,13 @@ export default function AboutMotion() {
                 if (frame.getBoundingClientRect().top < innerHeight) return;
                 gsap.fromTo(
                   frame,
-                  { clipPath: "inset(8% 0 0 0)" },
+                  { y: 18, autoAlpha: 0 },
                   {
-                    clipPath: "inset(0% 0 0 0)",
-                    duration: 0.9,
+                    y: 0,
+                    autoAlpha: 1,
+                    duration: 0.72,
                     ease: "power3.out",
+                    clearProps: "transform",
                     scrollTrigger: {
                       trigger: frame,
                       start: "top 90%",
