@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00.000 --> 00:06.000
+Spools: full-stack MERN social platform for sharing short posts and exploring ideas beyond your feed.
+
+00:06.000 --> 00:12.000
+Start interest-based Circles and switch themes across a responsive React PWA interface.
+
+00:12.000 --> 00:18.000
+Collaborate on multi-part Spool series and message Circle members in real time with Socket.IO.

@@ -89,15 +89,21 @@ export default function HackathonsArchive({ events }: { events: Hackathon[] }) {
         <span>Date</span>
       </div>
       <div className="hk-event-list" key={role}>
-        {visible.map((event, index) => {
-          const expanded = event.id === opened;
+        {filtered.map((event, index) => {
+          const isCollapsed = !showAll && index >= initialCount;
+          const expanded = !isCollapsed && event.id === opened;
           const panelId = `${id}-${event.id}`;
           const date = hackathonDisplayDate(event);
           const source = getHackathonSource(event);
           const context = getHackathonContext(event);
           const icon = getHackathonIcon(event);
           return (
-            <article key={event.id} className="hk-event" data-open={expanded}>
+            <article
+              key={event.id}
+              className="hk-event"
+              data-open={expanded}
+              hidden={isCollapsed}
+            >
               <h3 className="m-0">
                 <button
                   type="button"

@@ -12,7 +12,7 @@ import SiteAnalytics from "@/components/site-analytics";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import SeoJsonLd from "@/components/seo-json-ld";
 import { globalGraph } from "@/lib/seo";
-import { publicPages, SITE_NAME, SITE_URL } from "@/lib/site";
+import { publicPages, SITE_NAME, SITE_URL, siteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +47,16 @@ export async function generateMetadata(): Promise<Metadata> {
     description: publicPages.home.description,
     metadataBase: new URL(SITE_URL),
     applicationName: SITE_NAME,
+    alternates: {
+      types: {
+        "application/rss+xml": [
+          {
+            url: siteUrl("/feed.xml"),
+            title: `${SITE_NAME} — Projects & HackShastra Updates`,
+          },
+        ],
+      },
+    },
     icons: { icon, shortcut: icon, apple: icon },
     robots: { index: true, follow: true },
   };
@@ -75,12 +85,6 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: PRELOADER_BOOTSTRAP }}
         />
         <SeoJsonLd data={globalGraph(profile, socials)} />
-        <SitePreloader
-          name={profile?.name || "Tanmay Tiwari"}
-          location={profile?.location || "New Delhi, India"}
-          role={profile?.role || "Creative Developer & Community Builder"}
-          communityIcon={settings?.siteImages?.introCommunity?.url}
-        />
         <div data-preloader-page>
           <a className="skip-link" href="#main">
             Skip to content
@@ -96,6 +100,12 @@ export default async function RootLayout({
             <Footer name={profile?.name} email={profile?.email} />
           </PageTransition>
         </div>
+        <SitePreloader
+          name={profile?.name || "Tanmay Tiwari"}
+          location={profile?.location || "New Delhi, India"}
+          role={profile?.role || "Creative Developer & Community Builder"}
+          communityIcon={settings?.siteImages?.introCommunity?.url}
+        />
       </body>
     </html>
   );

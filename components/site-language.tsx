@@ -54,11 +54,7 @@ function resolveLanguage() {
     ? navigator.languages
     : [navigator.language]) {
     const [language, region] = locale.toLowerCase().split("-");
-    if (
-      (language === "en" && region === "in") ||
-      (language === "hi" && region === "latn")
-    )
-      return "hi-Latn";
+    if (language === "hi" && region === "latn") return "hi-Latn";
     if (
       language === "hi" ||
       language === "en" ||

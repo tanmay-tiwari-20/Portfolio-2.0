@@ -20,6 +20,8 @@ export type DemoChapter = {
 export function ProjectDemoStage({
   title,
   videoUrl,
+  posterUrl,
+  captionUrl,
   label = "Watch interactive demo",
   duration,
   chapters = [],
@@ -27,6 +29,8 @@ export function ProjectDemoStage({
 }: {
   title: string;
   videoUrl?: string;
+  posterUrl?: string;
+  captionUrl?: string;
   label?: string;
   duration?: number;
   chapters?: DemoChapter[];
@@ -112,7 +116,7 @@ export function ProjectDemoStage({
   if (!videoUrl) return <>{children}</>;
 
   return (
-    <div ref={containerRef} className="relative min-w-0">
+    <div id="demo" ref={containerRef} className="relative min-w-0">
       {playing ? (
         <div
           className="project-screenshot-print relative overflow-hidden"
@@ -124,6 +128,7 @@ export function ProjectDemoStage({
             <video
               ref={videoRef}
               src={videoUrl}
+              poster={posterUrl}
               autoPlay
               muted={muted}
               playsInline
@@ -145,7 +150,16 @@ export function ProjectDemoStage({
                 setFailed(true);
                 closeDemo();
               }}
-            />
+            >
+              {captionUrl && (
+                <track
+                  kind="captions"
+                  src={captionUrl}
+                  srcLang="en"
+                  label="English captions"
+                />
+              )}
+            </video>
             <button
               type="button"
               onClick={closeDemo}
@@ -232,6 +246,25 @@ export function ProjectDemoStage({
       ) : (
         <div className="relative">
           {children}
+          <video
+            preload="none"
+            poster={posterUrl}
+            playsInline
+            muted
+            aria-hidden="true"
+            tabIndex={-1}
+            className="sr-only"
+          >
+            <source src={videoUrl} type="video/mp4" />
+            {captionUrl && (
+              <track
+                kind="captions"
+                src={captionUrl}
+                srcLang="en"
+                label="English captions"
+              />
+            )}
+          </video>
           <button
             type="button"
             onClick={() => startPlayback()}

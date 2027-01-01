@@ -283,6 +283,9 @@
   border-top: 1px solid var(--hk-rule);
   animation: hk-row 0.35s ease-out;
 }
+.hk-event[hidden] {
+  display: none;
+}
 .hk-event-toggle {
   position: relative;
   width: 100%;

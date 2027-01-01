@@ -28,7 +28,7 @@ export default async function HackathonsPage() {
   const journal = resolveHackathonMoments(settings?.hackathonMoments);
   return (
     <>
-      <SeoJsonLd data={pageGraph("hackathons")} />
+      <SeoJsonLd data={pageGraph("hackathons", { hackathons: events })} />
       <HackathonsExperience
         events={events}
         profile={profiles[0]}

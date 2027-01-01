@@ -12,7 +12,7 @@
     "year": "2026",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792667510/Screenshot_2026-10-22_164101_a10cyf.png",
-      "alt": "Unoverse"
+      "alt": "Unoverse 3D multiplayer UNO tabletop arena built with Next.js, React Three Fiber, Socket.IO, and WebRTC voice chat"
     },
     "gallery": [],
     "tags": [
@@ -47,7 +47,7 @@
     "year": "2024",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792667831/Screenshot_2026-10-22_164656_z1ayaa.png",
-      "alt": "Spools",
+      "alt": "Spools MERN stack social media platform interface showing short posts, Circles, and real-time chat",
       "fit": "contain"
     },
     "gallery": [],
@@ -86,7 +86,7 @@
     "year": "2024",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792668779/Screenshot_2026-10-22_170240_abl8ly.png",
-      "alt": "HackShastra Website",
+      "alt": "HackShastra community and hackathon event management website built with Next.js, TypeScript, GSAP, and MongoDB",
       "fit": "contain"
     },
     "gallery": [],
@@ -118,7 +118,7 @@
     "year": "2025",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792668175/Screenshot_2026-10-22_165242_l44bll.png",
-      "alt": "Baithak",
+      "alt": "Baithak Next.js video conferencing dashboard with Stream Video calls, personal rooms, schedules, and recordings",
       "fit": "contain"
     },
     "gallery": [],
@@ -153,7 +153,7 @@
     "year": "2024",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792679734/Screenshot_2026-10-22_200510_tdbjjm.png",
-      "alt": "3D Shirt Showcaser"
+      "alt": "3D Shirt Showcaser interactive Three.js and React Three Fiber garment color and texture customizer"
     },
     "gallery": [],
     "tags": [
@@ -180,7 +180,7 @@
     "year": "2025",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792679414/Screenshot_2026-10-22_195945_joy6im.png",
-      "alt": "Resumify"
+      "alt": "Resumify ATS resume checker web application showing resume preview, ATS compatibility score, and revision feedback"
     },
     "gallery": [],
     "tags": [
@@ -211,7 +211,7 @@
     "year": "2024",
     "cover": {
       "url": "https://res.cloudinary.com/dunacoujw/image/upload/v1792680120/Screenshot_2026-10-22_201142_l6sjph.png",
-      "alt": "Apple iPhone 15 Pro Website"
+      "alt": "Interactive 3D Apple iPhone 15 Pro product showcase recreated with React, Three.js, and GSAP ScrollTrigger"
     },
     "gallery": [],
     "tags": [

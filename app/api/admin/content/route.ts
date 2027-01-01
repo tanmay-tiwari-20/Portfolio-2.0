@@ -1,4 +1,5 @@
 import { allowedAdminOrigin } from "@/lib/auth/origin";
+import { isSafeRecordId, readBoundedJson } from "@/lib/auth/request";
 import { revalidatePath } from "next/cache";
 import { cleanupOrphanedImages } from "@/lib/cloudinary/cleanup";
 import { NextResponse } from "next/server";
@@ -53,7 +54,17 @@ function isKey(value: unknown): value is Key {
 }
 
 function refresh() {
-  for (const path of ["/", "/about", "/projects", "/hackshastra", "/hackathons", "/contact"]) {
+  for (const path of [
+    "/",
+    "/about",
+    "/projects",
+    "/hackshastra",
+    "/hackathons",
+    "/contact",
+    "/sitemap.xml",
+    "/llms-full.txt",
+    "/feed.xml",
+  ]) {
     revalidatePath(path);
   }
   revalidatePath("/projects/[slug]", "page");
@@ -98,10 +109,12 @@ export async function GET(req: Request) {
   return NextResponse.json(await entries[key].repo.getAll());
 }
 export async function POST(req: Request) {
-  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowedAdminOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json().catch(() => null);
+  const parsedBody = await readBoundedJson(req, 512 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+  const body = parsedBody.data as Record<string, unknown> | null;
   if (
     !body ||
     typeof body !== "object" ||
@@ -155,16 +168,21 @@ export async function POST(req: Request) {
   return NextResponse.json(created, { status: 201 });
 }
 export async function PATCH(req: Request) {
-  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowedAdminOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-  const body = await req.json().catch(() => null);
-  if (!body || typeof body !== "object" || Array.isArray(body) || !isKey(body.collection) || typeof body.id !== "string") {
+  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsedBody = await readBoundedJson(req, 512 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+  const body = parsedBody.data as Record<string, unknown> | null;
+  if (!body || typeof body !== "object" || Array.isArray(body) || !isKey(body.collection) || !isSafeRecordId(body.id)) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   const collection = body.collection as Key;
   let patch = body.patch && typeof body.patch === "object" && !Array.isArray(body.patch)
-    ? body.patch as Record<string, unknown>
+    ? { ...(body.patch as Record<string, unknown>) }
     : {};
+  delete patch.id;
+  delete patch.createdAt;
+  delete patch.updatedAt;
   if (collection === "events") patch = prepareEventPatch(patch);
   if (collection === "hackathons" && patch.role !== undefined && patch.role !== "Judge" && patch.role !== "Mentor") {
     return NextResponse.json({ error: "Role must be Judge or Mentor" }, { status: 400 });
@@ -209,10 +227,12 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowedAdminOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-  const body = await req.json().catch(() => null);
-  if (!body || typeof body !== "object" || Array.isArray(body) || !isKey(body.collection) || typeof body.id !== "string") {
+  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsedBody = await readBoundedJson(req, 16 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+  const body = parsedBody.data as Record<string, unknown> | null;
+  if (!body || typeof body !== "object" || Array.isArray(body) || !isKey(body.collection) || !isSafeRecordId(body.id)) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   const collection = body.collection as Key;
@@ -227,18 +247,22 @@ export async function DELETE(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!allowedAdminOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-  const body = await req.json().catch(() => null);
+  if (!await currentAdmin()) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const parsedBody = await readBoundedJson(req, 128 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+  const body = parsedBody.data as Record<string, unknown> | null;
   if (
     !body ||
     typeof body !== "object" ||
     Array.isArray(body) ||
     !isKey(body.collection) ||
     !Array.isArray(body.ids) ||
-    body.ids.some((id: unknown) => typeof id !== "string") ||
+    body.ids.length > 500 ||
+    body.ids.some((id: unknown) => !isSafeRecordId(id)) ||
     !Array.isArray(body.expectedIds) ||
-    body.expectedIds.some((id: unknown) => typeof id !== "string")
+    body.expectedIds.length > 500 ||
+    body.expectedIds.some((id: unknown) => !isSafeRecordId(id))
   ) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }

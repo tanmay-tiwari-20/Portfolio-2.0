@@ -31,7 +31,7 @@ export default async function ProjectsPage() {
 
   return (
     <div id="projects-top" className="work-desk-surface">
-      <SeoJsonLd data={pageGraph("projects")} />
+      <SeoJsonLd data={pageGraph("projects", { projects: items })} />
       <WorkMotion className="work-paper relative overflow-hidden">
         <WorkHero projects={withProjectImages(items, settings?.projectsImages, "desk")} />
       </WorkMotion>

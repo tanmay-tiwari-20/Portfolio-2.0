@@ -72,7 +72,7 @@ export default async function AboutPage() {
               </em>
             </h1>
 
-            <div className={styles.bio} data-about-intro>
+            <div className={styles.bio} data-about-intro data-speakable="">
               <p className="m-0">
                 <T>I’m Tanmay Tiwari, a</T>{" "}
                 <span className={styles.emphasis}>

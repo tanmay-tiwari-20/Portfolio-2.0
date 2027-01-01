@@ -1,11 +1,31 @@
 import { z } from "zod";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { HOME_FOOTER_HEX_COLOR_REGEX, toSixDigitHex } from "@/lib/home-footer";
-const safeUrl = z.string().refine((value) => { if (!value) return true; try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; } }, "Enter a valid HTTP or HTTPS URL.");
-const imageUrl = z.string().url().refine((value) => { try { const host = new URL(value).hostname; return host === "res.cloudinary.com" || host === "images.unsplash.com" || host.endsWith(".cloudinary.com"); } catch { return false; } }, "Use a supported image host.");
+const safeUrl = z.string().max(2048).refine((value) => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "Enter a valid HTTP or HTTPS URL.");
+const imageUrl = z.string().max(2048).url().refine((value) => {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      (url.hostname === "res.cloudinary.com" || url.hostname === "images.unsplash.com")
+    );
+  } catch {
+    return false;
+  }
+}, "Use a supported HTTPS image host.");
 export const imageSchema = z.object({ url: imageUrl, publicId: z.string().optional(), width: z.number().optional(), height: z.number().optional(), alt: z.string().default(""), fit: z.enum(["contain", "cover"]).optional(), position: z.string().optional() });
 export const baseRecord = z.object({ id: z.string(), createdAt: z.string(), updatedAt: z.string(), sortOrder: z.number().default(0), isPublished: z.boolean().default(true) });
-export const profileSchema = baseRecord.extend({ name: z.string(), role: z.string(), tagline: z.string(), bio: z.string(), location: z.string(), email: z.string().email(), availableForWork: z.boolean().optional(), resumeUrl: z.string().optional(), avatar: imageSchema.optional(), heroTitle: z.string(), stats: z.array(z.object({ label: z.string(), value: z.number() })) });
+export const profileSchema = baseRecord.extend({ name: z.string(), role: z.string(), tagline: z.string(), bio: z.string(), location: z.string(), email: z.string().email(), availableForWork: z.boolean().optional(), resumeUrl: safeUrl.optional(), avatar: imageSchema.optional(), heroTitle: z.string(), stats: z.array(z.object({ label: z.string(), value: z.number() })) });
 export const experienceSchema = baseRecord.extend({ role: z.string(), company: z.string(), period: z.string(), location: z.string(), description: z.string(), achievements: z.array(z.string()), tech: z.array(z.string()) });
 const projectDemo = z.string().trim().refine((value) => {
   if (!value) return true;
@@ -39,14 +59,26 @@ export const eventSchema = baseRecord.extend({
 });
 export const hackathonSchema = baseRecord.extend({
   name: z.string(), role: z.enum(["Judge", "Mentor", "Organizer"]), date: z.string(),
-  organizer: z.string(), description: z.string(), teams: z.number(), link: z.string().optional(),
+  organizer: z.string(), description: z.string(), teams: z.number(), link: safeUrl.optional(),
   iconUrl: z.string().trim().refine((url) => !url || isCloudinaryImageUrl(url),
     "Use a public HTTPS Cloudinary image URL.").optional(),
 });
-export const socialSchema = baseRecord.extend({ label: z.string(), href: z.string().url().refine((value) => value.startsWith("https://")), handle: z.string(), icon: z.string() });
+export const socialSchema = baseRecord.extend({
+  label: z.string(),
+  href: z.string().max(2048).url().refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, "Enter a valid HTTPS URL."),
+  handle: z.string(),
+  icon: z.string(),
+});
 export const aboutPopOutImageSchema = z.object({
   id: z.string().min(1).max(160),
-  url: z.string().url(),
+  url: z.string().max(2048).url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
   publicId: z.string().min(1).max(300).optional(),
   alt: z.string().max(300).default(""),
 });
@@ -67,7 +99,7 @@ export const aboutPopOutSchema = z.object({
 });
 export const aboutMomentSchema = z.object({
   id: z.string().min(1).max(160),
-  url: z.string().url(),
+  url: z.string().max(2048).url().refine((value) => isCloudinaryImageUrl(value), "Use a valid HTTPS Cloudinary image URL."),
   alt: z.string().max(300).default(""),
   title: z.string().min(1).max(140),
   caption: z.string().max(600),

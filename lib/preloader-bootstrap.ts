@@ -3,7 +3,13 @@ const COUNT_DURATION_MS = 1800;
 /** Starts the counter before hydration and releases the cover if startup fails. */
 export const PRELOADER_BOOTSTRAP = String.raw`(() => {
   const root = document.documentElement;
-  if (location.pathname.startsWith('/secret-admin') || root.dataset.preloaderComplete === 'true') return;
+  const isAutomated = /Googlebot|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|OAI-SearchBot|GPTBot|PerplexityBot|Claude-SearchBot|ClaudeBot|Applebot|LinkedInBot|Twitterbot|facebookexternalhit/i.test(navigator.userAgent || '');
+  const isDeepRoute = location.pathname !== '/' && location.pathname !== '';
+  if (location.pathname.startsWith('/secret-admin') || root.dataset.preloaderComplete === 'true' || isAutomated || isDeepRoute) {
+    root.dataset.preloaderComplete = 'true';
+    root.dataset.preloaderState = 'complete';
+    return;
+  }
   root.classList.add('portfolio-loading');
   root.dataset.preloaderState = 'preparing';
   const startedAt = performance.now();

@@ -25,7 +25,6 @@ function HangingCharacter() {
           alt=""
           width={750}
           height={900}
-          fetchPriority="high"
           loading="eager"
           unoptimized
         />
@@ -289,6 +288,7 @@ export default function SitePreloader(details: IntroDetails) {
       className={`site-preloader ${styles.preloader}`}
       lang="en"
       translate="no"
+      data-nosnippet=""
       data-preloader-handoff={handingOff ? "true" : undefined}
       aria-label={`${details.name} portfolio introduction`}
     >

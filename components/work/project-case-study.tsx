@@ -15,7 +15,10 @@ import {
   getProjectNeighbors,
 } from "@/lib/work-content";
 import { exhibitionItem } from "@/lib/exhibition";
-import videos from "@/data/exhibition-videos.json";
+import {
+  getBundledVideoMeta,
+  getDemoChapters,
+} from "@/lib/project-demo-chapters";
 import { MotionLayer } from "@/components/shell";
 import WorkMotion from "@/components/work/work-motion";
 import {
@@ -30,10 +33,7 @@ import {
   ProjectArtifact,
   TechMark,
 } from "@/components/work/project-artifacts";
-import {
-  ProjectDemoStage,
-  type DemoChapter,
-} from "@/components/work/project-demo-stage";
+import { ProjectDemoStage } from "@/components/work/project-demo-stage";
 import {
   CaseStudyHud,
   type CaseStudySectionLink,
@@ -64,23 +64,6 @@ const featureHeadings: Record<string, [string, string]> = {
   resumify: ["From upload", "to insight."],
   "apple-iphone-15-pro-website": ["Exploring form", "and motion."],
 };
-
-function getDemoChapters(slug: string, hasBundledVideo: boolean): DemoChapter[] {
-  if (!hasBundledVideo || slug !== "unoverse") return [];
-  const meta = videos.unoverse;
-  if (!meta?.arenas?.length) return [];
-  const gameplayLength = Math.max(
-    0,
-    meta.duration - (meta.arenaShowcaseSeconds ?? 5),
-  );
-  return [
-    { label: "3D Gameplay", time: 0 },
-    ...meta.arenas.map((arena, index) => ({
-      label: arena,
-      time: gameplayLength + index,
-    })),
-  ];
-}
 
 function ProjectMeta({ project, art }: { project: Project; art: Direction }) {
   return (
@@ -186,10 +169,11 @@ function Screenshot({
 
 function ProjectHero({ project, art }: { project: Project; art: Direction }) {
   const exhibit = exhibitionItem(project);
-  const chapters = getDemoChapters(
-    project.slug,
-    Boolean(exhibit.video && !project.demoUrl),
-  );
+  const hasBundledVideo = Boolean(exhibit.video && !project.demoUrl);
+  const videoMeta = hasBundledVideo
+    ? getBundledVideoMeta(project.slug)
+    : undefined;
+  const chapters = getDemoChapters(project.slug, hasBundledVideo);
   const headingSize =
     project.title.length > 18
       ? "text-[clamp(2.3rem,min(5.1vw,8.5svh),5.8rem)]"
@@ -231,6 +215,8 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
             <ProjectDemoStage
               title={project.title}
               videoUrl={exhibit.video}
+              posterUrl={videoMeta?.posterPath}
+              captionUrl={videoMeta?.captionPath}
               label={exhibit.label}
               duration={exhibit.duration}
               chapters={chapters}
@@ -283,6 +269,8 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
             <ProjectDemoStage
               title={project.title}
               videoUrl={exhibit.video}
+              posterUrl={videoMeta?.posterPath}
+              captionUrl={videoMeta?.captionPath}
               label={exhibit.label}
               duration={exhibit.duration}
               chapters={chapters}
@@ -335,6 +323,8 @@ function ProjectHero({ project, art }: { project: Project; art: Direction }) {
         <ProjectDemoStage
           title={project.title}
           videoUrl={exhibit.video}
+          posterUrl={videoMeta?.posterPath}
+          captionUrl={videoMeta?.captionPath}
           label={exhibit.label}
           duration={exhibit.duration}
           chapters={chapters}
@@ -389,10 +379,13 @@ function ProjectOverview({
           className="min-w-0 border-l border-[#b82f2b]/25 pl-5 sm:pl-7"
           data-work-reveal
         >
-          <p className="m-0 max-w-[60ch] text-[clamp(1rem,1.35vw,1.22rem)] leading-[1.82] text-[#361e22]/85">
+          <p
+            data-speakable=""
+            className="m-0 max-w-[60ch] text-[clamp(1rem,1.35vw,1.22rem)] leading-[1.82] text-[#361e22]/85"
+          >
             {project.description}
           </p>
-          {project.slug === "hackshastra-website" && (
+          {project.slug === "hackshastra-website" ? (
             <p className="mt-4 mb-0 text-sm leading-relaxed text-(--work-muted,#72554e)">
               <Link
                 href="/hackshastra"
@@ -401,6 +394,24 @@ function ProjectOverview({
                 Explore the HackShastra community and its events
               </Link>{" "}
               behind this platform.
+            </p>
+          ) : (
+            <p className="mt-4 mb-0 text-sm leading-relaxed text-(--work-muted,#72554e)">
+              Built by{" "}
+              <Link
+                href="/about"
+                className="underline underline-offset-4 transition-colors hover:text-[#a52e2b]"
+              >
+                Tanmay Tiwari
+              </Link>{" "}
+              — interested in collaborating or discussing the architecture?{" "}
+              <Link
+                href="/contact"
+                className="underline underline-offset-4 transition-colors hover:text-[#a52e2b]"
+              >
+                Get in touch
+              </Link>
+              .
             </p>
           )}
           <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-dashed border-(--work-line,#72554e33) pt-6 sm:grid-cols-3">

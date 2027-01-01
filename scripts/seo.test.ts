@@ -32,7 +32,11 @@ import {
 import SeoJsonLd from "../components/seo-json-ld";
 import nextConfig from "../next.config";
 import sitemap from "../app/sitemap";
+import robots from "../app/robots";
+import manifest from "../app/manifest";
 import { GET as llms } from "../app/llms.txt/route";
+import { GET as llmsFull } from "../app/llms-full.txt/route";
+import { GET as feedXml } from "../app/feed.xml/route";
 import { GET as socialCard } from "../app/social/[key]/route";
 import { repos } from "../lib/db";
 
@@ -154,7 +158,31 @@ test("person and page entities connect to stable identities and actual profile l
     (node) => node["@type"] === "Organization",
   )!;
   assert.equal(community.url, "https://hack-shastra.vercel.app/");
-  assert.deepEqual(community.founder, { "@id": `${SITE_URL}/#person` });
+  assert.ok(
+    Array.isArray(community.founder) &&
+      community.founder.some(
+        (item: { "@id"?: string }) => item["@id"] === `${SITE_URL}/#person`,
+      ),
+  );
+  const events = pageGraph("hackshastra")["@graph"].filter(
+    (node) => node["@type"] === "Event",
+  );
+  assert.ok(events.length >= 5);
+
+  const projectsList = pageGraph("projects", { projects })["@graph"].find(
+    (node) => node["@type"] === "ItemList",
+  );
+  assert.ok(projectsList);
+  assert.equal(projectsList.numberOfItems, projects.length);
+
+  const unoverseGraph = projectGraph(projects[0])["@graph"];
+  const videoNode = unoverseGraph.find(
+    (node) => node["@type"] === "VideoObject",
+  );
+  assert.ok(videoNode);
+  assert.ok(Array.isArray(videoNode.hasPart) && videoNode.hasPart.length >= 2);
+  const gameNode = unoverseGraph.find((node) => node["@type"] === "VideoGame");
+  assert.ok(gameNode);
 });
 
 test("JSON-LD serialization cannot terminate its script element with editable content", () => {
@@ -198,6 +226,21 @@ test("search files omit unpublished records without writing to the data store", 
     assert.ok(body.includes(projects[0].title));
     assert.ok(!body.includes(draft.title));
     assert.ok(!body.includes(draft.slug));
+    const fullRes = await llmsFull();
+    const fullBody = await fullRes.text();
+    assert.equal(fullRes.status, 200);
+    assert.ok(fullBody.includes(projects[0].title));
+    assert.ok(!fullBody.includes(draft.title));
+    const rssRes = await feedXml();
+    const rssBody = await rssRes.text();
+    assert.equal(rssRes.status, 200);
+    assert.ok(rssBody.includes("<rss version=\"2.0\""));
+    assert.ok(rssBody.includes(projects[0].title));
+    assert.ok(!rssBody.includes(draft.title));
+    const robotsConfig = robots();
+    assert.equal(robotsConfig.sitemap, `${SITE_URL}/sitemap.xml`);
+    const manifestConfig = manifest();
+    assert.equal(manifestConfig.start_url, "/");
   } finally {
     repos.projects.getAll = previousProjects;
     repos.profile.getAll = previousProfiles;

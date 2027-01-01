@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
-import type { ImageAsset, Profile, Project, SocialLink } from "@/lib/validators/schemas";
+import type {
+  Hackathon,
+  ImageAsset,
+  Profile,
+  Project,
+  SocialLink,
+} from "@/lib/validators/schemas";
 import { resolveContactLinks } from "@/lib/contact-links";
+import { getOptimizedUrl } from "@/lib/cloudinary/urls";
+import { getBundledVideoMeta } from "@/lib/project-demo-chapters";
+import {
+  hackshastra,
+  hackshastraEvents,
+  hackshastraFounders,
+} from "@/data/hackshastra";
 import {
   PAGE_SOCIAL_IMAGE_PATHS,
   PROJECT_SOCIAL_IMAGE_PATHS,
@@ -20,6 +33,15 @@ export function summarize(text: string, limit = 165) {
   if (clean.length <= limit) return clean;
   const excerpt = clean.slice(0, limit - 1);
   return `${excerpt.slice(0, excerpt.lastIndexOf(" "))}…`;
+}
+
+function normalizeSchemaImageUrl(url: string) {
+  if (!url) return url;
+  if (url.startsWith("/")) return siteUrl(url);
+  if (url.includes("res.cloudinary.com")) {
+    return getOptimizedUrl(url, 1200);
+  }
+  return url;
 }
 
 const PAGE_SOCIAL_ALTS: Record<PublicPage, string> = {
@@ -65,7 +87,12 @@ function metadata(
   imageOverride?: ImageAsset,
 ): Metadata {
   const image = imageOverride
-    ? { url: imageOverride.url, alt: imageOverride.alt || title, width: imageOverride.width, height: imageOverride.height }
+    ? {
+        url: imageOverride.url,
+        alt: imageOverride.alt || title,
+        width: imageOverride.width,
+        height: imageOverride.height,
+      }
     : socialImage(imageKey);
   return {
     title: { absolute: title },
@@ -89,6 +116,7 @@ function metadata(
       type: "website",
       siteName: SITE_NAME,
       locale: "en_IN",
+      alternateLocale: ["en_US", "en_GB"],
       images: [image],
     },
     twitter: {
@@ -105,7 +133,10 @@ export function pageMetadata(key: PublicPage, image?: ImageAsset): Metadata {
   return metadata(page.title, page.description, page.path, key, image);
 }
 
-export function projectMetadata(project: Project, image?: ImageAsset): Metadata {
+export function projectMetadata(
+  project: Project,
+  image?: ImageAsset,
+): Metadata {
   return metadata(
     `${project.title} | ${SITE_NAME}`,
     summarize(project.description),
@@ -125,27 +156,78 @@ export function globalGraph(
   profile: Profile | undefined,
   socials: SocialLink[],
 ) {
+  const socialLinks = resolveContactLinks(socials)
+    .filter((link) => link.platform !== "website")
+    .map((link) => link.href);
+  const verifiedSameAs = [
+    ...new Set([
+      ...socialLinks,
+      "https://luma.com/user/takneekitanmay",
+      hackshastra.about,
+    ]),
+  ];
+
   return graph([
     {
       "@type": "Person",
       "@id": personId,
       name: profile?.name || SITE_NAME,
+      alternateName: ["Takneeki Tanmay", "takneekitanmay"],
       url: siteUrl(),
+      homeLocation: {
+        "@type": "Place",
+        name: profile?.location || "New Delhi, India",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "New Delhi",
+          addressRegion: "Delhi",
+          addressCountry: "IN",
+        },
+      },
+      knowsAbout: [
+        "Full-Stack Web Development",
+        "Next.js",
+        "TypeScript",
+        "React",
+        "Three.js",
+        "React Three Fiber",
+        "WebRTC",
+        "Socket.IO",
+        "Node.js",
+        "MongoDB",
+        "Redis",
+        "Hackathon Mentoring and Judging",
+      ],
+      worksFor: { "@id": organizationId },
+      affiliation: [
+        { "@id": organizationId },
+        {
+          "@type": "Organization",
+          name: "DevNDez",
+        },
+      ],
       ...(profile
         ? {
             description: profile.bio,
             jobTitle: profile.role,
-            ...(profile.avatar ? { image: profile.avatar.url } : {}),
+            ...(profile.avatar
+              ? {
+                  image: {
+                    "@type": "ImageObject",
+                    url: normalizeSchemaImageUrl(profile.avatar.url),
+                    caption: profile.avatar.alt || `${profile.name} portrait`,
+                  },
+                }
+              : {}),
           }
         : {}),
-      sameAs: resolveContactLinks(socials)
-        .filter((link) => link.platform !== "website")
-        .map((link) => link.href),
+      sameAs: verifiedSameAs,
     },
     {
       "@type": "WebSite",
       "@id": websiteId,
       name: SITE_NAME,
+      alternateName: ["Takneeki Tanmay", "Tanmay Tiwari Portfolio"],
       url: siteUrl(),
       inLanguage: "en",
       description: publicPages.home.description,
@@ -170,9 +252,33 @@ function breadcrumbs(
   };
 }
 
-export function pageGraph(key: PublicPage) {
+export type PageGraphExtras = {
+  projects?: Project[];
+  hackathons?: Hackathon[];
+};
+
+export function pageGraph(key: PublicPage, extras?: PageGraphExtras) {
   const page = publicPages[key];
   const url = siteUrl(page.path);
+  const speakable =
+    key === "home" || key === "about" || key === "hackshastra"
+      ? {
+          speakable: {
+            "@type": "SpeakableSpecification",
+            cssSelector: ["h1", "[data-speakable]"],
+          },
+        }
+      : {};
+
+  const mainEntityRef =
+    key === "about"
+      ? { mainEntity: { "@id": personId } }
+      : key === "projects" && extras?.projects?.length
+        ? { mainEntity: { "@id": `${url}#list` } }
+        : key === "hackathons" && extras?.hackathons?.length
+          ? { mainEntity: { "@id": `${url}#list` } }
+          : {};
+
   const nodes: JsonNode[] = [
     {
       "@type":
@@ -190,13 +296,15 @@ export function pageGraph(key: PublicPage) {
       inLanguage: "en",
       isPartOf: { "@id": websiteId },
       about: { "@id": key === "hackshastra" ? organizationId : personId },
-      ...(key === "about" ? { mainEntity: { "@id": personId } } : {}),
+      ...mainEntityRef,
+      ...speakable,
       ...(key !== "home"
         ? { breadcrumb: { "@id": `${url}#breadcrumbs` } }
         : {}),
     },
   ];
-  if (key !== "home")
+
+  if (key !== "home") {
     nodes.push(
       breadcrumbs(
         [
@@ -206,28 +314,121 @@ export function pageGraph(key: PublicPage) {
         url,
       ),
     );
-  if (key === "hackshastra")
+  }
+
+  if (key === "projects" && extras?.projects?.length) {
+    nodes.push({
+      "@type": "ItemList",
+      "@id": `${url}#list`,
+      name: "Software and Interactive Web Projects by Tanmay Tiwari",
+      numberOfItems: extras.projects.length,
+      itemListElement: extras.projects.map((project, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: project.title,
+        url: siteUrl(`/projects/${project.slug}`),
+      })),
+    });
+  }
+
+  if (key === "hackathons" && extras?.hackathons?.length) {
+    nodes.push({
+      "@type": "ItemList",
+      "@id": `${url}#list`,
+      name: "Hackathons Judged, Mentored, and Organized by Tanmay Tiwari",
+      numberOfItems: extras.hackathons.length,
+      itemListElement: extras.hackathons.map((event, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: `${event.name} (${event.role})`,
+        description: event.description,
+      })),
+    });
+  }
+
+  if (key === "hackshastra") {
     nodes.push({
       "@type": "Organization",
       "@id": organizationId,
       name: "HackShastra",
-      url: "https://hack-shastra.vercel.app/",
+      url: hackshastra.website,
+      logo: hackshastra.logo,
       description:
-        "A student builder community bringing people together through hackathons, campus chapters and community events.",
-      founder: { "@id": personId },
+        "A student builder community in India bringing developers together through hackathons, campus chapters, and community events.",
+      sameAs: [
+        hackshastra.instagram,
+        hackshastra.linkedin,
+      ],
+      founder: [
+        { "@id": personId },
+        ...hackshastraFounders
+          .filter((founder) => !founder.isTanmay)
+          .map((founder) => ({
+            "@type": "Person",
+            name: founder.name,
+          })),
+      ],
     });
+    for (const event of hackshastraEvents) {
+      nodes.push({
+        "@type": "Event",
+        "@id": `${url}#event-${event.id}`,
+        name: event.title,
+        description: event.description,
+        url: event.href,
+        image: normalizeSchemaImageUrl(event.image),
+        organizer: { "@id": organizationId },
+        location: {
+          "@type": "Place",
+          name: event.location,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: event.location,
+            addressCountry: "IN",
+          },
+        },
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      });
+    }
+  }
+
   return graph(nodes);
+}
+
+function appCategoryForProject(project: Project): {
+  type: "VideoGame" | "WebApplication";
+  category: string;
+} {
+  if (project.slug === "unoverse") {
+    return { type: "VideoGame", category: "GameApplication" };
+  }
+  if (project.slug === "spools") {
+    return { type: "WebApplication", category: "SocialNetworkingApplication" };
+  }
+  if (project.slug === "baithak") {
+    return { type: "WebApplication", category: "CommunicationApplication" };
+  }
+  if (project.slug === "resumify") {
+    return { type: "WebApplication", category: "BusinessApplication" };
+  }
+  return { type: "WebApplication", category: "DeveloperApplication" };
 }
 
 export function projectGraph(project: Project) {
   const url = siteUrl(`/projects/${project.slug}`);
+  const optimizedCover = normalizeSchemaImageUrl(project.cover.url);
   const creativeWork: JsonNode = {
     "@type": project.githubUrl ? "SoftwareSourceCode" : "CreativeWork",
     "@id": `${url}#project`,
     name: project.title,
     description: project.description,
     url,
-    image: project.cover.url,
+    image: {
+      "@type": "ImageObject",
+      url: optimizedCover,
+      caption: project.cover.alt || project.title,
+      creator: { "@id": personId },
+    },
     genre: project.category,
     keywords: project.tags.join(", "),
     creator: { "@id": personId },
@@ -235,9 +436,8 @@ export function projectGraph(project: Project) {
     ...(project.githubUrl ? { codeRepository: project.githubUrl } : {}),
     ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
   };
-  // Repository updatedAt also changes on administrative edits; omit dates rather
-  // than imply a verified release/publication or substantive content update.
-  return graph([
+
+  const nodes: JsonNode[] = [
     {
       "@type": "WebPage",
       "@id": `${url}#webpage`,
@@ -258,5 +458,60 @@ export function projectGraph(project: Project) {
       ],
       url,
     ),
-  ]);
+  ];
+
+  if (project.liveUrl) {
+    const { type, category } = appCategoryForProject(project);
+    nodes.push({
+      "@type": type,
+      "@id": `${url}#app`,
+      name: project.title,
+      description: summarize(project.description),
+      url: project.liveUrl,
+      applicationCategory: category,
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript and modern web browser",
+      ...(type === "VideoGame"
+        ? { gamePlatform: "Web Browser", playMode: "MultiPlayer" }
+        : {}),
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+      },
+      author: { "@id": personId },
+      image: optimizedCover,
+    });
+  }
+
+  const videoMeta = getBundledVideoMeta(project.slug);
+  if (videoMeta && !project.demoUrl) {
+    nodes.push({
+      "@type": "VideoObject",
+      "@id": `${url}#demo-video`,
+      name: videoMeta.title,
+      description: videoMeta.description,
+      thumbnailUrl: [siteUrl(videoMeta.posterPath)],
+      contentUrl: siteUrl(videoMeta.videoPath),
+      embedUrl: `${url}#demo`,
+      uploadDate: videoMeta.uploadDate,
+      duration: `PT${videoMeta.duration}S`,
+      inLanguage: "en",
+      isFamilyFriendly: true,
+      creator: { "@id": personId },
+      hasPart: videoMeta.chapters.map((chapter, index) => ({
+        "@type": "Clip",
+        name: chapter.label,
+        startOffset: chapter.time,
+        endOffset:
+          videoMeta.chapters[index + 1]?.time ?? videoMeta.duration,
+        url: `${url}#demo`,
+      })),
+    });
+  }
+
+  // Repository updatedAt also changes on administrative edits; omit dates rather
+  // than imply a verified release/publication or substantive content update.
+  return graph(nodes);
 }
