@@ -168,6 +168,14 @@ test("person and page entities connect to stable identities and actual profile l
     (node) => node["@type"] === "Event",
   );
   assert.ok(events.length >= 5);
+  assert.ok(
+    events.every(
+      (event) =>
+        typeof event.startDate === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(event.startDate) &&
+        typeof event.endDate === "string",
+    ),
+  );
 
   const projectsList = pageGraph("projects", { projects })["@graph"].find(
     (node) => node["@type"] === "ItemList",

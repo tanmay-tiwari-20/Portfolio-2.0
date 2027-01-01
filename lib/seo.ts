@@ -252,6 +252,16 @@ function breadcrumbs(
   };
 }
 
+const EVENT_DATES: Record<string, { startDate: string; endDate: string }> = {
+  "pre-meetup": { startDate: "2025-07-27", endDate: "2025-07-27" },
+  "hackshastra-1": { startDate: "2025-09-20", endDate: "2025-09-20" },
+  "hi-o": { startDate: "2025-10-30", endDate: "2025-10-30" },
+  snowhack: { startDate: "2026-01-31", endDate: "2026-02-01" },
+  texpo: { startDate: "2026-02-26", endDate: "2026-02-26" },
+  shubhshastra: { startDate: "2026-03-28", endDate: "2026-03-29" },
+  "grand-hack": { startDate: "2026-09-26", endDate: "2026-09-27" },
+};
+
 export type PageGraphExtras = {
   projects?: Project[];
   hackathons?: Hackathon[];
@@ -370,6 +380,7 @@ export function pageGraph(key: PublicPage, extras?: PageGraphExtras) {
       ],
     });
     for (const event of hackshastraEvents) {
+      const dates = EVENT_DATES[event.id];
       nodes.push({
         "@type": "Event",
         "@id": `${url}#event-${event.id}`,
@@ -377,7 +388,11 @@ export function pageGraph(key: PublicPage, extras?: PageGraphExtras) {
         description: event.description,
         url: event.href,
         image: normalizeSchemaImageUrl(event.image),
+        ...(dates ? { startDate: dates.startDate, endDate: dates.endDate } : {}),
+        eventStatus: "https://schema.org/EventScheduled",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
         organizer: { "@id": organizationId },
+        performer: { "@id": organizationId },
         location: {
           "@type": "Place",
           name: event.location,
@@ -387,7 +402,6 @@ export function pageGraph(key: PublicPage, extras?: PageGraphExtras) {
             addressCountry: "IN",
           },
         },
-        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
       });
     }
   }
@@ -428,6 +442,9 @@ export function projectGraph(project: Project) {
       url: optimizedCover,
       caption: project.cover.alt || project.title,
       creator: { "@id": personId },
+      creditText: SITE_NAME,
+      copyrightNotice: `© ${SITE_NAME}`,
+      acquireLicensePage: siteUrl("/contact"),
     },
     genre: project.category,
     keywords: project.tags.join(", "),
