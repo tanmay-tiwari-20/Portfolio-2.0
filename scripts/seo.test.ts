@@ -219,6 +219,12 @@ test("search files omit unpublished records without writing to the data store", 
       !urls.some((url) => /private|admin|api/.test(new URL(url).pathname)),
     );
     assert.ok(entries.every((entry) => entry.lastModified === undefined));
+    for (const entry of entries) {
+      for (const video of entry.videos ?? []) {
+        assert.ok(!/&(?!amp;|lt;|gt;|quot;|apos;)/.test(video.title));
+        assert.ok(!/&(?!amp;|lt;|gt;|quot;|apos;)/.test(video.description));
+      }
+    }
     const llmsResponse = await llms();
     const body = await llmsResponse.text();
     assert.equal(llmsResponse.status, 200);

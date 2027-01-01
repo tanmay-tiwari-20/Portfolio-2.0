@@ -11,6 +11,15 @@ import { getBundledVideoMeta } from "@/lib/project-demo-chapters";
 
 export const revalidate = 3600;
 
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const projects = await published(repos.projects);
   // No manufactured lastmod values: records also change on administrative edits.
@@ -43,9 +52,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ? {
             videos: [
               {
-                title: videoMeta.title,
+                title: escapeXml(videoMeta.title),
                 thumbnail_loc: siteUrl(videoMeta.posterPath),
-                description: videoMeta.description,
+                description: escapeXml(videoMeta.description),
                 content_loc: siteUrl(videoMeta.videoPath),
                 duration: videoMeta.duration,
                 family_friendly: "yes",
