@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import CloudinaryUpload from "./cloudinary-upload";
+import StickySaveBar from "./sticky-save-bar";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import {
   DEFAULT_HOME_FOOTER_BACKGROUNDS,
@@ -24,6 +25,7 @@ export default function HomeFooterEditor({
   error,
   onDirtyChange,
   onBusyChange,
+  onConfirm,
   onSave,
 }: {
   images?: HomeFooterImage[];
@@ -32,6 +34,7 @@ export default function HomeFooterEditor({
   error: string;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
+  onConfirm?: (title: string, message: string, action: string) => Promise<boolean>;
   onSave: (images: HomeFooterImage[]) => Promise<boolean>;
 }) {
   const initial = images?.length ? images : defaults;
@@ -96,11 +99,26 @@ export default function HomeFooterEditor({
           footer, and visitors can click to see the rest. Leave a text row or
           background color empty to use its default.
         </p>
-        <button type="button" className="button button-secondary mt-4"
-          disabled={saving || !dirty && !images?.length}
-          onClick={() => {
+        <button
+          type="button"
+          className="button button-secondary mt-4"
+          disabled={saving || (!dirty && !images?.length)}
+          onClick={async () => {
+            if (
+              onConfirm &&
+              !(await onConfirm(
+                "Restore default slides?",
+                "This replaces your current draft footer slides with the default slides. Save afterwards to publish.",
+                "Restore defaults",
+              ))
+            ) {
+              return;
+            }
             setDraft(defaults);
-            setImagePicker((picker) => ({ revision: picker.revision + 1, assets: defaults }));
+            setImagePicker((picker) => ({
+              revision: picker.revision + 1,
+              assets: defaults,
+            }));
           }}
         >
           <RotateCcw size={15} aria-hidden="true" /> Restore default slides
@@ -249,12 +267,7 @@ export default function HomeFooterEditor({
                             <button
                               key={preset}
                               type="button"
-                              className={`h-7 w-7 rounded-md border transition ${
-                                isSelected
-                                  ? "border-white ring-2 ring-white/40"
-                                  : "border-white/20 hover:border-white/60"
-                              }`}
-                              style={{ backgroundColor: preset }}
+                              className="admin-color-preset"
                               aria-label={`Use slide ${presetIndex + 1} color ${preset} for image ${index + 1}`}
                               aria-pressed={isSelected}
                               title={preset}
@@ -266,7 +279,13 @@ export default function HomeFooterEditor({
                                   preset,
                                 )
                               }
-                            />
+                            >
+                              <span
+                                className="admin-color-swatch"
+                                style={{ backgroundColor: preset }}
+                                aria-hidden="true"
+                              />
+                            </button>
                           );
                         },
                       )}
@@ -289,14 +308,21 @@ export default function HomeFooterEditor({
               onBusyChange(busy);
             }}
           />
-          <button
-            type="submit"
-            className="button button-primary"
-            disabled={!dirty || saving || uploading || hasInvalidColor || invalidLink}
-          >
-            {saving ? "Saving…" : "Save footer"}{" "}
-            <Check size={16} aria-hidden="true" />
-          </button>
+          <StickySaveBar
+            dirty={dirty}
+            saving={saving}
+            disabled={uploading || hasInvalidColor || invalidLink}
+            saveLabel="Save footer"
+            dirtyMessage="Unsaved footer changes"
+            savedMessage="Footer slides saved"
+            onDiscard={() => {
+              setDraft(initial);
+              setImagePicker((picker) => ({
+                revision: picker.revision + 1,
+                assets: initial,
+              }));
+            }}
+          />
         </fieldset>
       </form>
     </section>

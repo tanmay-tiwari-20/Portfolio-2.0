@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ImageIcon, RotateCcw } from "lucide-react";
+import { ChevronDown, ExternalLink, ImageIcon, RotateCcw } from "lucide-react";
+import MediaPicker from "./media-picker";
+import StickySaveBar from "./sticky-save-bar";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { resolveHackathonMoments } from "@/lib/hackathon-moments";
 import { resolveHackShastraImages } from "@/lib/hackshastra-images";
@@ -11,7 +13,10 @@ import {
   projectImageKey,
   type ImageOverrides,
 } from "@/lib/page-images";
-import { HOME_SOCIAL_IMAGE_PATH } from "@/lib/site";
+import {
+  PAGE_SOCIAL_IMAGE_PATHS,
+  PROJECT_SOCIAL_IMAGE_PATHS,
+} from "@/lib/site";
 import type {
   ImageAsset,
   Profile,
@@ -80,7 +85,7 @@ function placements(
           title: "Selected Work",
           fields: projectCovers("selected", featured.slice(0, 4)),
         },
-        shareGroup(share("share", HOME_SOCIAL_IMAGE_PATH, "Home")),
+        shareGroup(share("share", PAGE_SOCIAL_IMAGE_PATHS.home, "Home")),
       ];
     case "about-images":
       return [
@@ -94,7 +99,7 @@ function placements(
             },
           ],
         },
-        shareGroup(share("share", "/social/about", "About")),
+        shareGroup(share("share", PAGE_SOCIAL_IMAGE_PATHS.about, "About")),
       ];
     case "projects-images":
       return [
@@ -112,11 +117,12 @@ function placements(
         {
           title: "Social sharing",
           fields: [
-            share("share", "/social/projects", "Projects page"),
+            share("share", PAGE_SOCIAL_IMAGE_PATHS.projects, "Projects page"),
             ...projects.map((project) =>
               share(
                 projectImageKey("share", project.id),
-                `/social/project-${project.slug}`,
+                PROJECT_SOCIAL_IMAGE_PATHS[project.slug] ??
+                  `/social/project-${project.slug}`,
                 project.title,
               ),
             ),
@@ -135,7 +141,9 @@ function placements(
             },
           ],
         },
-        shareGroup(share("share", "/social/hackathons", "Hackathons")),
+        shareGroup(
+          share("share", PAGE_SOCIAL_IMAGE_PATHS.hackathons, "Hackathons"),
+        ),
       ];
     case "hackshastra-images":
       return [
@@ -184,10 +192,14 @@ function placements(
             },
           ],
         },
-        shareGroup(share("share", "/social/hackshastra", "HackShastra")),
+        shareGroup(
+          share("share", PAGE_SOCIAL_IMAGE_PATHS.hackshastra, "HackShastra"),
+        ),
       ];
     case "contact-images":
-      return [shareGroup(share("share", "/social/contact", "Contact"))];
+      return [
+        shareGroup(share("share", PAGE_SOCIAL_IMAGE_PATHS.contact, "Contact")),
+      ];
     case "site-images":
       return [
         {
@@ -282,10 +294,10 @@ export default function PageImageEditor({
         }}
       >
         <fieldset disabled={saving} className="admin-placement-groups">
-          {groups.map(({ title, fields }, index) => (
+          {groups.map(({ title, fields }) => (
             <details
               key={title}
-              open={index === 0}
+              open
               className="admin-placement-group"
             >
               <summary>
@@ -312,24 +324,56 @@ export default function PageImageEditor({
                   <div className="admin-placement-row" key={key}>
                     <div className="admin-placement-preview">
                       {image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          key={image.url}
-                          src={image.url}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          onError={(event) => {
-                            event.currentTarget.hidden = true;
-                          }}
-                        />
+                        <a
+                          href={image.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="admin-placement-preview-link"
+                          aria-label={`Open full preview for ${label}`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            key={image.url}
+                            src={image.url}
+                            alt={image.alt || `${label} preview`}
+                            decoding="async"
+                            onError={(event) => {
+                              event.currentTarget.style.opacity = "0";
+                            }}
+                            onLoad={(event) => {
+                              event.currentTarget.style.opacity = "1";
+                            }}
+                          />
+                        </a>
                       ) : null}
                       <ImageIcon size={20} aria-hidden="true" />
                     </div>
                     <div className="admin-placement-fields">
                       <div className="admin-placement-label">
                         <h3>{label}</h3>
-                        <span>{custom ? "Custom" : "Default"}</span>
+                        <span
+                          className={`admin-badge ${
+                            custom ? "admin-badge-featured" : ""
+                          }`}
+                        >
+                          {custom ? "Custom" : "Default"}
+                        </span>
+                        {image && (
+                          <a
+                            href={image.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="admin-placement-source"
+                            title={image.url}
+                          >
+                            <span>
+                              {image.url.startsWith("/")
+                                ? image.url
+                                : image.url.replace(/^https?:\/\//, "")}
+                            </span>
+                            <ExternalLink size={12} aria-hidden="true" />
+                          </a>
+                        )}
                         {custom && (
                           <button
                             type="button"
@@ -367,6 +411,19 @@ export default function PageImageEditor({
                           }}
                         />
                       </label>
+                      <MediaPicker
+                        section={tab}
+                        disabled={saving}
+                        onSelect={(asset) => {
+                          setDraft((current) => ({
+                            ...current,
+                            [key]: {
+                              ...asset,
+                              alt: current[key]?.alt ?? fallback?.alt ?? "",
+                            },
+                          }));
+                        }}
+                      />
                       {badUrl && (
                         <p
                           id={`image-error-${key}`}
@@ -399,27 +456,20 @@ export default function PageImageEditor({
             </details>
           ))}
         </fieldset>
-        <div className="admin-placement-save">
-          <span
-            role={error ? "alert" : "status"}
-            className={error ? "form-error-text" : "form-help-text"}
-          >
-            {error ||
-              (invalid
-                ? "Check the Cloudinary links before saving."
-                : dirty
-                  ? "Unsaved image changes"
-                  : "All image changes saved")}
-          </span>
-          <button
-            className="button button-primary"
-            type="submit"
-            disabled={!dirty || invalid || saving}
-          >
-            <Check size={16} aria-hidden="true" />{" "}
-            {saving ? "Saving…" : "Save images"}
-          </button>
-        </div>
+        <StickySaveBar
+          dirty={dirty}
+          saving={saving}
+          disabled={invalid}
+          saveLabel="Save images"
+          dirtyMessage="Unsaved image changes"
+          savedMessage="All image changes saved"
+          statusMessage={
+            error ||
+            (invalid ? "Check the Cloudinary links before saving." : undefined)
+          }
+          statusIsError={Boolean(error || invalid)}
+          onDiscard={() => setDraft(initial)}
+        />
       </form>
     </section>
   );

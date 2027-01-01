@@ -16,7 +16,7 @@ export default async function AdminLogin() {
   if (await currentAdmin()) redirect("/secret-admin");
 
   return (
-    <main className="admin-login flex min-h-svh flex-col">
+    <div className="admin-login flex min-h-svh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-10 sm:py-7">
         <div className="admin-brand flex items-center gap-3">
           <span className="admin-brand-mark" aria-hidden="true">
@@ -65,6 +65,6 @@ export default async function AdminLogin() {
         </span>{" "}
         Portfolio administration
       </footer>
-    </main>
+    </div>
   );
 }

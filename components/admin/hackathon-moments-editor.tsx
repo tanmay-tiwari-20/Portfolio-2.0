@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from "lucide-react";
+import MediaPicker from "./media-picker";
+import StickySaveBar from "./sticky-save-bar";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { getDefaultHackathonMoments } from "@/lib/hackathon-moments";
 import type { HackathonMomentConfig } from "@/lib/validators/schemas";
@@ -12,6 +14,7 @@ export default function HackathonMomentsEditor({
   saving,
   error,
   onDirtyChange,
+  onConfirm,
   onSave,
 }: {
   moments?: HackathonMomentConfig[];
@@ -19,6 +22,7 @@ export default function HackathonMomentsEditor({
   saving: boolean;
   error: string;
   onDirtyChange: (dirty: boolean) => void;
+  onConfirm?: (title: string, message: string, action: string) => Promise<boolean>;
   onSave: (next: HackathonMomentConfig[]) => Promise<boolean>;
 }) {
   const initial = moments?.length ? moments : getDefaultHackathonMoments();
@@ -104,7 +108,19 @@ export default function HackathonMomentsEditor({
           type="button"
           className="filter-chip inline-flex items-center gap-1.5"
           disabled={saving}
-          onClick={() => setDraft(getDefaultHackathonMoments())}
+          onClick={async () => {
+            if (
+              onConfirm &&
+              !(await onConfirm(
+                "Restore default hackathon photos?",
+                "This replaces your current draft moments with the defaults. Save afterwards to publish.",
+                "Restore defaults",
+              ))
+            ) {
+              return;
+            }
+            setDraft(getDefaultHackathonMoments());
+          }}
         >
           <RotateCcw size={14} aria-hidden="true" /> Restore defaults
         </button>
@@ -120,6 +136,13 @@ export default function HackathonMomentsEditor({
         <h3 className="mb-3 text-sm font-semibold text-[#f6f3f0]">
           Add a new hackathon moment
         </h3>
+        <div className="mb-3">
+          <MediaPicker
+            section="hackathons"
+            disabled={saving || draft.length >= 20}
+            onSelect={(asset) => setNewUrl(asset.url)}
+          />
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="form-label">
             Cloudinary image link
@@ -309,16 +332,15 @@ export default function HackathonMomentsEditor({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#2d2d33] pt-4">
-            <button
-              type="submit"
-              className="button button-primary"
-              disabled={!dirty || saving || hasInvalid}
-            >
-              <Check size={16} aria-hidden="true" />
-              {saving ? "Saving…" : "Save hackathon photos"}
-            </button>
-          </div>
+          <StickySaveBar
+            dirty={dirty}
+            saving={saving}
+            disabled={hasInvalid}
+            saveLabel="Save hackathon photos"
+            dirtyMessage="Unsaved hackathon photo changes"
+            savedMessage="Hackathon photos saved"
+            onDiscard={() => setDraft(initial)}
+          />
         </fieldset>
       </form>
     </section>

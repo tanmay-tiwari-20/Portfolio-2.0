@@ -9,7 +9,9 @@ import {
   Star,
 } from "lucide-react";
 import styles from "./about-gallery-editor.module.css";
-import RadialPopOut from "@/components/about/radial-pop-out";
+import MediaPicker from "./media-picker";
+import StickySaveBar from "./sticky-save-bar";
+import EditorialPhotoDeck from "@/components/about/editorial-photo-deck";
 import {
   resolveAboutMoments,
   resolveAboutPopOut,
@@ -36,6 +38,7 @@ type Props = {
   projects?: Project[];
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
+  onConfirm?: (title: string, message: string, action: string) => Promise<boolean>;
   onSave: (
     value: AboutPopOutConfig,
     moments: AboutMoment[],
@@ -67,6 +70,7 @@ export default function AboutGalleryEditor({
   projects = [],
   onDirtyChange,
   onBusyChange,
+  onConfirm,
   onSave,
 }: Props) {
   const [gallery, setGallery] = useState<AboutPopOutConfig>(() =>
@@ -87,7 +91,7 @@ export default function AboutGalleryEditor({
   const savedDraft = useRef({ gallery, moments, aboutPage });
   const [draftRevision, setDraftRevision] = useState(0);
   const [statusIsError, setStatusIsError] = useState(false);
-  const hasUpload = false;
+  const [hasUpload, setHasUpload] = useState(false);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -326,9 +330,16 @@ export default function AboutGalleryEditor({
     }
   }
 
-  function discardChanges() {
+  async function discardChanges() {
     if (saveInProgress.current || hasUpload || !dirty) return;
-    if (!window.confirm("Discard your unsaved About page changes?")) return;
+    if (onConfirm) {
+      const ok = await onConfirm(
+        "Discard changes?",
+        "Discard your unsaved About page changes? This cannot be undone.",
+        "Discard changes",
+      );
+      if (!ok) return;
+    }
     setGallery(savedDraft.current.gallery);
     setMoments(savedDraft.current.moments);
     setAboutPage(savedDraft.current.aboutPage);
@@ -383,29 +394,11 @@ export default function AboutGalleryEditor({
                 {gallery.images.length} photos
               </span>
             </div>
-            <div
-              style={{
-                maxWidth: 390,
-                margin: "0 auto",
-                padding: 12,
-                overflow: "hidden",
-                border: "1px solid var(--line)",
-                borderRadius: "var(--radius-lg)",
-                background: "var(--spidey-dark-900)",
-              }}
-            >
-              <RadialPopOut
-                gallery={gallery}
-                cardSize={245}
-                heroSize={350}
-                radius={250}
-                jitter={3.5}
-                stagger={0.018}
-                shift={0.025}
-              />
+            <div className={styles.previewDeckWrap}>
+              <EditorialPhotoDeck gallery={gallery} />
             </div>
             <p className={styles.previewNote}>
-              Hover the center photo to preview the radial pop-out.
+              Swipe, tap, or use the arrows to preview the live About hero deck.
             </p>
           </div>
         </aside>
@@ -423,13 +416,38 @@ export default function AboutGalleryEditor({
             <div className={styles.sectionHeader}>
               <span className={styles.sectionNumber}>00</span>
               <div>
-                <h3 id="radial-images-title">Hero radial gallery</h3>
+                <h3 id="radial-images-title">Hero photo deck</h3>
                 <p>
-                  Add photos, choose the center image, and arrange the pop-out
+                  Add photos, choose the lead cover photo, and arrange the deck
                   order.
                 </p>
               </div>
             </div>
+
+            <MediaPicker
+              section="about"
+              disabled={saving}
+              onUploadingChange={setHasUpload}
+              onSelect={(asset) => {
+                if (gallery.images.some((image) => image.url === asset.url)) {
+                  setUrlError("That image is already in the radial collection.");
+                  return;
+                }
+                updateGallery((current) => ({
+                  ...current,
+                  images: [
+                    ...current.images,
+                    {
+                      id: newImageId(),
+                      url: asset.url,
+                      publicId: asset.publicId,
+                      alt: asset.alt || "",
+                    },
+                  ],
+                }));
+                setUrlError("");
+              }}
+            />
 
             <div className={styles.addImageRow}>
               <label className="form-note">
@@ -890,50 +908,24 @@ export default function AboutGalleryEditor({
             />
           </section>
 
-          <div className={styles.saveBar}>
-            <div>
-              <strong>
-                {hasUpload
-                  ? "Uploading an image…"
-                  : dirty
-                    ? "Unsaved About changes"
-                    : "About page content"}
-              </strong>
-              <span>
-                {hasUpload
-                  ? "Wait for the upload to finish before saving."
-                  : "Save publishes the copy and images together."}
-              </span>
-            </div>
-            <div className={styles.saveActions}>
-              {dirty && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={discardChanges}
-                  disabled={saving || hasUpload}
-                >
-                  Discard changes
-                </button>
-              )}
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={() => void save()}
-                disabled={saving || hasUpload || gallery.images.length === 0}
-              >
-                {saving ? "Saving…" : "Save About page"}
-              </button>
-            </div>
-            {status && (
-              <span
-                className="form-note"
-                role={statusIsError ? "alert" : "status"}
-              >
-                {status}
-              </span>
-            )}
-          </div>
+          <StickySaveBar
+            dirty={dirty}
+            saving={saving}
+            disabled={hasUpload || gallery.images.length === 0}
+            saveLabel="Save About page"
+            discardLabel="Discard changes"
+            dirtyMessage="Unsaved About changes"
+            savedMessage="About page content saved"
+            statusMessage={
+              hasUpload
+                ? "Uploading an image… Wait for the upload to finish before saving."
+                : status || undefined
+            }
+            statusIsError={!hasUpload && statusIsError}
+            onDiscard={() => void discardChanges()}
+            onSave={() => void save()}
+            submit={false}
+          />
         </fieldset>
       </div>
     </section>

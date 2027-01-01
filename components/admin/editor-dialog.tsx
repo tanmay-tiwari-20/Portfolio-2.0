@@ -1,42 +1,89 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export default function EditorDialog({
   title,
+  subtitle,
   children,
+  footer,
   onClose,
   busy = false,
   compact = false,
 }: {
   title: string;
+  subtitle?: string;
   children: ReactNode;
+  footer?: ReactNode;
   onClose: () => void;
   busy?: boolean;
   compact?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descId = useId();
+
   useEffect(() => {
-    const dialog = ref.current!;
+    const dialog = ref.current;
+    if (!dialog) return;
+    const previousActive =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    // Focus the first editable field in forms, or the first interactive button in compact dialogs
+    const firstField = dialog.querySelector<HTMLElement>(
+      compact
+        ? "button:not(:disabled)"
+        : "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)",
+    );
+    if (firstField) {
+      firstField.focus();
+    } else {
+      dialog.focus();
+    }
+
     return () => {
-      dialog.close();
+      if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
+      if (previousActive && previousActive.isConnected) {
+        previousActive.focus();
+      }
     };
-  }, []);
+  }, [compact]);
+
+  const descriptionText =
+    subtitle !== undefined
+      ? subtitle
+      : compact
+        ? ""
+        : "Changes appear on your portfolio after you save.";
 
   return (
     <dialog
       ref={ref}
       className="admin-modal-box"
-      aria-labelledby={compact ? "confirmation-title" : "editor-title"}
-      style={compact ? { maxWidth: 440 } : undefined}
+      data-compact={compact ? "true" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionText ? descId : undefined}
+      aria-busy={busy || undefined}
       data-lenis-prevent="true"
       tabIndex={-1}
       onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+          const form = event.currentTarget.querySelector("form");
+          if (form && !busy) {
+            event.preventDefault();
+            form.requestSubmit();
+          }
+          return;
+        }
         if (event.key !== "Tab") return;
         const dialog = event.currentTarget;
         const controls = Array.from(
@@ -75,14 +122,15 @@ export default function EditorDialog({
           event.clientX > bounds.right ||
           event.clientY < bounds.top ||
           event.clientY > bounds.bottom
-        )
+        ) {
           onClose();
+        }
       }}
     >
       <header className="admin-modal-header">
         <div>
-          <h2 id={compact ? "confirmation-title" : "editor-title"}>{title}</h2>
-          {!compact && <p>Changes appear on your portfolio after you save.</p>}
+          <h2 id={titleId}>{title}</h2>
+          {descriptionText && <p id={descId}>{descriptionText}</p>}
         </div>
         <button
           type="button"
@@ -91,10 +139,11 @@ export default function EditorDialog({
           disabled={busy}
           onClick={onClose}
         >
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
       </header>
       <div className="admin-modal-body">{children}</div>
+      {footer && <footer className="admin-dialog-footer">{footer}</footer>}
     </dialog>
   );
 }

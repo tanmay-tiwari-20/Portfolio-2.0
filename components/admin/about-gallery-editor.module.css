@@ -51,15 +51,32 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(230px, 0.55fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(280px, 0.65fr) minmax(0, 1.35fr);
   gap: 18px;
   align-items: start;
 }
 
 .previewColumn {
   position: sticky;
-  top: 92px;
+  top: 76px;
   min-width: 0;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.previewDeckWrap {
+  margin: 0 auto;
+  padding: 20px 16px 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: #090708;
+}
+
+.previewDeckWrap button {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .previewCard,

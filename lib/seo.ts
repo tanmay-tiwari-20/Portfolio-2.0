@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { ImageAsset, Profile, Project, SocialLink } from "@/lib/validators/schemas";
 import { resolveContactLinks } from "@/lib/contact-links";
 import {
-  HOME_SOCIAL_IMAGE_PATH,
+  PAGE_SOCIAL_IMAGE_PATHS,
+  PROJECT_SOCIAL_IMAGE_PATHS,
   publicPages,
   SITE_NAME,
   SITE_URL,
@@ -21,16 +22,37 @@ export function summarize(text: string, limit = 165) {
   return `${excerpt.slice(0, excerpt.lastIndexOf(" "))}…`;
 }
 
+const PAGE_SOCIAL_ALTS: Record<PublicPage, string> = {
+  home: `${SITE_NAME}’s portfolio homepage`,
+  about: `About ${SITE_NAME} — developer and HackShastra co-founder`,
+  projects: `Software and interactive web projects by ${SITE_NAME}`,
+  hackathons: `Hackathon mentoring and judging journal by ${SITE_NAME}`,
+  hackshastra: `HackShastra student builder community co-founded by ${SITE_NAME}`,
+  contact: `Contact ${SITE_NAME}`,
+};
+
 function socialImage(key: string) {
-  const isHome = key === "home";
+  const isPublicPage = Object.hasOwn(PAGE_SOCIAL_IMAGE_PATHS, key);
+  const pageKey = key as PublicPage;
+  const projectSlug = key.startsWith("project-")
+    ? key.slice("project-".length)
+    : "";
+  const hasProjectPreview =
+    Boolean(projectSlug) &&
+    Object.hasOwn(PROJECT_SOCIAL_IMAGE_PATHS, projectSlug);
+
   return {
     url: siteUrl(
-      isHome ? HOME_SOCIAL_IMAGE_PATH : `/social/${encodeURIComponent(key)}`,
+      isPublicPage
+        ? PAGE_SOCIAL_IMAGE_PATHS[pageKey]
+        : hasProjectPreview
+          ? PROJECT_SOCIAL_IMAGE_PATHS[projectSlug]
+          : `/social/${encodeURIComponent(key)}`,
     ),
     width: 1200,
     height: 630,
-    alt: isHome
-      ? `${SITE_NAME}’s portfolio homepage with a scarlet background and dithered portrait`
+    alt: isPublicPage
+      ? PAGE_SOCIAL_ALTS[pageKey]
       : `${SITE_NAME} — ${key.replace(/-/g, " ")}`,
   };
 }

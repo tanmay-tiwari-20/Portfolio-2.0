@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Link2, Plus, Trash2 } from "lucide-react";
+import MediaPicker from "./media-picker";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import type { ImageAsset } from "@/lib/validators/schemas";
 
@@ -14,6 +15,7 @@ export default function CloudinaryUpload({
   multiple = false,
   initialAssets = [],
   reorder = false,
+  allowLibrary = true,
   maxItems = Infinity,
   itemLabel = "screenshot",
   uploadLabel,
@@ -32,7 +34,10 @@ export default function CloudinaryUpload({
   uploadLabel?: string;
   renderImageFields?: (index: number) => ReactNode;
   onUploadingChange?: (uploading: boolean) => void;
-  onChange: (assets: ImageAsset[], previousIndices: (number | undefined)[]) => void;
+  onChange: (
+    assets: ImageAsset[],
+    previousIndices: (number | undefined)[],
+  ) => void;
 }) {
   const inputId = useId();
   const [items, setItems] = useState<ManagedItem[]>(() =>
@@ -52,7 +57,9 @@ export default function CloudinaryUpload({
   }, [onUploadingChange]);
 
   function update(next: ManagedItem[]) {
-    const previous = new Map(current.current.map(({ localId }, index) => [localId, index]));
+    const previous = new Map(
+      current.current.map(({ localId }, index) => [localId, index]),
+    );
     current.current = next;
     setItems(next);
     onChange(
@@ -67,6 +74,26 @@ export default function CloudinaryUpload({
       })),
       next.map(({ localId }) => previous.get(localId)),
     );
+  }
+
+  function addAsset(asset: ImageAsset) {
+    if (full) return;
+    if (multiple && current.current.some((item) => item.url === asset.url)) {
+      setUrlError(`This image is already in the ${itemLabel}s.`);
+      return;
+    }
+    const nextItem: ManagedItem = {
+      ...asset,
+      alt: asset.alt || imageAlt.trim(),
+      localId: crypto.randomUUID(),
+    };
+    if (multiple) {
+      update([...current.current, nextItem]);
+    } else {
+      update([nextItem]);
+    }
+    setImageAlt("");
+    setUrlError("");
   }
 
   function addImageUrl() {
@@ -116,7 +143,16 @@ export default function CloudinaryUpload({
   return (
     <div className="upload-box">
       <div className="upload-url-fields">
-        <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <MediaPicker
+          section={section}
+          disabled={full}
+          allowLibrary={allowLibrary}
+          compact
+          onUploadingChange={onUploadingChange}
+          onSelect={addAsset}
+        />
+
+        <div className="admin-form-grid-2">
           <label className="form-label" htmlFor={`${inputId}-url`}>
             Cloudinary image link
             <input
@@ -166,7 +202,7 @@ export default function CloudinaryUpload({
           <p className="form-help-text">
             {full
               ? `Image limit reached (${maxItems}). Remove one to add another.`
-              : "Paste a public HTTPS Cloudinary delivery link (res.cloudinary.com)."}
+              : "Upload directly, choose from the Cloudinary library, or paste a public Cloudinary URL."}
           </p>
           <button
             type="button"
@@ -189,7 +225,11 @@ export default function CloudinaryUpload({
         </div>
 
         {urlError && (
-          <p id={`${inputId}-url-error`} className="form-error-text" role="alert">
+          <p
+            id={`${inputId}-url-error`}
+            className="form-error-text"
+            role="alert"
+          >
             {urlError}
           </p>
         )}
@@ -224,7 +264,13 @@ export default function CloudinaryUpload({
                       update(
                         current.current.map((value) =>
                           value.localId === item.localId
-                            ? { ...value, url, publicId: undefined, width: undefined, height: undefined }
+                            ? {
+                                ...value,
+                                url,
+                                publicId: undefined,
+                                width: undefined,
+                                height: undefined,
+                              }
                             : value,
                         ),
                       );
@@ -288,7 +334,7 @@ export default function CloudinaryUpload({
                 )}
                 <button
                   type="button"
-                  className="filter-chip inline-flex items-center gap-2"
+                  className="filter-chip"
                   aria-label={`Remove ${item.alt || "image"} from draft`}
                   onClick={() => remove(item.localId)}
                 >

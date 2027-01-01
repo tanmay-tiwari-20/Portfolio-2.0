@@ -44,8 +44,12 @@ export function SiteNav({
   }, [language, pathname]);
   if (pathname?.startsWith("/secret-admin")) return null;
 
+  const isAboutRoute = pathname === "/about" || pathname?.startsWith("/about/");
+
   return (
-    <header className={`site-header-clean ${menuOpen ? "menu-is-open" : ""}`}>
+    <header
+      className={`site-header-clean ${isAboutRoute ? "site-header-editorial" : ""} ${menuOpen ? "menu-is-open" : ""}`}
+    >
       <Link className="clean-brand" href="/" aria-label="Tanmay Tiwari">
         <Image
           src={brandIcon}

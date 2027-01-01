@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from "lucide-react";
+import MediaPicker from "./media-picker";
+import StickySaveBar from "./sticky-save-bar";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import {
   getDefaultHackShastraImages,
@@ -16,6 +18,7 @@ export default function HackShastraMediaEditor({
   saving,
   error,
   onDirtyChange,
+  onConfirm,
   onSave,
 }: {
   images?: HackShastraImagesConfig;
@@ -23,6 +26,7 @@ export default function HackShastraMediaEditor({
   saving: boolean;
   error: string;
   onDirtyChange: (dirty: boolean) => void;
+  onConfirm?: (title: string, message: string, action: string) => Promise<boolean>;
   onSave: (next: HackShastraImagesConfig) => Promise<boolean>;
 }) {
   const initial = resolveHackShastraImages(images);
@@ -49,6 +53,26 @@ export default function HackShastraMediaEditor({
 
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
+  function moveStoryPhoto(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= draft.storyPhotos.length) return;
+    setDraft((c) => {
+      const next = [...c.storyPhotos];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...c, storyPhotos: next };
+    });
+  }
+
+  function moveBoardMoment(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= draft.boardMoments.length) return;
+    setDraft((c) => {
+      const next = [...c.boardMoments];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...c, boardMoments: next };
+    });
+  }
+
   return (
     <section
       className="admin-content-card"
@@ -67,7 +91,19 @@ export default function HackShastraMediaEditor({
           type="button"
           className="filter-chip inline-flex items-center gap-1.5"
           disabled={saving}
-          onClick={() => setDraft(getDefaultHackShastraImages())}
+          onClick={async () => {
+            if (
+              onConfirm &&
+              !(await onConfirm(
+                "Restore default HackShastra media?",
+                "This replaces your current draft HackShastra images with the defaults. Save afterwards to publish.",
+                "Restore defaults",
+              ))
+            ) {
+              return;
+            }
+            setDraft(getDefaultHackShastraImages());
+          }}
         >
           <RotateCcw size={14} aria-hidden="true" /> Restore defaults
         </button>
@@ -123,6 +159,13 @@ export default function HackShastraMediaEditor({
                     Enter a valid HTTPS Cloudinary image URL.
                   </span>
                 )}
+                <MediaPicker
+                  section="hackshastra"
+                  disabled={saving}
+                  onSelect={(asset) =>
+                    setDraft((c) => ({ ...c, logo: asset.url }))
+                  }
+                />
               </label>
             </div>
           </div>
@@ -185,6 +228,29 @@ export default function HackShastraMediaEditor({
                           </div>
                         )}
                       </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="form-help-text">#{index + 1}</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="admin-icon-button admin-order-button"
+                            aria-label={`Move story photo ${index + 1} up`}
+                            disabled={index === 0}
+                            onClick={() => moveStoryPhoto(index, -1)}
+                          >
+                            <ArrowUp size={15} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-button admin-order-button"
+                            aria-label={`Move story photo ${index + 1} down`}
+                            disabled={index === draft.storyPhotos.length - 1}
+                            onClick={() => moveStoryPhoto(index, 1)}
+                          >
+                            <ArrowDown size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
                       {draft.storyPhotos.length > 1 && (
                         <button
                           type="button"
@@ -227,6 +293,20 @@ export default function HackShastraMediaEditor({
                             Enter a valid HTTPS Cloudinary image URL.
                           </span>
                         )}
+                        <MediaPicker
+                          section="hackshastra"
+                          disabled={saving}
+                          onSelect={(asset) =>
+                            setDraft((c) => ({
+                              ...c,
+                              storyPhotos: c.storyPhotos.map((p) =>
+                                p.id === photo.id
+                                  ? { ...p, url: asset.url }
+                                  : p,
+                              ),
+                            }))
+                          }
+                        />
                       </label>
                       <label className="form-label">
                         Label badge
@@ -355,6 +435,20 @@ export default function HackShastraMediaEditor({
                           Enter a valid HTTPS Cloudinary image URL.
                         </span>
                       )}
+                      <MediaPicker
+                        section="hackshastra"
+                        disabled={saving}
+                        onSelect={(asset) =>
+                          setDraft((c) => ({
+                            ...c,
+                            boardMoments: c.boardMoments.map((m) =>
+                              m.id === moment.id
+                                ? { ...m, url: asset.url }
+                                : m,
+                            ),
+                          }))
+                        }
+                      />
                     </label>
                     <label className="form-label">
                       Alt text
@@ -375,22 +469,44 @@ export default function HackShastraMediaEditor({
                         }
                       />
                     </label>
-                    {draft.boardMoments.length > 1 && (
-                      <button
-                        type="button"
-                        className="filter-chip inline-flex items-center gap-1"
-                        onClick={() =>
-                          setDraft((c) => ({
-                            ...c,
-                            boardMoments: c.boardMoments.filter(
-                              (m) => m.id !== moment.id,
-                            ),
-                          }))
-                        }
-                      >
-                        <Trash2 size={13} aria-hidden="true" /> Remove
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          className="admin-icon-button admin-order-button"
+                          aria-label={`Move board photo ${index + 1} up`}
+                          disabled={index === 0}
+                          onClick={() => moveBoardMoment(index, -1)}
+                        >
+                          <ArrowUp size={15} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-icon-button admin-order-button"
+                          aria-label={`Move board photo ${index + 1} down`}
+                          disabled={index === draft.boardMoments.length - 1}
+                          onClick={() => moveBoardMoment(index, 1)}
+                        >
+                          <ArrowDown size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                      {draft.boardMoments.length > 1 && (
+                        <button
+                          type="button"
+                          className="filter-chip inline-flex items-center gap-1"
+                          onClick={() =>
+                            setDraft((c) => ({
+                              ...c,
+                              boardMoments: c.boardMoments.filter(
+                                (m) => m.id !== moment.id,
+                              ),
+                            }))
+                          }
+                        >
+                          <Trash2 size={13} aria-hidden="true" /> Remove
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -465,6 +581,20 @@ export default function HackShastraMediaEditor({
                           Enter a valid HTTPS Cloudinary image URL.
                         </span>
                       )}
+                      <MediaPicker
+                        section="hackshastra"
+                        disabled={saving}
+                        onSelect={(asset) =>
+                          setDraft((c) => ({
+                            ...c,
+                            founders: c.founders.map((f) =>
+                              f.id === founder.id
+                                ? { ...f, url: asset.url }
+                                : f,
+                            ),
+                          }))
+                        }
+                      />
                     </label>
                   </div>
                 );
@@ -473,16 +603,15 @@ export default function HackShastraMediaEditor({
           </div>
 
           </>}
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#2d2d33] pt-4">
-            <button
-              type="submit"
-              className="button button-primary"
-              disabled={!dirty || saving || hasInvalid}
-            >
-              <Check size={16} aria-hidden="true" />
-              {saving ? "Saving…" : "Save HackShastra media"}
-            </button>
-          </div>
+          <StickySaveBar
+            dirty={dirty}
+            saving={saving}
+            disabled={hasInvalid}
+            saveLabel="Save HackShastra media"
+            dirtyMessage="Unsaved HackShastra media changes"
+            savedMessage="HackShastra media saved"
+            onDiscard={() => setDraft(initial)}
+          />
         </fieldset>
       </form>
     </section>

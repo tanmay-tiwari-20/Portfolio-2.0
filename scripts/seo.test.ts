@@ -13,6 +13,8 @@ import {
 } from "../lib/validators/schemas";
 import {
   HOME_SOCIAL_IMAGE_PATH,
+  PAGE_SOCIAL_IMAGE_PATHS,
+  PROJECT_SOCIAL_IMAGE_PATHS,
   publicPages,
   SITE_ALIASES,
   SITE_URL,
@@ -52,9 +54,7 @@ test("public metadata has unique descriptive fields and production canonicals", 
         metadata.robots.index === true,
     );
     assert.ok(page.description.length > 70);
-    const imageUrl = siteUrl(
-      key === "home" ? HOME_SOCIAL_IMAGE_PATH : `/social/${key}`,
-    );
+    const imageUrl = siteUrl(PAGE_SOCIAL_IMAGE_PATHS[key]);
     assert.ok(JSON.stringify(metadata.openGraph?.images).includes(imageUrl));
     assert.ok(JSON.stringify(metadata.twitter?.images).includes(imageUrl));
     assert.ok(!/localhost|vercel\.app/.test(JSON.stringify(metadata)));
@@ -80,11 +80,10 @@ test("project metadata preserves identity and bounds human-readable summaries", 
       `${SITE_URL}/projects/${project.slug}`,
     );
     assert.equal(metadata.twitter?.description, metadata.description);
-    assert.ok(
-      JSON.stringify(metadata.openGraph).includes(
-        `/social/project-${project.slug}`,
-      ),
-    );
+    const expectedImage =
+      PROJECT_SOCIAL_IMAGE_PATHS[project.slug] ??
+      `/social/project-${project.slug}`;
+    assert.ok(JSON.stringify(metadata.openGraph).includes(expectedImage));
     assert.ok(metadata.description && metadata.description.length <= 165);
     assert.ok(!/\s{2}/.test(metadata.description));
   }
@@ -297,9 +296,8 @@ test("social images redirect the old homepage URL and exclude draft projects", a
     const page = await socialCard(request, {
       params: Promise.resolve({ key: "about" }),
     });
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get("cache-control") || "", /s-maxage=86400/);
-    await page.body?.cancel();
+    assert.equal(page.status, 308);
+    assert.equal(page.headers.get("location"), PAGE_SOCIAL_IMAGE_PATHS.about);
     assert.ok(
       JSON.stringify(projectMetadata(sameNamed)).includes(
         `${SITE_URL}/social/project-about`,
@@ -307,7 +305,7 @@ test("social images redirect the old homepage URL and exclude draft projects", a
     );
     assert.ok(
       JSON.stringify(pageMetadata("about")).includes(
-        `${SITE_URL}/social/about`,
+        siteUrl(PAGE_SOCIAL_IMAGE_PATHS.about),
       ),
     );
   } finally {

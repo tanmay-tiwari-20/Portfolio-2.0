@@ -58,3 +58,23 @@ export const publicPages = {
 } as const;
 
 export type PublicPage = keyof typeof publicPages;
+
+export const PAGE_SOCIAL_IMAGE_PATHS: Record<PublicPage, string> = {
+  home: HOME_SOCIAL_IMAGE_PATH,
+  about: "/social-preview/about.png",
+  projects: "/social-preview/projects.png",
+  hackathons: "/social-preview/hackathons.png",
+  hackshastra: "/social-preview/hackshastra.png",
+  contact: "/social-preview/contact.png",
+};
+
+export const PROJECT_SOCIAL_IMAGE_PATHS: Record<string, string> = {
+  unoverse: "/social-preview/project-unoverse.png",
+  spools: "/social-preview/project-spools.png",
+  "hackshastra-website": "/social-preview/project-hackshastra-website.png",
+  baithak: "/social-preview/project-baithak.png",
+  "3d-shirt-showcaser": "/social-preview/project-3d-shirt-showcaser.png",
+  resumify: "/social-preview/project-resumify.png",
+  "apple-iphone-15-pro-website":
+    "/social-preview/project-apple-iphone-15-pro-website.png",
+};

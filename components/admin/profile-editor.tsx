@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import MediaPicker from "./media-picker";
+import StickySaveBar from "./sticky-save-bar";
 import { isCloudinaryImageUrl } from "@/lib/cloudinary/image-url";
 import { DEFAULT_PORTRAIT } from "@/lib/page-images";
 import type { Profile } from "@/lib/validators/schemas";
@@ -98,23 +99,13 @@ export default function ProfileEditor({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="profile-editor-title" className="display text-2xl">
-            Profile details & default portrait
+            Profile details &amp; default portrait
           </h2>
           <p className="form-help-text mt-1">
             Update your profile and the default portrait used by sections
             without a custom image.
           </p>
         </div>
-        {dirty && (
-          <button
-            type="button"
-            className="filter-chip inline-flex items-center gap-1.5"
-            disabled={saving}
-            onClick={resetToSaved}
-          >
-            <RotateCcw size={14} aria-hidden="true" /> Discard changes
-          </button>
-        )}
       </div>
 
       {error && (
@@ -185,6 +176,11 @@ export default function ProfileEditor({
                       Enter a valid HTTPS Cloudinary image URL.
                     </span>
                   )}
+                  <MediaPicker
+                    section="profile"
+                    disabled={saving}
+                    onSelect={(asset) => setAvatarUrl(asset.url)}
+                  />
                 </label>
 
                 <label className="form-label">
@@ -272,16 +268,15 @@ export default function ProfileEditor({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#2d2d33] pt-4">
-            <button
-              type="submit"
-              className="button button-primary"
-              disabled={!dirty || saving || invalidAvatar || !trimmedAvatar}
-            >
-              <Check size={16} aria-hidden="true" />
-              {saving ? "Saving…" : "Save hero & profile"}
-            </button>
-          </div>
+          <StickySaveBar
+            dirty={dirty}
+            saving={saving}
+            disabled={invalidAvatar || !trimmedAvatar}
+            saveLabel="Save hero & profile"
+            dirtyMessage="Unsaved profile changes"
+            savedMessage="Profile details saved"
+            onDiscard={resetToSaved}
+          />
         </fieldset>
       </form>
     </section>

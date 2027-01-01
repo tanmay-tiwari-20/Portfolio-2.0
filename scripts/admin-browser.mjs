@@ -566,11 +566,13 @@ try {
       const original = await target.inputValue();
       const draft = "Browser verification draft";
       await target.fill(draft);
-      nativeDialogAnswer = "accept";
       await page
         .getByRole("button", { name: "Discard changes", exact: true })
         .click();
-      nativeDialogAnswer = "dismiss";
+      await page
+        .locator(".admin-modal-box")
+        .getByRole("button", { name: "Discard changes", exact: true })
+        .click();
       assert.equal(await target.inputValue(), original);
       await target.fill(draft);
       await page.route("**/api/admin/content", async (route) => {
