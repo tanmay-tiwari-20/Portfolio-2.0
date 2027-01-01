@@ -161,14 +161,14 @@ export default function HackShastraMotion({
                 const animation = gsap.fromTo(
                   line,
                   {
-                    clipPath: "inset(0 0 100% 0)",
-                    y: compact.matches ? 8 : 16,
+                    opacity: 0,
+                    y: compact.matches ? 10 : 18,
                   },
                   {
-                    clipPath: "inset(0 0 0% 0)",
+                    opacity: 1,
                     y: 0,
-                    clearProps: "clipPath",
-                    duration: 0.85,
+                    clearProps: "transform,opacity",
+                    duration: 0.65,
                     ease: "power3.out",
                     scrollTrigger: {
                       trigger: line,
@@ -186,11 +186,12 @@ export default function HackShastraMotion({
                   if (frame.getBoundingClientRect().top < innerHeight) return;
                   const animation = gsap.fromTo(
                     frame,
-                    { clipPath: "inset(0 0 14% 0)" },
+                    { opacity: 0, y: compact.matches ? 12 : 20 },
                     {
-                      clipPath: "inset(0 0 0% 0)",
-                      clearProps: "clipPath",
-                      duration: compact.matches ? 0.7 : 1.15,
+                      opacity: 1,
+                      y: 0,
+                      clearProps: "transform,opacity",
+                      duration: compact.matches ? 0.55 : 0.75,
                       ease: "power3.out",
                       scrollTrigger: {
                         trigger: frame,
@@ -212,7 +213,7 @@ export default function HackShastraMotion({
                     { scaleX: 0, transformOrigin: "left center" },
                     {
                       scaleX: 1,
-                      duration: 1,
+                      duration: 0.85,
                       ease: "power2.out",
                       scrollTrigger: {
                         trigger: rule,
@@ -247,6 +248,48 @@ export default function HackShastraMotion({
                     ),
                   );
                 });
+
+                const velocityTargets = select<HTMLElement>(
+                  "[data-hs-velocity-card], [data-hs-velocity-stack]",
+                );
+                if (velocityTargets.length) {
+                  const velState = { v: 0 };
+                  const applyVel = () => {
+                    const value = velState.v.toFixed(4);
+                    for (let i = 0; i < velocityTargets.length; i += 1) {
+                      velocityTargets[i].style.setProperty("--hs-vel", value);
+                    }
+                  };
+                  const setVel = gsap.quickTo(velState, "v", {
+                    duration: 0.55,
+                    ease: "power3.out",
+                    onUpdate: applyVel,
+                  });
+                  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+                  const velocityTrigger = ScrollTrigger.create({
+                    trigger: root,
+                    start: "top top",
+                    end: "bottom bottom",
+                    onUpdate: (self) => {
+                      if (covered() || reduced.matches) return;
+                      const clamped = gsap.utils.clamp(
+                        -1200,
+                        1200,
+                        self.getVelocity(),
+                      );
+                      setVel(clamped / 1200);
+                      if (settleTimer) clearTimeout(settleTimer);
+                      settleTimer = setTimeout(() => setVel(0), 100);
+                    },
+                  });
+                  unbind.push(() => {
+                    if (settleTimer) clearTimeout(settleTimer);
+                    velocityTrigger.kill();
+                    velocityTargets.forEach((el) =>
+                      el.style.removeProperty("--hs-vel"),
+                    );
+                  });
+                }
               }
             });
 

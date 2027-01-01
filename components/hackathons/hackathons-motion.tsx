@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { useInitialPageEntrance } from "@/components/animations/page-entrance";
 
 /** GSAP animates composition layers; Anime animates the separate link arrows. */
 export default function HackathonsMotion({
@@ -13,6 +14,7 @@ export default function HackathonsMotion({
 }) {
   const scope = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const initialPageEntrance = useInitialPageEntrance();
 
   useEffect(() => {
     const root = scope.current;
@@ -38,12 +40,19 @@ export default function HackathonsMotion({
     let resumeMotion: (() => void) | undefined;
     let refreshMotion: (() => void) | undefined;
 
-    const covered = () => {
+    const covered = (allowPreloaderReveal = false) => {
       const html = document.documentElement;
+      const loading = html.classList.contains("portfolio-loading");
+      if (
+        allowPreloaderReveal &&
+        loading &&
+        html.dataset.preloaderState === "revealing"
+      )
+        return false;
       return (
         Boolean(html.dataset.spiderTransition) ||
         html.classList.contains("portfolio-transitioning") ||
-        html.classList.contains("portfolio-loading")
+        loading
       );
     };
     const refresh = () => {
@@ -55,9 +64,10 @@ export default function HackathonsMotion({
     const ready = () => {
       cancelAnimationFrame(startFrame);
       startFrame = requestAnimationFrame(() => {
-        if (disposed || covered() || !root.isConnected) return;
-        if (initialized) resumeMotion?.();
-        else initialize?.();
+        if (disposed || covered(true) || !root.isConnected) return;
+        if (initialized) {
+          if (!covered()) resumeMotion?.();
+        } else initialize?.();
         refresh();
       });
     };
@@ -77,6 +87,7 @@ export default function HackathonsMotion({
     window.addEventListener("portfolio:capture-frame", pause);
     window.addEventListener("portfolio:transition-start", pause);
     window.addEventListener("portfolio:transition-end", ready);
+    window.addEventListener("portfolio:preloader-reveal", ready);
     window.addEventListener("portfolio:preloader-complete", ready);
     reduced.addEventListener("change", preferenceChanged);
     compact.addEventListener("change", preferenceChanged);
@@ -94,7 +105,7 @@ export default function HackathonsMotion({
         refreshMotion = () => ScrollTrigger.refresh();
 
         initialize = () => {
-          if (disposed || initialized || covered()) return;
+          if (disposed || initialized || covered(true)) return;
           initialized = true;
           root.dataset.hackathonsMotion = reduced.matches ? "reduced" : "ready";
           if (reduced.matches) {
@@ -188,7 +199,7 @@ export default function HackathonsMotion({
 
           try {
             context.add(() => {
-              if (!introduced && window.scrollY < 20) {
+              if (initialPageEntrance && !introduced && window.scrollY < 20) {
                 animations.push(
                   gsap.from(select("#hk-title"), {
                     clipPath: "inset(100% 0 0)",
@@ -609,13 +620,14 @@ export default function HackathonsMotion({
       window.removeEventListener("portfolio:capture-frame", pause);
       window.removeEventListener("portfolio:transition-start", pause);
       window.removeEventListener("portfolio:transition-end", ready);
+      window.removeEventListener("portfolio:preloader-reveal", ready);
       window.removeEventListener("portfolio:preloader-complete", ready);
       reduced.removeEventListener("change", preferenceChanged);
       compact.removeEventListener("change", preferenceChanged);
       wide.removeEventListener("change", preferenceChanged);
       hover.removeEventListener("change", preferenceChanged);
     };
-  }, [pathname]);
+  }, [pathname, initialPageEntrance]);
 
   return (
     <div ref={scope} className={className} data-hackathons-scope>

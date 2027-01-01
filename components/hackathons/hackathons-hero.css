@@ -69,18 +69,24 @@ body:has(.hk-hero) .site-header-clean:not(.menu-is-open) .brand-name-accent {
   overflow: hidden;
   background: #371c18;
 }
-.hk-hero-photo,
-.hk-parallax-inner {
+.hk-hero-photo {
   position: absolute;
-  inset: -4%;
+  inset: -1.5% -2%;
 }
 .hk-parallax-inner {
-  inset: -3% 0;
+  position: absolute;
+  inset: -2.5% 0;
 }
 .hk-hero-photo .hk-image {
   object-position: 50% 48%;
   filter: saturate(0.78) contrast(1.05);
   animation: hh-frame 0.5s ease-out;
+}
+.hk-hero-photo .hk-image-top {
+  object-position: 50% 0%;
+}
+.hk-hero-photo .hk-image-stage {
+  object-position: 50% 62%;
 }
 @keyframes hh-frame {
   from {

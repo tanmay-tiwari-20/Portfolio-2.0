@@ -5,10 +5,9 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUpRight,
-  CodeXml,
-  Plus,
+  MapPin,
+  Shuffle,
   UsersRound,
 } from "lucide-react";
 import { hackshastra } from "@/data/hackshastra";
@@ -27,6 +26,37 @@ const sections = [
   ["hs-people", "Our people"],
   ["hs-connect", "Your next step"],
 ];
+
+const stamps = [
+  { label: "Est. Nov 2024", accent: "red" },
+  { label: "7+ Gatherings", accent: "paper" },
+  { label: "5 Co-founders", accent: "cream" },
+  { label: "Student Chapters", accent: "paper" },
+] as const;
+
+type TickerItem = {
+  label: string;
+  tag: string;
+  accent: "red" | "cream";
+  highlight?: boolean;
+};
+
+const tickerItems: readonly TickerItem[] = [
+  { label: "IIIT Delhi", tag: "Pre-Meetup", accent: "red" },
+  { label: "Gurugram", tag: "HackShastra 1.0", accent: "cream" },
+  { label: "IPEC Ghaziabad", tag: "Campus Chapter", accent: "red" },
+  { label: "SRM University–AP", tag: "TEXPO’26", accent: "cream" },
+  { label: "Subharti Meerut", tag: "AI Hackathon", accent: "red" },
+  {
+    label: "Build · Belong · Become",
+    tag: "Est. Nov 2024",
+    accent: "cream",
+    highlight: true,
+  },
+];
+
+const tickerHalves = [0, 1] as const;
+const tickerRepeats = [0, 1, 2] as const;
 
 export default function HackShastraHero({
   images,
@@ -62,6 +92,7 @@ export default function HackShastraHero({
   const [active, setActive] = useState(0);
   const visual = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -92,8 +123,8 @@ export default function HackShastraHero({
     const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      visual.current?.style.setProperty("--pointer-x", `${x * 7}deg`);
-      visual.current?.style.setProperty("--pointer-y", `${-y * 5}deg`);
+      visual.current?.style.setProperty("--pointer-x", `${x * 8}deg`);
+      visual.current?.style.setProperty("--pointer-y", `${-y * 6}deg`);
     });
   }
 
@@ -103,9 +134,27 @@ export default function HackShastraHero({
     visual.current?.style.removeProperty("--pointer-y");
   }
 
+  function handleSwipeStart(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse") return;
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+  }
+
+  function handleSwipeEnd(event: PointerEvent<HTMLDivElement>) {
+    if (!swipeStart.current || event.pointerType === "mouse") return;
+    const dx = event.clientX - swipeStart.current.x;
+    const dy = event.clientY - swipeStart.current.y;
+    swipeStart.current = null;
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      setActive((value) =>
+        dx < 0
+          ? (value + 1) % moments.length
+          : (value - 1 + moments.length) % moments.length,
+      );
+    }
+  }
+
   return (
     <section className={styles.hero} aria-labelledby="hs-title" data-hs-hero>
-      <div className={styles.atmosphere} aria-hidden="true" />
       <div className={styles.topline} data-hackshastra-intro>
         <div className={styles.brand}>
           <Image
@@ -118,35 +167,53 @@ export default function HackShastraHero({
           />
           <span>HackShastra</span>
         </div>
-        <p className={styles.origin}>India · Est. 2024</p>
+        <div className={styles.toplineMeta}>
+          <span className={styles.chapterStamp}>
+            <MapPin size={12} strokeWidth={2.2} aria-hidden="true" />
+            India · Student Collective
+          </span>
+        </div>
       </div>
 
       <div className={styles.main}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow} data-hackshastra-intro>
-            <span /> <T>A home for the ones who build</T>
-          </p>
+          <div className={styles.stamps} data-hackshastra-intro>
+            {stamps.map((stamp) => (
+              <span
+                key={stamp.label}
+                className={styles.stamp}
+                data-accent={stamp.accent}
+              >
+                {stamp.label}
+              </span>
+            ))}
+          </div>
+
           <h1
             id="hs-title"
             className={styles.title}
             data-hackshastra-intro
           >
             <span>
-              <T>Big ideas</T><span className={styles.period}>.</span>{" "}
+              <T>Big ideas</T>
+              <span className={styles.period}>.</span>
             </span>
-            <span>
+            <span className={styles.titleRow}>
               <T>Built</T>{" "}
-              <CodeXml
-                className={styles.titleSymbol}
-                strokeWidth={1.4}
-                aria-hidden="true"
-              />
+              <span className={styles.togetherPill}>
+                <T>together.</T>
+              </span>
             </span>
-            <span className={styles.together}><T>together.</T></span>
           </h1>
+
           <p className={styles.lede} data-hackshastra-intro>
-            <T>HackShastra is a student-led technology community, co-founded by Tanmay Tiwari. A place for bold ideas, shared learning, and building together.</T>
+            <T>
+              HackShastra is a student-led technology community, co-founded by
+              Tanmay Tiwari. A place for bold ideas, shared learning, and
+              building together.
+            </T>
           </p>
+
           <div className={styles.actions} data-hackshastra-intro>
             <BrandLink href={hackshastra.website} className={styles.primary}>
               <T>Enter HackShastra</T>
@@ -163,21 +230,22 @@ export default function HackShastraHero({
           onPointerMove={move}
           onPointerLeave={resetPointer}
         >
-          <div className={styles.orbit} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <span className={styles.crossTop} aria-hidden="true">
-            <Plus size={20} strokeWidth={1} />
+          <span className={styles.visualStamp} aria-hidden="true">
+            <span className={styles.visualStampIcon}>
+              <Shuffle size={12} strokeWidth={2.2} />
+            </span>
+            Tap stack to shuffle
           </span>
-          <span className={styles.crossBottom} aria-hidden="true">
-            <Plus size={20} strokeWidth={1} />
-          </span>
-          <p className={styles.visualLabel}>
-            Real people. Unreal possibilities.
-          </p>
-          <div className={styles.stack}>
+
+          <div
+            className={styles.stack}
+            data-hs-velocity-stack
+            onPointerDown={handleSwipeStart}
+            onPointerUp={handleSwipeEnd}
+            onPointerCancel={() => {
+              swipeStart.current = null;
+            }}
+          >
             {moments.map((moment, index) => {
               const position =
                 (index - active + moments.length) % moments.length;
@@ -199,7 +267,7 @@ export default function HackShastraHero({
                   <figcaption>
                     <span>{moment.title}</span>
                     <span className={styles.photoNumber}>
-                      0{index + 1} / 03
+                      0{index + 1} / 0{moments.length}
                     </span>
                   </figcaption>
                 </figure>
@@ -212,17 +280,21 @@ export default function HackShastraHero({
               aria-label="Show next community photo"
             />
           </div>
+
           <div className={styles.sticker} aria-hidden="true">
-            <UsersRound size={26} strokeWidth={1.4} />
+            <span className={styles.stickerIcon}>
+              <UsersRound size={20} strokeWidth={2} />
+            </span>
             <span>
               You don’t have
               <br />
               to build alone.
             </span>
           </div>
+
           <div className={styles.photoControls}>
             <p aria-live="polite" aria-atomic="true">
-              {moments[active].label}
+              {moments[active]?.label}
             </p>
             <div className={styles.dots} aria-label="Community photos">
               {moments.map((moment, index) => (
@@ -237,36 +309,90 @@ export default function HackShastraHero({
                 </button>
               ))}
             </div>
-            <ArrowRight size={16} aria-hidden="true" />
           </div>
         </div>
       </div>
 
       <div className={styles.bottom}>
-        <a href="#hs-story" className={styles.scrollCue}>
-          <span>
-            <ArrowDown size={16} aria-hidden="true" />
-          </span>
-          <span>
-            Scroll to
-            <br />
-            find your people
-          </span>
-        </a>
-        <nav aria-label="HackShastra page sections" className={styles.index}>
-          {sections.map(([id, label], index) => (
-            <a key={id} href={`#${id}`}>
-              <span>0{index + 1}</span>
-              {label}
-              {index === sections.length - 1 && (
-                <ArrowUpRight size={14} aria-hidden="true" />
-              )}
-            </a>
-          ))}
-        </nav>
-        <span className={styles.bottomMark} aria-hidden="true">
-          Build. Belong. Become.
-        </span>
+        <div
+          className={styles.ticker}
+          role="region"
+          aria-label="HackShastra chapters and gatherings"
+        >
+          <p className={styles.srOnly}>
+            HackShastra gatherings and chapters across IIIT Delhi, Gurugram,
+            IPEC Ghaziabad, SRM University–AP, and Subharti Meerut. Build,
+            belong, become.
+          </p>
+          <div className={styles.tickerViewport} aria-hidden="true">
+            <div className={styles.tickerTrack}>
+              {tickerHalves.map((half) => (
+                <div
+                  key={half}
+                  className={styles.tickerHalf}
+                  data-duplicate={half === 1 ? "true" : undefined}
+                >
+                  {tickerRepeats.map((repeat) => (
+                    <div
+                      key={`${half}-${repeat}`}
+                      className={styles.tickerGroup}
+                      data-repeat={repeat > 0 ? "true" : undefined}
+                    >
+                      {tickerItems.map((item) => (
+                        <div
+                          key={`${half}-${repeat}-${item.label}`}
+                          className={styles.tickerItem}
+                          data-accent={item.accent}
+                          data-highlight={item.highlight ? "true" : undefined}
+                        >
+                          <span className={styles.tickerChip}>
+                            <span className={styles.tickerTag}>{item.tag}</span>
+                            <span className={styles.tickerLabel}>
+                              {item.label}
+                            </span>
+                          </span>
+                          <svg
+                            className={styles.tickerSpark}
+                            data-accent={item.accent}
+                            viewBox="0 0 12 12"
+                            width="11"
+                            height="11"
+                            aria-hidden="true"
+                          >
+                            <path
+                              fill="currentColor"
+                              d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5Z"
+                            />
+                          </svg>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.bottomBar}>
+          <a href="#hs-story" className={styles.scrollCue}>
+            <span>
+              <ArrowDown size={15} aria-hidden="true" />
+            </span>
+            <span>Scroll to explore</span>
+          </a>
+          <nav aria-label="HackShastra page sections" className={styles.index}>
+            {sections.map(([id, label], index) => (
+              <a key={id} href={`#${id}`}>
+                <span>0{index + 1}</span>
+                {label}
+                {index === sections.length - 1 && (
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                )}
+              </a>
+            ))}
+          </nav>
+        </div>
       </div>
     </section>
   );

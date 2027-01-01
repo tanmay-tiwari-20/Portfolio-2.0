@@ -37,6 +37,9 @@ export default function FoundersLineup({
       </div>
 
       <div className={styles.stage} data-hackshastra-image>
+        <p className={styles.swipeHint} aria-hidden="true">
+          Swipe to meet all 5 →
+        </p>
         <div className={styles.portraits}>
           {lineup.map((founder, index) => (
             <figure

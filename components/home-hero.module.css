@@ -187,10 +187,11 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 50%;
-  translate: -50% 0;
-  width: max-content;
-  max-width: min(90vw, 360px);
-  z-index: 1;
+  translate: calc(-50% + var(--tip-shift, 0px)) 0;
+  width: var(--tip-width, max-content);
+  max-width: min(calc(100vw - 24px), 520px);
+  text-wrap: balance;
+  z-index: 5;
   pointer-events: none;
 }
 .badgeTip span {

@@ -113,8 +113,8 @@ export default function PracticeExplorer() {
             onKeyDown={(event) => handleKeyDown(event, index)}
           >
             <span className={styles.tabTop} aria-hidden="true">
-              <span className="hs-mono">{pathway.number}</span>
-              <ArrowUpRight size={22} strokeWidth={1.5} />
+              <span className={styles.tabBadge}>{pathway.number}</span>
+              <ArrowUpRight size={20} strokeWidth={2} />
             </span>
             <span className={styles.tabVerb}>
               {pathway.verb}
@@ -146,8 +146,13 @@ export default function PracticeExplorer() {
                 <h3 className={styles.title}>{pathway.title}</h3>
                 <p className={styles.description}>{pathway.description}</p>
                 <ol className={styles.steps} aria-label="The path in practice">
-                  {pathway.steps.map((step) => (
-                    <li key={step}>{step}</li>
+                  {pathway.steps.map((step, stepIndex) => (
+                    <li key={step}>
+                      <span className={styles.stepNum} aria-hidden="true">
+                        0{stepIndex + 1}
+                      </span>
+                      <span className={styles.stepText}>{step}</span>
+                    </li>
                   ))}
                 </ol>
                 <a

@@ -21,14 +21,12 @@ export default function HackShastraFooter({
         <div className="hs-shell">
           <div className="hs-mono flex flex-wrap items-center justify-between gap-4 border-b border-current/25 pb-5">
             <p className="flex items-center gap-3">
-              <span>05</span>
-              <span
-                className="h-px w-8 bg-current opacity-40"
-                aria-hidden="true"
-              />
-              The next chapter is yours
+              <span className="hs-footer-stamp">05</span>
+              <span className="hs-footer-kicker-pill">
+                The next chapter is yours
+              </span>
             </p>
-            <span className="hidden sm:block">
+            <span className="hs-footer-sticker hidden sm:inline-flex">
               A little curiosity goes a long way.
             </span>
           </div>
@@ -39,8 +37,11 @@ export default function HackShastraFooter({
                 <span className="block" data-hackshastra-line>
                   <T>Find your people.</T>
                 </span>
-                <span className="block" data-hackshastra-line>
-                  <T>Build what’s next.</T>
+                <span className="mt-1 block" data-hackshastra-line>
+                  <T>Build</T>{" "}
+                  <span className="hs-footer-pill">
+                    <T>what’s next.</T>
+                  </span>
                 </span>
               </h2>
               <p className="hs-footer-lede mt-6 max-w-md text-sm leading-relaxed sm:text-base">
@@ -61,22 +62,23 @@ export default function HackShastraFooter({
                   <span className="hs-mono mb-2 block">
                     Connect on WhatsApp
                   </span>
-                  <span className="block text-xl font-medium tracking-[-0.035em] sm:text-2xl">
+                  <span className="block text-xl font-semibold tracking-[-0.035em] sm:text-2xl">
                     Join the community
                   </span>
                   <span className="sr-only"> (opens in a new tab)</span>
                 </span>
-                <ArrowUpRight
-                  size={32}
-                  strokeWidth={1.5}
-                  className="shrink-0"
-                  aria-hidden="true"
-                  data-hackshastra-arrow
-                />
+                <span className="hs-footer-join-badge" aria-hidden="true">
+                  <ArrowUpRight
+                    size={26}
+                    strokeWidth={2}
+                    className="shrink-0"
+                    data-hackshastra-arrow
+                  />
+                </span>
               </a>
               <BrandLink
                 href={hackshastra.chapters}
-                className="hs-footer-chapter mt-3 w-full border-b border-current/35 py-3 text-sm"
+                className="hs-footer-chapter mt-4 flex min-h-13 w-full items-center justify-between px-5 text-sm font-semibold"
               >
                 Start a campus chapter
               </BrandLink>
@@ -87,28 +89,31 @@ export default function HackShastraFooter({
 
       <div className="hs-footer-base">
         <div className="hs-shell">
-          <div className="grid gap-9 sm:grid-cols-[1.4fr_1fr] lg:grid-cols-[1.1fr_1.1fr_0.65fr] lg:gap-16">
-            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-              <a
-                href={hackshastra.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hs-footer-brand inline-flex min-h-12 items-center gap-3"
-              >
-                <Image
-                  src={logoUrl || hackshastra.logo}
-                  alt=""
-                  width={44}
-                  height={44}
-                  unoptimized
-                  className="shrink-0 object-contain"
-                />
-                <span className="hs-brand-name">HackShastra</span>
-                <span className="sr-only">
-                  {" "}
-                  — official website (opens in a new tab)
-                </span>
-              </a>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-[1.15fr_1.1fr_0.85fr]">
+            <div className="hs-footer-card min-w-0 md:col-span-2 lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <a
+                  href={hackshastra.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hs-footer-brand inline-flex min-h-12 items-center gap-3"
+                >
+                  <Image
+                    src={logoUrl || hackshastra.logo}
+                    alt=""
+                    width={42}
+                    height={42}
+                    unoptimized
+                    className="shrink-0 object-contain"
+                  />
+                  <span className="hs-brand-name">HackShastra</span>
+                  <span className="sr-only">
+                    {" "}
+                    — official website (opens in a new tab)
+                  </span>
+                </a>
+                <span className="hs-footer-mini-stamp">Est. Nov 2024</span>
+              </div>
               <p className="mt-4 max-w-64 text-sm leading-relaxed text-[var(--hs-dim)]">
                 Independent minds.
                 <br />
@@ -116,57 +121,65 @@ export default function HackShastraFooter({
               </p>
             </div>
 
-            <div className="min-w-0">
-              <h3 className="hs-mono mb-3 text-[var(--hs-dim)]">
+            <div className="hs-footer-card min-w-0">
+              <h3 className="hs-mono mb-3 text-[var(--hs-cream)]">
                 <T>Have something in mind?</T>
               </h3>
               <BrandLink
                 href={`mailto:${hackshastra.email}`}
-                className="hs-footer-email w-full text-base"
+                className="hs-footer-pill-link hs-footer-email w-full text-sm sm:text-base"
               >
                 {hackshastra.email}
               </BrandLink>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--hs-dim)]">
+              <p className="mt-3 text-xs leading-relaxed text-[var(--hs-dim)]">
                 Ideas, collaborations, and a simple hello.
               </p>
             </div>
 
-            <nav aria-label="HackShastra social links" className="min-w-0">
-              <h3 className="hs-mono mb-3 text-[var(--hs-dim)]">
+            <nav
+              aria-label="HackShastra social links"
+              className="hs-footer-card min-w-0"
+            >
+              <h3 className="hs-mono mb-3 text-[var(--hs-cream)]">
                 <T>Follow along</T>
               </h3>
-              <BrandLink
-                href={hackshastra.instagram}
-                className="w-full text-sm"
-              >
-                Instagram
-              </BrandLink>
-              <BrandLink href={hackshastra.linkedin} className="w-full text-sm">
-                LinkedIn
-              </BrandLink>
+              <div className="flex flex-col gap-2.5">
+                <BrandLink
+                  href={hackshastra.instagram}
+                  className="hs-footer-pill-link w-full text-sm"
+                >
+                  Instagram
+                </BrandLink>
+                <BrandLink
+                  href={hackshastra.linkedin}
+                  className="hs-footer-pill-link w-full text-sm"
+                >
+                  LinkedIn
+                </BrandLink>
+              </div>
             </nav>
           </div>
 
-          <div className="hs-footer-colophon mt-10 flex flex-col justify-between gap-6 border-t border-[var(--hs-line)] pt-6 lg:flex-row lg:items-center">
-            <p className="text-xs leading-relaxed text-[var(--hs-dim)]">
-              From the portfolio of{" "}
+          <div className="hs-footer-colophon mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 lg:flex-row lg:items-center">
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-relaxed text-[var(--hs-dim)]">
+              <span>From the portfolio of</span>
               <Link
                 href="/about"
-                className="hs-footer-author text-[var(--hs-paper)]"
+                className="hs-footer-author font-semibold text-[var(--hs-paper)]"
               >
                 Tanmay Tiwari
               </Link>
-              <span className="block sm:ml-2 sm:inline">
+              <span className="hs-footer-role-pill">
                 Co-founder, HackShastra
               </span>
             </p>
             <nav
               aria-label="Continue exploring"
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs"
+              className="flex flex-wrap items-center gap-2.5 text-xs"
             >
               <Link
                 href="/projects/hackshastra-website"
-                className="inline-flex min-h-11 items-center gap-2"
+                className="hs-footer-nav-pill inline-flex min-h-11 items-center gap-2"
                 data-hackshastra-link
               >
                 Website case study{" "}
@@ -178,7 +191,7 @@ export default function HackShastraFooter({
               </Link>
               <Link
                 href="/projects"
-                className="inline-flex min-h-11 items-center gap-2"
+                className="hs-footer-nav-pill inline-flex min-h-11 items-center gap-2"
                 data-hackshastra-link
               >
                 Selected work{" "}

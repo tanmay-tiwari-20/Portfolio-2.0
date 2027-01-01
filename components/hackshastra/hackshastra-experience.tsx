@@ -23,10 +23,9 @@ function SectionLabel({
   children: React.ReactNode;
 }) {
   return (
-    <p className="hs-section-label hs-mono flex items-center gap-4">
-      <span className="text-[var(--hs-red)]">{number}</span>
-      <span className="h-px w-8 bg-current opacity-35" aria-hidden="true" />
-      {children}
+    <p className="hs-section-label hs-mono flex items-center gap-3">
+      <span className="hs-chapter-stamp">{number}</span>
+      <span className="hs-chapter-text">{children}</span>
     </p>
   );
 }
@@ -75,15 +74,9 @@ export default function HackShastraExperience({
                   <T>didn’t stop at</T>{" "}
                 </span>
                 <span className="hs-story-question" data-hackshastra-line>
-                  <span className="hs-outline"><T>knowing?</T></span>
-                  <svg
-                    className="hs-story-underline"
-                    viewBox="0 0 390 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M5 15C97 2 245 2 382 10M55 22C146 10 265 10 337 15" />
-                  </svg>
+                  <span className="hs-highlight-pill">
+                    <T>knowing?</T>
+                  </span>
                 </span>
               </h2>
               <p className="hs-story-lede">
@@ -116,7 +109,10 @@ export default function HackShastraExperience({
               >
                 <path d="M76 8C24 0 7 41 30 59C52 76 88 48 68 34C49 22 26 51 34 87M21 77L34 89L43 73" />
               </svg>
-              <figure className="hs-story-photo hs-story-photo-main">
+              <figure
+                className="hs-story-photo hs-story-photo-main"
+                data-hs-velocity-card="1"
+              >
                 <div className="hs-story-photo-image" data-hackshastra-image>
                   <BrandImage
                     src={boardMoment1.url}
@@ -125,7 +121,10 @@ export default function HackShastraExperience({
                   />
                 </div>
               </figure>
-              <figure className="hs-story-photo hs-story-photo-small">
+              <figure
+                className="hs-story-photo hs-story-photo-small"
+                data-hs-velocity-card="-1"
+              >
                 <div className="hs-story-photo-image" data-hackshastra-image>
                   <BrandImage
                     src={boardMoment2.url}
@@ -135,7 +134,7 @@ export default function HackShastraExperience({
                 </div>
                 <figcaption className="hs-mono">Better, together.</figcaption>
               </figure>
-              <div className="hs-story-note">
+              <div className="hs-story-note" data-hs-velocity-card="0.7">
                 <div className="hs-story-note-top">
                   <span className="hs-mono">The question / Nov ’24</span>
                   <Asterisk size={25} strokeWidth={1.4} aria-hidden="true" />
@@ -285,8 +284,11 @@ export default function HackShastraExperience({
             and the small breakthroughs.
           </p>
         </div>
-        <div className="hs-gallery grid grid-cols-12 gap-4 sm:gap-5">
-          <figure className="hs-gallery-main col-span-12 sm:col-span-8">
+        <div className="hs-gallery grid grid-cols-12 gap-5 sm:gap-6">
+          <figure
+            className="hs-gallery-main hs-polaroid-card col-span-12 sm:col-span-8"
+            data-hs-velocity-card="0.8"
+          >
             <div
               className="hs-gallery-primary relative overflow-hidden"
               data-hackshastra-image
@@ -297,14 +299,18 @@ export default function HackShastraExperience({
                 sizes="(max-width: 639px) 92vw, (min-width: 1600px) 960px, 62vw"
               />
             </div>
-            <figcaption className="hs-mono mt-4 flex justify-between gap-4 text-[var(--hs-dim)]">
-              <span>A shared moment.</span>
-              <span>HackShastra / Community</span>
+            <figcaption className="hs-mono mt-4 flex items-center justify-between gap-4">
+              <span className="hs-polaroid-title">A shared moment.</span>
+              <span className="hs-polaroid-tag">HackShastra / Community</span>
             </figcaption>
           </figure>
           <div className="hs-gallery-side col-span-12 grid grid-cols-2 gap-4 sm:col-span-4 sm:grid-cols-1">
             {resolvedImages.boardMoments.map((moment, index) => (
-              <figure key={moment.id || moment.url}>
+              <figure
+                key={moment.id || moment.url}
+                className="hs-polaroid-card hs-polaroid-side"
+                data-hs-velocity-card={index % 2 === 0 ? "-0.9" : "0.9"}
+              >
                 <div
                   className="hs-gallery-secondary relative overflow-hidden"
                   data-hackshastra-image
@@ -315,8 +321,9 @@ export default function HackShastraExperience({
                     sizes="(max-width: 639px) 44vw, (min-width: 1600px) 460px, 30vw"
                   />
                 </div>
-                <figcaption className="hs-mono mt-3 text-[var(--hs-dim)]">
-                  Field note / 0{index + 1}
+                <figcaption className="hs-mono mt-3 flex items-center justify-between">
+                  <span className="hs-polaroid-title">Field note</span>
+                  <span className="hs-polaroid-tag">0{index + 1}</span>
                 </figcaption>
               </figure>
             ))}

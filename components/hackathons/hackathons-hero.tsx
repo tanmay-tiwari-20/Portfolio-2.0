@@ -61,6 +61,13 @@ export default function HackathonsHero({
                   key={photo.id}
                   src={photo.src}
                   alt={photo.alt}
+                  className={
+                    photo.src.includes("DSC_0111_zc1odv")
+                      ? "hk-image-top"
+                      : photo.src.includes("IMG-20260114-WA0034")
+                        ? "hk-image-stage"
+                        : ""
+                  }
                   priority={index === 0}
                   sizes="(max-width: 720px) 92vw, (orientation: portrait) 92vw, 60vw"
                 />

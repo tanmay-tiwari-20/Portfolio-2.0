@@ -23,6 +23,7 @@ export default function HackathonsImage({
       fill
       sizes={sizes}
       preload={priority}
+      loading={priority ? "eager" : undefined}
       className={`hk-image ${className}`}
     />
   );

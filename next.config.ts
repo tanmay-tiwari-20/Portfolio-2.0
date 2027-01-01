@@ -3,6 +3,7 @@ import { SITE_ALIASES, SITE_URL } from "./lib/site";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["127.0.0.1"],
   experimental: { agentUpgrade: "security" },
   poweredByHeader: false,
   trailingSlash: false,

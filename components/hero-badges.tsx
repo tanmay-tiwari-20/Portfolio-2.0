@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Armchair,
   Handshake,
@@ -77,7 +77,7 @@ const landmarks = [
 const developer = [
   {
     title: "AI Model Watcher",
-    text: "Oh great, which AI model just dropped now? ",
+    text: "Oh great, which AI model just dropped now?",
     icon: BrainCircuit,
   },
   {
@@ -103,6 +103,91 @@ const builder = [
 
 type Tooltip = { id: string; mode: "hover" | "focus" | "tap" } | null;
 
+const VIEWPORT_GUTTER = 12;
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function measureLineWidths(element: HTMLElement): number[] {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const lines: { top: number; height: number; left: number; right: number }[] =
+    [];
+  for (const rect of range.getClientRects()) {
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    const line = lines.find(
+      (existing) =>
+        Math.abs(rect.top - existing.top) <
+        Math.max(rect.height, existing.height) * 0.5,
+    );
+    if (line) {
+      line.left = Math.min(line.left, rect.left);
+      line.right = Math.max(line.right, rect.right);
+    } else {
+      lines.push({
+        top: rect.top,
+        height: rect.height,
+        left: rect.left,
+        right: rect.right,
+      });
+    }
+  }
+  return lines.map((line) => line.right - line.left);
+}
+
+function fitTooltip(tip: HTMLElement, bubble: HTMLElement) {
+  tip.style.removeProperty("--tip-width");
+  tip.style.removeProperty("--tip-shift");
+  bubble.style.setProperty("transform", "none", "important");
+
+  try {
+    const lineWidths = measureLineWidths(bubble);
+    if (lineWidths.length > 1) {
+      const baselineHeight = bubble.offsetHeight;
+      const widestLine = Math.max(...lineWidths);
+      const computed = getComputedStyle(bubble);
+      const horizontalChrome =
+        parseFloat(computed.paddingLeft) +
+        parseFloat(computed.paddingRight) +
+        parseFloat(computed.borderLeftWidth) +
+        parseFloat(computed.borderRightWidth);
+      const currentWidth = tip.getBoundingClientRect().width;
+      const targetWidth = Math.ceil(widestLine + horizontalChrome) + 1;
+
+      if (targetWidth < currentWidth) {
+        let fitted = false;
+        for (let extra = 0; extra <= 8; extra += 2) {
+          const candidate = targetWidth + extra;
+          if (candidate >= currentWidth) break;
+          tip.style.setProperty("--tip-width", `${candidate}px`);
+          if (bubble.offsetHeight <= baselineHeight + 2) {
+            fitted = true;
+            break;
+          }
+        }
+        if (!fitted) tip.style.removeProperty("--tip-width");
+      }
+    }
+
+    const viewportWidth = document.documentElement.clientWidth;
+    const rect = tip.getBoundingClientRect();
+    let shift = 0;
+    if (rect.left < VIEWPORT_GUTTER) {
+      shift = VIEWPORT_GUTTER - rect.left;
+    } else if (rect.right > viewportWidth - VIEWPORT_GUTTER) {
+      shift = viewportWidth - VIEWPORT_GUTTER - rect.right;
+    }
+    if (shift !== 0) {
+      tip.style.setProperty(
+        "--tip-shift",
+        `${Math.round(shift * 100) / 100}px`,
+      );
+    }
+  } finally {
+    bubble.style.removeProperty("transform");
+  }
+}
+
 function PlayBadge({
   tooltip,
   setTooltip,
@@ -119,6 +204,8 @@ function PlayBadge({
   setTooltip: React.Dispatch<React.SetStateAction<Tooltip>>;
 }) {
   const [index, setIndex] = useState(0);
+  const tipRef = useRef<HTMLSpanElement>(null);
+  const bubbleRef = useRef<HTMLSpanElement>(null);
   const t = useText();
   const id = useId();
   const open = tooltip?.id === id ? tooltip.mode : null;
@@ -129,12 +216,32 @@ function PlayBadge({
   };
   const landmark = isLocation ? landmarks[index] : null;
   const { text, title } = tips[index];
+  const tipText = t(text);
   const Icon = open
     ? tips[index].icon
     : tips === developer
       ? CodeXml
       : tips[0].icon;
   const activeTitle = open && title ? t(title) : null;
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open) return;
+    const tip = tipRef.current;
+    const bubble = bubbleRef.current;
+    if (!tip || !bubble) return;
+
+    const measure = () => fitTooltip(tip, bubble);
+    measure();
+    window.addEventListener("resize", measure);
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) measure();
+    });
+    return () => {
+      active = false;
+      window.removeEventListener("resize", measure);
+    };
+  }, [open, index, tipLanguage, tipText]);
 
   return (
     <span className={styles.playBadge}>
@@ -194,13 +301,14 @@ function PlayBadge({
       </button>
       {open && (
         <span
+          ref={tipRef}
           id={id}
           role="tooltip"
           aria-live="polite"
           className={styles.badgeTip}
         >
-          <span key={index} lang={tipLanguage}>
-            {t(text)}
+          <span ref={bubbleRef} key={index} lang={tipLanguage}>
+            {tipText}
           </span>
         </span>
       )}
